@@ -49,7 +49,10 @@ function Phone({ name, phone, other, onForward, inject }: { name: string; phone:
   }, [phone]);
 
   const all = [...mine, ...bot.map((m) => ({ ...m, mine: false }))].sort((a, b) => a.at - b.at);
-  useEffect(() => end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), [all.length]);
+  useEffect(() => {
+    // Braces matter: newer browsers return a promise from scrollIntoView, which React would treat as a cleanup function.
+    end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [all.length]);
 
   return (
     <div className="phone">
