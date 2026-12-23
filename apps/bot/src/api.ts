@@ -27,6 +27,7 @@ export function transferView(t: PendingTransfer, contractId: string) {
       return { label, hash };
     }),
     deadline: t.deadline ?? null,
+    partnerFeeUsd: t.partnerFeeUsd ?? null,
     payout: t.payout ? { method: t.payout.method, provider: t.payout.provider ?? null, ref: t.payout.ref ?? null } : null,
     error: t.status === "awaiting_payment" ? (t.error ?? null) : null,
   };

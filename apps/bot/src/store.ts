@@ -29,6 +29,7 @@ export interface PendingTransfer {
   deadline?: number | null; // unix seconds; after this the contract refunds
   payout?: { method: "keep" | "bank"; ref?: string; account?: string; provider?: string; name?: string } | null;
   error?: string | null;
+  partnerFeeUsd?: number | null; // kept by the card/bank payment partner
 }
 
 export interface Store {

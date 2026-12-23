@@ -25,6 +25,7 @@ const toStroops = (usd: number) => BigInt(Math.round(usd * 100)) * BigInt(STROOP
  */
 export class Payments {
   private busy = new Set<string>();
+  private retried = new Set<string>();
   constructor(
     private cfg: Config,
     private store: Store,
@@ -100,9 +101,10 @@ export class Payments {
       t.deadline = Math.floor(Date.now() / 1000) + TTL_SECS;
       t.error = null;
       await this.save(t, "Money locked in the guarantee contract", r.hash);
+      const fee = t.partnerFeeUsd ? ` (the card payment partner kept a ${money(t.partnerFeeUsd)} fee)` : "";
       await this.wa.text(
         t.fromPhone,
-        `★ Paid. Your ${money(t.amountUsd)} is held safely for +${t.toPhone}. Forward the next message to them so they can collect it. If it isn't delivered in 3 days, it comes back to you. To take it back before they collect, type: cancel ${t.code}`,
+        `★ Paid${fee}. Your ${money(t.amountUsd)} is held safely for +${t.toPhone}. Forward the next message to them so they can collect it. If it isn't delivered in 3 days, it comes back to you. To take it back before they collect, type: cancel ${t.code}`,
       );
       await this.wa.text(t.fromPhone, this.bot.forwardText(t));
     } catch (e: any) {
@@ -194,13 +196,32 @@ export class Payments {
     const now = Math.floor(Date.now() / 1000);
     for (const t of await this.store.allTransfers()) {
       try {
-        if (t.status === "awaiting_payment" && t.depositId && !this.busy.has(t.code)) {
+        const arrived = t.txHashes.some((h) => h.startsWith("Card or bank payment arrived|"));
+        if (t.status === "awaiting_payment" && !t.depositId && arrived && t.error && !this.busy.has(t.code) && !this.retried.has(t.code)) {
+          // The card payment landed but locking failed (for example the partner's fee left less than asked): lock what arrived.
+          this.retried.add(t.code);
+          const u = await this.store.getUser(t.fromPhone);
+          const bal = u ? await this.ledger.balanceUsd(u.publicKey) : 0;
+          const usable = Math.floor(Math.min(bal, t.amountUsd) * 100) / 100;
+          if (usable > 0) {
+            if (usable < t.amountUsd) t.partnerFeeUsd = Math.round((t.amountUsd - usable) * 100) / 100;
+            t.amountUsd = usable;
+            await this.save(t);
+            await this.lock(t);
+          }
+        } else if (t.status === "awaiting_payment" && t.depositId && !this.busy.has(t.code)) {
           const u = await this.store.getUser(t.fromPhone);
           if (!u) continue;
           const s = await depositStatus(this.keyOf(u), t.depositId);
           if (s.status === "completed") {
             if (s.stellar_transaction_id) t.txHashes.push(`Card or bank payment arrived|${s.stellar_transaction_id}`);
             t.depositId = null;
+            // The payment partner takes its own fee, so lock what actually arrived (never more than asked).
+            const got = Number(s.amount_out ?? t.amountUsd);
+            if (got > 0 && got < t.amountUsd) {
+              t.partnerFeeUsd = Math.round((t.amountUsd - got) * 100) / 100;
+              t.amountUsd = Math.floor(got * 100) / 100;
+            }
             await this.save(t);
             await this.lock(t);
           } else if (s.status === "error" || s.status === "expired") {

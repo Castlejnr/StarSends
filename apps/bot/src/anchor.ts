@@ -51,11 +51,11 @@ export async function startDeposit(kp: Keypair, amountUsd: number): Promise<{ id
 }
 
 /** SEP-24: current state of a deposit. "completed" means the USDC has arrived. */
-export async function depositStatus(kp: Keypair, id: string): Promise<{ status: string; stellar_transaction_id?: string }> {
+export async function depositStatus(kp: Keypair, id: string): Promise<{ status: string; stellar_transaction_id?: string; amount_in?: string; amount_out?: string; amount_fee?: string }> {
   const jwt = await sep10(kp);
   const r = await fetch(`${TEST_ANCHOR.sep24}/transaction?id=${encodeURIComponent(id)}`, {
     headers: { Authorization: `Bearer ${jwt}` },
   });
   if (!r.ok) throw new Error(`SEP-24 status failed: ${r.status}`);
-  return ((await r.json()) as { transaction: { status: string; stellar_transaction_id?: string } }).transaction;
+  return ((await r.json()) as { transaction: { status: string; stellar_transaction_id?: string; amount_in?: string; amount_out?: string; amount_fee?: string } }).transaction;
 }
