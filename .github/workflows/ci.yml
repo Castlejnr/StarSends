@@ -14,8 +14,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Unit tests
         run: cargo test
+      - name: Install stellar-cli
+        run: cargo install --locked stellar-cli --version 30.1.0 --no-default-features
       - name: Build contract wasm
-        run: cargo build --target wasm32v1-none --release -p starsends-guarantee
+        run: stellar contract build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starsends-guarantee-wasm
+          path: target/wasm32v1-none/release/starsends_guarantee.wasm
   web:
     runs-on: ubuntu-latest
     defaults:

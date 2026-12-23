@@ -35,7 +35,7 @@ In WhatsApp the bot only talks about dollars and local money. On the web, each u
 cargo test
 
 # contract wasm
-cargo build --target wasm32v1-none --release -p starsends-guarantee
+stellar contract build   # needs stellar-cli 30+
 
 # website
 cd apps/web && npm ci && npm run dev
