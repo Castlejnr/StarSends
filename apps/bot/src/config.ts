@@ -1,0 +1,27 @@
+import { z } from "zod";
+
+// All settings come from environment variables. Secrets (WhatsApp token,
+// master key) are set by the operator in the hosting dashboard, never in code.
+const schema = z.object({
+  PORT: z.coerce.number().default(8080),
+  WEB_URL: z.string().url().default("https://starsends.vercel.app"),
+  // WhatsApp Cloud API
+  WHATSAPP_TOKEN: z.string().default(""),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().default(""),
+  WHATSAPP_VERIFY_TOKEN: z.string().default(""),
+  WHATSAPP_APP_SECRET: z.string().default(""),
+  // The bot's own WhatsApp number in international format, used for claim links.
+  BOT_NUMBER: z.string().default(""),
+  // 32-byte hex key used to encrypt each user's recovery phrase at rest.
+  MASTER_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/).optional(),
+  DATABASE_URL: z.string().optional(),
+  // Stellar
+  STELLAR_NETWORK: z.enum(["testnet"]).default("testnet"),
+  SOROBAN_RPC_URL: z.string().url().default("https://soroban-testnet.stellar.org"),
+  HORIZON_URL: z.string().url().default("https://horizon-testnet.stellar.org"),
+  GUARANTEE_CONTRACT_ID: z.string().default(""),
+  PAYOUT_CURRENCY: z.string().default("NGN"),
+});
+
+export type Config = z.infer<typeof schema>;
+export const config: Config = schema.parse(process.env);

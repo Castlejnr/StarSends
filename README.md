@@ -26,7 +26,7 @@ In WhatsApp the bot only talks about dollars and local money. On the web, each u
 | --- | --- |
 | `contracts/guarantee` | Soroban delivery-guarantee contract (Rust, soroban-sdk 30) with 13 unit tests |
 | `apps/web` | Next.js site deployed to Vercel |
-| `apps/bot` | WhatsApp bot server (coming next) |
+| `apps/bot` | WhatsApp bot server (Node, Hono): webhook, one Stellar account per phone number (SEP-5 12-word phrase, encrypted at rest), quotes from the contract |
 
 ## Run it
 
@@ -39,6 +39,9 @@ stellar contract build   # needs stellar-cli 30+
 
 # website
 cd apps/web && npm ci && npm run dev
+
+# bot (tests run offline; the server needs the env vars in apps/bot/src/config.ts)
+cd apps/bot && npm ci && npm test
 ```
 
 ## The guarantee contract
