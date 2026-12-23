@@ -29,6 +29,7 @@ run() {
   echo "$res"
 }
 
+mkdir -p ~/.config/stellar && printf "[settings]\ndotenv_parent_resolution = false\n" > ~/.config/stellar/config.toml
 : > "$OUT"
 log "## StarSends testnet run ($(date -u +%Y-%m-%dT%H:%MZ))"
 for k in admin issuer sender partner treasury; do
@@ -61,8 +62,10 @@ CID=$(stellar contract deploy --wasm "$WASM" --source ss_admin $NET -- \
 log "- **Guarantee contract: \`$CID\`** (https://stellar.expert/explorer/testnet/contract/$CID)"
 
 inv() { local who="$1"; shift; stellar contract invoke --id "$CID" --source "ss_$who" $NET -- "$@"; }
+# Read-only call: simulated, never submitted.
+view() { stellar contract invoke --id "$CID" --source ss_admin $NET --send=no -- "$@"; }
 run "add_partner" inv admin add_partner --partner "$(A partner)" --currency "$CUR" >/dev/null
-RATE=$(inv admin oracle_rate --currency "$CUR" --send=no 2>/dev/null | tr -d '"')
+RATE=$(view oracle_rate --currency "$CUR" 2>/dev/null | tr -d '"')
 log "- Oracle rate ($CUR per 1 USD, x1e7): $RATE"
 RHASH=$(printf 'demo-receiver' | sha256sum | cut -d' ' -f1)
 
@@ -71,10 +74,10 @@ ID=$(run "create (lock 50 USD)" inv sender create --funder "$(A sender)" --refun
 run "accept #$ID" inv partner accept --id "$ID" >/dev/null
 PROOF=$(printf 'payout-ref-%s' "$ID" | sha256sum | cut -d' ' -f1)
 run "confirm #$ID (partner paid, fee to treasury)" inv partner confirm --id "$ID" --proof "$PROOF" >/dev/null
-log "- Transfer #$ID status: $(inv admin get --id "$ID" --send=no 2>/dev/null | grep -oE '"status":"[A-Za-z]+"')"
+log "- Transfer #$ID status: $(view get --id "$ID" 2>/dev/null | grep -oE '"status":"[A-Za-z]+"')"
 
 ID2=$(run "create (lock 10 USD)" inv sender create --funder "$(A sender)" --refund_to "$(A sender)" --partner "$(A partner)" \
   --amount 100000000 --currency "$CUR" --rate "$RATE" --receiver_hash "$RHASH" --ttl_secs 3600 | tail -1 | tr -d '"')
 run "cancel #$ID2 (sender takes it back)" inv sender cancel --id "$ID2" >/dev/null
-log "- Transfer #$ID2 status: $(inv admin get --id "$ID2" --send=no 2>/dev/null | grep -oE '"status":"[A-Za-z]+"')"
+log "- Transfer #$ID2 status: $(view get --id "$ID2" 2>/dev/null | grep -oE '"status":"[A-Za-z]+"')"
 echo "CONTRACT_ID=$CID" > testnet-run.env

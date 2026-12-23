@@ -14,7 +14,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Unit tests
         run: cargo test
+      - uses: actions/cache@v4
+        id: stellar-cli
+        with:
+          path: ~/.cargo/bin/stellar
+          key: stellar-cli-30.1.0-${{ runner.os }}
       - name: Install stellar-cli
+        if: steps.stellar-cli.outputs.cache-hit != 'true'
         run: cargo install --locked stellar-cli --version 30.1.0 --no-default-features
       - name: Build contract wasm
         run: stellar contract build
