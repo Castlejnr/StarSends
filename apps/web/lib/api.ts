@@ -1,0 +1,38 @@
+// The web pages talk to the StarSends bot server. Its address is set in the
+// Vercel project as NEXT_PUBLIC_API_URL once the server is hosted.
+export const API = process.env.NEXT_PUBLIC_API_URL ?? "";
+
+export interface TransferView {
+  code: string;
+  amountUsd: number;
+  currency: string;
+  quotedRate: number | null;
+  status: "awaiting_payment" | "funded" | "claimed" | "delivered" | "refunded" | "cancelled";
+  fromMasked: string;
+  toMasked: string;
+  contractId: string | null;
+  contractTransferId: number | null;
+  txHashes: { label: string; hash: string }[];
+  deadline: number | null;
+}
+
+export async function getTransfer(code: string): Promise<TransferView | null> {
+  if (!API) return null;
+  try {
+    const r = await fetch(`${API}/api/transfers/${encodeURIComponent(code)}`, { cache: "no-store" });
+    return r.ok ? ((await r.json()) as TransferView) : null;
+  } catch {
+    return null;
+  }
+}
+
+export const money = (n: number) => `$${n.toFixed(2)}`;
+export const local = (n: number, c: string) => `${new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(n)} ${c}`;
+export const statusText: Record<TransferView["status"], string> = {
+  awaiting_payment: "Waiting for payment",
+  funded: "Paid and held safely",
+  claimed: "Being paid out",
+  delivered: "Delivered",
+  refunded: "Refunded to the sender",
+  cancelled: "Cancelled",
+};

@@ -6,3 +6,9 @@ p{color:var(--muted);line-height:1.55}
 .steps{display:grid;gap:.8rem;margin:2rem 0}.step{background:var(--card);border-radius:14px;padding:1rem 1.1rem}
 .step b{color:var(--text)}.cta{display:inline-block;margin-top:1rem;background:#25d366;color:#06210f;font-weight:700;padding:.8rem 1.2rem;border-radius:999px;text-decoration:none}
 small{color:var(--muted)}
+h2{margin-top:2rem}a{color:var(--star)}
+label{display:block;margin:.6rem 0;color:var(--muted);font-size:.95rem}
+input{display:block;width:100%;margin-top:.3rem;padding:.7rem .8rem;border-radius:10px;border:1px solid #2a3560;background:#0f1530;color:var(--text);font-size:1rem}
+button.cta{border:0;cursor:pointer;font-size:1rem}
+.mono{font-family:ui-monospace,Menlo,monospace;word-break:break-all;color:var(--text);background:#0f1530;padding:.6rem;border-radius:8px}
+.error{color:#fca5a5}
