@@ -65,3 +65,18 @@ describe("whatsapp webhook", () => {
     expect(incomingMessages(payload).map((m) => m.text)).toEqual(["hi", "balance"]);
   });
 });
+
+import { isSimPhone } from "../src/whatsapp.js";
+describe("pay, cancel and the demo numbers", () => {
+  it("reads pay and cancel codes", () => {
+    expect(parse("pay ab23cd45")).toEqual({ kind: "pay", code: "AB23CD45" });
+    expect(parse("cancel AB23CD45")).toEqual({ kind: "cancel", code: "AB23CD45" });
+    expect(parse("pay 20 to +2348012345678")).toMatchObject({ kind: "send", amount: 20 });
+  });
+  it("only treats fictional 555-01xx numbers as demo numbers", () => {
+    expect(isSimPhone("12025550101")).toBe(true);
+    expect(isSimPhone("12025550199")).toBe(true);
+    expect(isSimPhone("12025550200")).toBe(false);
+    expect(isSimPhone("2348012345678")).toBe(false);
+  });
+});

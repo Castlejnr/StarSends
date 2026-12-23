@@ -33,10 +33,32 @@ export function incomingMessages(payload: any): Incoming[] {
   return out;
 }
 
+/** Fictional NANP numbers (555-0100 to 555-0199) used by the web demo chat. They can never be real WhatsApp users. */
+export const isSimPhone = (p: string) => /^1\d{3}55501\d{2}$/.test(p);
+
+export interface SimMessage { at: number; text: string; buttons?: { id: string; title: string }[]; link?: { label: string; url: string } }
+
 export class WhatsApp {
+  private sim = new Map<string, SimMessage[]>();
   constructor(private cfg: Config) {}
 
-  private async post(body: unknown) {
+  simInbox(phone: string): SimMessage[] {
+    return this.sim.get(phone) ?? [];
+  }
+
+  private async post(body: any) {
+    if (isSimPhone(String(body?.to ?? ""))) {
+      const list = this.sim.get(body.to) ?? [];
+      const i = body.interactive;
+      list.push({
+        at: Date.now(),
+        text: body.text?.body ?? i?.body?.text ?? "",
+        buttons: i?.type === "button" ? i.action.buttons.map((b: any) => b.reply) : undefined,
+        link: i?.type === "cta_url" ? { label: i.action.parameters.display_text, url: i.action.parameters.url } : undefined,
+      });
+      this.sim.set(body.to, list.slice(-50));
+      return;
+    }
     if (!this.cfg.WHATSAPP_TOKEN || !this.cfg.WHATSAPP_PHONE_NUMBER_ID) {
       console.log("[whatsapp:dry-run]", JSON.stringify(body));
       return;

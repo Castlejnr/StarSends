@@ -1,7 +1,8 @@
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, renameSync } from "node:fs";
 
-// A deliberately small store. On the server this is backed by Postgres
-// (DATABASE_URL); for local runs and tests it is a JSON file or memory.
+// A deliberately small store: one JSON file on the server's disk (a Railway
+// volume), or memory for tests. Written whole on each change; fine for a demo,
+// a real launch would move this to Postgres.
 
 export interface User {
   phone: string; // digits only, with country code
@@ -22,8 +23,12 @@ export interface PendingTransfer {
   quotedRate: number | null; // local units per 1 USD
   contractTransferId: number | null;
   status: TransferStatus;
-  txHashes: string[];
+  txHashes: string[]; // "Label|hash"
   createdAt: number;
+  depositId?: string | null; // card or bank payment at the payment partner (SEP-24)
+  deadline?: number | null; // unix seconds; after this the contract refunds
+  payout?: { method: "keep" | "bank"; ref?: string; account?: string; provider?: string; name?: string } | null;
+  error?: string | null;
 }
 
 export interface Store {
@@ -32,26 +37,35 @@ export interface Store {
   getTransfer(code: string): Promise<PendingTransfer | null>;
   putTransfer(t: PendingTransfer): Promise<void>;
   transfersFor(phone: string): Promise<PendingTransfer[]>;
+  allTransfers(): Promise<PendingTransfer[]>;
+  getMeta<T>(key: string): Promise<T | null>;
+  putMeta<T>(key: string, value: T): Promise<void>;
 }
 
 export class FileStore implements Store {
   private users = new Map<string, User>();
   private transfers = new Map<string, PendingTransfer>();
+  private meta: Record<string, unknown> = {};
   constructor(private path: string | null = null) {
     if (path && existsSync(path)) {
       const raw = JSON.parse(readFileSync(path, "utf8"));
       for (const u of raw.users ?? []) this.users.set(u.phone, u);
       for (const t of raw.transfers ?? []) this.transfers.set(t.code, t);
+      this.meta = raw.meta ?? {};
     }
   }
   private flush() {
     if (!this.path) return;
-    writeFileSync(this.path, JSON.stringify({ users: [...this.users.values()], transfers: [...this.transfers.values()] }, null, 2));
+    writeFileSync(`${this.path}.tmp`, JSON.stringify({ users: [...this.users.values()], transfers: [...this.transfers.values()], meta: this.meta }, null, 2));
+    renameSync(`${this.path}.tmp`, this.path);
   }
   async getUser(phone: string) { return this.users.get(phone) ?? null; }
   async putUser(u: User) { this.users.set(u.phone, u); this.flush(); }
   async getTransfer(code: string) { return this.transfers.get(code) ?? null; }
   async putTransfer(t: PendingTransfer) { this.transfers.set(t.code, t); this.flush(); }
+  async allTransfers() { return [...this.transfers.values()]; }
+  async getMeta<T>(key: string) { return (this.meta[key] as T) ?? null; }
+  async putMeta<T>(key: string, value: T) { this.meta[key] = value; this.flush(); }
   async transfersFor(phone: string) {
     return [...this.transfers.values()].filter((t) => t.fromPhone === phone || t.toPhone === phone).sort((a, b) => b.createdAt - a.createdAt);
   }

@@ -1,20 +1,33 @@
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
-import { Bot, type Ledger } from "./bot.js";
+import { Bot } from "./bot.js";
 import { config } from "./config.js";
+import { Payments } from "./flows.js";
 import { TestnetLedger } from "./ledger.js";
+import { bootstrap, masterKey } from "./setup.js";
 import { FileStore } from "./store.js";
 import { WhatsApp, incomingMessages, validSignature } from "./whatsapp.js";
-import { mountApi } from "./api.js";
+import { mountApi, type Live } from "./api.js";
+import type { Ledger } from "./bot.js";
 
-const store = new FileStore(process.env.STORE_FILE ?? null);
+const store = new FileStore(process.env.STORE_FILE ?? "/data/store.json");
+const master = masterKey(config);
 const wa = new WhatsApp(config);
-const ledger: Ledger = new TestnetLedger(config);
-const bot = new Bot(config, store, wa, ledger);
+const live: Live = { payments: null, chain: null, setupError: null };
+
+// The ledger needs the chain, which is set up after the server starts listening.
+let ledgerImpl: Ledger | null = null;
+const ledger: Ledger = {
+  ensureAccount: (kp) => (ledgerImpl ? ledgerImpl.ensureAccount(kp) : Promise.reject(new Error("starting up"))),
+  balanceUsd: (pk) => (ledgerImpl ? ledgerImpl.balanceUsd(pk) : Promise.resolve(0)),
+  quote: (c) => (ledgerImpl ? ledgerImpl.quote(c) : Promise.reject(new Error("starting up"))),
+};
+const bot = new Bot(config, store, wa, ledger, master);
 const app = new Hono();
 
-app.get("/health", (c) => c.json({ ok: true }));
-mountApi(app, config, store, wa, ledger, bot);
+app.get("/", (c) => c.text("StarSends bot server. See https://starsends.vercel.app"));
+app.get("/health", (c) => c.json({ ok: true, ready: !!live.payments }));
+mountApi(app, config, store, wa, ledger, bot, master, live);
 
 // Meta calls this once to confirm the webhook URL.
 app.get("/webhook", (c) => {
@@ -41,3 +54,36 @@ app.post("/webhook", async (c) => {
 });
 
 serve({ fetch: app.fetch, port: config.PORT }, (i) => console.log(`StarSends bot on :${i.port}`));
+
+async function start(attempt = 1): Promise<void> {
+  try {
+    const chain = await bootstrap(config, store, master);
+    ledgerImpl = new TestnetLedger(chain);
+    const payments = new Payments(config, store, wa, chain, ledger, bot, master);
+    bot.payments = payments;
+    live.payments = payments;
+    live.setupError = null;
+    live.chain = {
+      guaranteeContract: chain.guarantee.contractId,
+      priceFeed: chain.oracleId,
+      dollarToken: chain.tokenId,
+      payoutPartner: chain.partner.publicKey(),
+      treasury: chain.treasury.publicKey(),
+      setup: (await store.getMeta<any>("chain"))?.txs ?? [],
+      priceFeedIsMock: (await store.getMeta<any>("chain"))?.oracleMock ?? null,
+    };
+    console.log("[setup] ready");
+    let running = false;
+    setInterval(async () => {
+      if (running) return;
+      running = true;
+      await payments.tick().catch((e) => console.error("[tick]", e));
+      running = false;
+    }, 8000);
+  } catch (e: any) {
+    live.setupError = String(e?.message ?? e).slice(0, 300);
+    console.error(`[setup] attempt ${attempt} failed`, e);
+    setTimeout(() => start(attempt + 1), Math.min(60_000, attempt * 10_000));
+  }
+}
+start();

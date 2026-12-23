@@ -6,6 +6,8 @@ export type Command =
   | { kind: "balance" }
   | { kind: "send"; amount: number; to: string }
   | { kind: "claim"; code: string }
+  | { kind: "pay"; code: string }
+  | { kind: "cancel"; code: string }
   | { kind: "account" }
   | { kind: "history" }
   | { kind: "unknown"; text: string };
@@ -26,5 +28,9 @@ export function parse(text: string): Command {
   }
   const c = CLAIM.exec(t);
   if (c) return { kind: "claim", code: c[1].toUpperCase() };
+  const p = /^\s*pay\s+([A-Z0-9]{6,12})\s*$/i.exec(t);
+  if (p) return { kind: "pay", code: p[1].toUpperCase() };
+  const x = /^\s*cancel\s+([A-Z0-9]{6,12})\s*$/i.exec(t);
+  if (x) return { kind: "cancel", code: x[1].toUpperCase() };
   return { kind: "unknown", text: t };
 }

@@ -5,6 +5,8 @@ import type { PendingTransfer, Store, User } from "./store.js";
 import { keypairFromPhrase, newPhrase } from "./wallet.js";
 import type { WhatsApp } from "./whatsapp.js";
 import type { Keypair } from "@stellar/stellar-sdk";
+import { createHmac } from "node:crypto";
+import type { Payments } from "./flows.js";
 
 /** What the bot needs from Stellar. The testnet version lives in ledger.ts. */
 export interface Ledger {
@@ -21,29 +23,35 @@ const local = (n: number, currency: string) =>
   `${new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(n)} ${currency}`;
 
 export class Bot {
+  payments: Payments | null = null;
   constructor(
     private cfg: Config,
     private store: Store,
     private wa: WhatsApp,
     private ledger: Ledger,
+    private secret: string,
   ) {}
+
+  /** Proves a claim link was handed to the receiver's own WhatsApp. */
+  claimKey(code: string, phone: string): string {
+    return createHmac("sha256", this.secret).update(`claim:${code}:${phone}`).digest("hex").slice(0, 24);
+  }
 
   /** Every WhatsApp number gets an account the first time it talks to the bot. */
   async userFor(phone: string): Promise<User> {
     const existing = await this.store.getUser(phone);
     if (existing) return existing;
-    if (!this.cfg.MASTER_KEY) throw new Error("MASTER_KEY is not set");
     const phrase = newPhrase();
     const kp = keypairFromPhrase(phrase);
     const user: User = {
       phone,
       publicKey: kp.publicKey(),
-      phraseEnc: encrypt(phrase, this.cfg.MASTER_KEY),
+      phraseEnc: encrypt(phrase, this.secret),
       selfCustody: false,
       createdAt: Date.now(),
     };
-    await this.store.putUser(user);
     await this.ledger.ensureAccount(kp);
+    await this.store.putUser(user);
     return user;
   }
 
@@ -101,12 +109,17 @@ export class Bot {
         };
         await this.store.putTransfer(t);
         const gets = rate ? ` They get about ${local(cmd.amount * rate * 0.99, t.currency)} after a 1% fee.` : "";
-        return this.wa.link(
+        await this.wa.link(
           from,
           `Send ${money(cmd.amount)} to +${to}.${gets}\n\nYour money is held safely until it's delivered. If it isn't delivered in time, it comes back to you.`,
           `Pay ${money(cmd.amount)}`,
           `${this.cfg.WEB_URL}/pay/${t.code}`,
         );
+        const bal = await this.ledger.balanceUsd(user.publicKey).catch(() => 0);
+        if (bal + 1e-7 >= cmd.amount) {
+          return this.wa.buttons(from, `Or pay from your StarSends balance (${money(bal)}).`, [{ id: `pay ${t.code}`, title: "Pay from balance" }]);
+        }
+        return;
       }
       case "claim": {
         const t = await this.store.getTransfer(cmd.code);
@@ -116,8 +129,27 @@ export class Bot {
           from,
           `★ You've got ${money(t.amountUsd)} from +${t.fromPhone}. Choose where it goes: your bank, your mobile money, or keep it here as dollars.`,
           "Get my money",
-          `${this.cfg.WEB_URL}/claim/${t.code}`,
+          `${this.cfg.WEB_URL}/claim/${t.code}?k=${this.claimKey(t.code, from)}`,
         );
+      }
+      case "pay": {
+        if (!this.payments) return this.wa.text(from, "Payments are starting up. Try again in a minute.");
+        try {
+          await this.wa.text(from, "Paying from your balance…");
+          await this.payments.payFromBalance(cmd.code, from);
+        } catch (e: any) {
+          return this.wa.text(from, `That didn't go through: ${e?.message ?? "unknown error"}.`);
+        }
+        return;
+      }
+      case "cancel": {
+        if (!this.payments) return this.wa.text(from, "Payments are starting up. Try again in a minute.");
+        try {
+          await this.payments.cancel(cmd.code, from);
+          return this.wa.text(from, `Cancelled. If you'd paid, the money is back in your StarSends balance.`);
+        } catch (e: any) {
+          return this.wa.text(from, `I couldn't cancel that: ${e?.message ?? "unknown error"}.`);
+        }
       }
     }
   }

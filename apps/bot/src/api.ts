@@ -6,6 +6,8 @@ import { decrypt, normalisePhone } from "./crypto.js";
 import type { PendingTransfer, Store } from "./store.js";
 import { keypairFromPhrase } from "./wallet.js";
 import type { WhatsApp } from "./whatsapp.js";
+import { isSimPhone } from "./whatsapp.js";
+import type { Payments } from "./flows.js";
 
 const mask = (p: string) => `+${p.slice(0, 3)}••••${p.slice(-3)}`;
 
@@ -24,7 +26,9 @@ export function transferView(t: PendingTransfer, contractId: string) {
       const [label, hash] = h.includes("|") ? h.split("|") : ["Transaction", h];
       return { label, hash };
     }),
-    deadline: null as number | null,
+    deadline: t.deadline ?? null,
+    payout: t.payout ? { method: t.payout.method, provider: t.payout.provider ?? null, ref: t.payout.ref ?? null } : null,
+    error: t.status === "awaiting_payment" ? (t.error ?? null) : null,
   };
 }
 
@@ -63,8 +67,23 @@ class Sessions {
   }
 }
 
-export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, ledger: Ledger, bot: Bot) {
-  const sessions = new Sessions(cfg.MASTER_KEY ?? "dev-only");
+export interface Live {
+  payments: Payments | null;
+  chain: Record<string, unknown> | null;
+  setupError: string | null;
+}
+
+/** Reads a JSON body or an HTML form post. */
+async function body(c: any): Promise<Record<string, string>> {
+  const type = c.req.header("content-type") ?? "";
+  if (type.includes("application/json")) return (await c.req.json()) ?? {};
+  const f = await c.req.parseBody();
+  return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, String(v)]));
+}
+const isForm = (c: any) => !(c.req.header("content-type") ?? "").includes("application/json");
+
+export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, ledger: Ledger, bot: Bot, master: string, live: Live) {
+  const sessions = new Sessions(master);
 
   app.use("/api/*", async (c, next) => {
     c.header("Access-Control-Allow-Origin", cfg.WEB_URL);
@@ -72,6 +91,57 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     c.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     if (c.req.method === "OPTIONS") return c.body(null, 204);
     await next();
+  });
+
+  app.get("/api/status", (c) => c.json({ ready: !!live.payments, setupError: live.setupError, chain: live.chain, network: "testnet" }));
+
+  // Card or bank payment: hands the sender to Stellar's test payment partner.
+  app.post("/api/transfers/:code/pay", async (c) => {
+    const code = c.req.param("code").toUpperCase();
+    if (!live.payments) return c.json({ error: "StarSends is still starting. Try again in a minute." }, 503);
+    try {
+      const url = await live.payments.startCard(code);
+      return isForm(c) ? c.redirect(url, 303) : c.json({ url });
+    } catch (e: any) {
+      console.error("[pay]", e);
+      return isForm(c) ? c.redirect(`${cfg.WEB_URL}/r/${code}`, 303) : c.json({ error: String(e?.message ?? e) }, 400);
+    }
+  });
+
+  // Receiver chooses where the money goes. The link's key proves it came to their own WhatsApp.
+  app.post("/api/transfers/:code/claim", async (c) => {
+    const code = c.req.param("code").toUpperCase();
+    const f = await body(c);
+    const t = await store.getTransfer(code);
+    if (!t || !f.k || f.k !== bot.claimKey(code, t.toPhone)) return c.json({ error: "This claim link isn't valid. Ask the bot for a new one." }, 403);
+    if (!live.payments) return c.json({ error: "StarSends is still starting. Try again in a minute." }, 503);
+    const method = f.method === "bank" ? "bank" : "keep";
+    if (method === "bank" && (!f.account || !f.provider || !f.name)) return c.json({ error: "Fill in the account, provider and name." }, 400);
+    live.payments
+      .claim(code, t.toPhone, method === "bank" ? { method, account: f.account, provider: f.provider, name: f.name } : { method })
+      .catch(() => undefined);
+    return isForm(c) ? c.redirect(`${cfg.WEB_URL}/r/${code}`, 303) : c.json({ ok: true });
+  });
+
+  // A WhatsApp stand-in for trying StarSends from the web without Meta's test number.
+  // Only works for fictional 555-01xx numbers, which can never be real WhatsApp users.
+  app.post("/api/sim/chat", async (c) => {
+    const { phone, text } = await c.req.json<{ phone?: string; text?: string }>();
+    const p = phone ? normalisePhone(phone) : null;
+    if (!p || !isSimPhone(p) || !text) return c.json({ error: "Use a demo number like +1 202 555 0101." }, 400);
+    if (!live.payments) return c.json({ error: "StarSends is still starting. Try again in a minute." }, 503);
+    try {
+      await bot.handle(p, text.slice(0, 200));
+    } catch (e: any) {
+      console.error("[sim]", e);
+      return c.json({ error: String(e?.message ?? e).slice(0, 200), messages: wa.simInbox(p) }, 500);
+    }
+    return c.json({ ok: true, messages: wa.simInbox(p) });
+  });
+  app.get("/api/sim/inbox", (c) => {
+    const p = normalisePhone(c.req.query("phone") ?? "");
+    if (!p || !isSimPhone(p)) return c.json({ error: "demo numbers only" }, 400);
+    return c.json({ messages: wa.simInbox(p) });
   });
 
   app.get("/api/transfers/:code", async (c) => {
@@ -106,10 +176,10 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
 
   app.post("/api/account/reveal", async (c) => {
     const phone = authed(c);
-    if (!phone || !cfg.MASTER_KEY) return c.json({ error: "Please sign in again." }, 401);
+    if (!phone) return c.json({ error: "Please sign in again." }, 401);
     const u = await store.getUser(phone);
     if (!u?.phraseEnc) return c.json({ error: "StarSends no longer holds a copy of this key." }, 410);
-    const phrase = decrypt(u.phraseEnc, cfg.MASTER_KEY);
+    const phrase = decrypt(u.phraseEnc, master);
     await wa.text(phone, "Your StarSends recovery phrase was just shown on the web. If that wasn't you, message us now.");
     return c.json({ phrase, secretKey: keypairFromPhrase(phrase).secret() });
   });
