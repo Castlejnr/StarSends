@@ -15,7 +15,7 @@ REFLECTOR_FX="${REFLECTOR_FX:-CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VM
 WASM=target/wasm32v1-none/release/starsends_guarantee.wasm
 ORACLE_WASM=target/wasm32v1-none/release/starsends_mock_oracle.wasm
 OUT=${OUT:-testnet-run.md}
-log() { echo "$@" | tee -a "$OUT"; }
+log() { echo "$@" | tee -a "$OUT" >&2; }
 # Runs a stellar command, keeps its stdout, and records the tx hash it reports.
 run() {
   local label="$1"; shift
