@@ -20,7 +20,7 @@ export function transferView(t: PendingTransfer, contractId: string) {
     status: t.status,
     fromMasked: mask(t.fromPhone),
     toMasked: mask(t.toPhone),
-    contractId: t.contractTransferId ? contractId : null,
+    contractId: t.contractTransferId != null && contractId ? contractId : null,
     contractTransferId: t.contractTransferId,
     txHashes: t.txHashes.map((h) => {
       const [label, hash] = h.includes("|") ? h.split("|") : ["Transaction", h];
@@ -147,7 +147,7 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
 
   app.get("/api/transfers/:code", async (c) => {
     const t = await store.getTransfer(c.req.param("code").toUpperCase());
-    return t ? c.json(transferView(t, cfg.GUARANTEE_CONTRACT_ID)) : c.json({ error: "not found" }, 404);
+    return t ? c.json(transferView(t, String(live.chain?.guaranteeContract ?? cfg.GUARANTEE_CONTRACT_ID))) : c.json({ error: "not found" }, 404);
   });
 
   app.post("/api/login/start", async (c) => {

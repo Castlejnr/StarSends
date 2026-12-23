@@ -26,7 +26,7 @@ export default async function Receipt({ params }: { params: Promise<{ code: stri
           <div className="step"><b>Paid out to:</b> {t.payout.method === "keep" ? "the receiver's StarSends dollar balance, on Stellar" : `${t.payout.provider ?? "bank or mobile money"} (test network: simulated payout${t.payout.ref ? `, reference ${t.payout.ref}` : ""})`}</div>
         ) : null}
         {t.error ? <div className="step error"><b>Payment problem:</b> {t.error}</div> : null}
-        {t.deadline ? (
+        {t.deadline && (t.status === "funded" || t.status === "claimed") ? (
           <div className="step"><b>Guaranteed until:</b> {new Date(t.deadline * 1000).toUTCString()}. If it isn't delivered by then, the money goes back to the sender.</div>
         ) : null}
       </div>
