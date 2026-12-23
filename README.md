@@ -2,59 +2,93 @@
 
 **Send money to anyone on WhatsApp. It arrives as promised, or it comes back to you.**
 
-StarSends is a WhatsApp money bot built on [Stellar](https://stellar.org). Every user is a star who can send and receive money in chat. Under the hood, each transfer is held by a Soroban smart contract that only pays out once delivery is confirmed, and refunds the sender automatically if it isn't delivered in time.
+StarSends is a WhatsApp money bot built on [Stellar](https://stellar.org). Your phone number is your account, like Telegram's built-in wallet but for WhatsApp, where most of Stellar's real users already chat. Every transfer is held by a Soroban smart contract that only pays out once delivery is confirmed, and refunds the sender if it isn't delivered in time.
 
-Built for **Stellar Hacks: Full Orbit**.
+Built for **Stellar Hacks: Full Orbit**. Everything runs on Stellar **testnet**; no real money moves.
 
-Live site: https://starsends.vercel.app
+| | |
+| --- | --- |
+| Try it in your browser (no WhatsApp needed) | https://starsends.vercel.app/try |
+| Website | https://starsends.vercel.app |
+| Bot server (status and contract ids) | https://bot-production-878945ae.up.railway.app/api/status |
+| Guarantee contract (testnet) | [`CDQSRLVL7XQT35NNGCIRFAHFN3USIUSPRWXO2H2D4XBGRFJ4CNSOP5ZI`](https://stellar.expert/explorer/testnet/contract/CDQSRLVL7XQT35NNGCIRFAHFN3USIUSPRWXO2H2D4XBGRFJ4CNSOP5ZI) |
+| A full transfer, card in to payout | https://starsends.vercel.app/r/3A24BCM8 |
 
-> Status: work in progress. Everything runs on Stellar **testnet**. No real money moves.
+## Who it's for
+
+People who send money home: a worker in Lagos paying family in Kano, a student abroad covering rent at home. They already live in WhatsApp. They don't want a wallet app, a seed phrase or a token name. They want to know the money arrives, and to get it back if it doesn't.
 
 ## How it works
 
-1. **Chat the bot.** The sender types `send 50 to +<number>` to the StarSends WhatsApp number.
-2. **Pay.** The sender pays by card or bank through a Stellar anchor (SEP-24). They see the exact amount the receiver gets before paying.
-3. **The money is locked in the guarantee contract.** The exchange rate is locked and checked against an on-chain price oracle (SEP-40, Reflector).
-4. **The receiver taps a forwarded message**, which opens the bot. They choose their bank or mobile money (paid out through a Stellar anchor, SEP-31), or keep the dollars in their StarSends balance.
-5. **The payout partner confirms delivery** on chain and only then gets paid. If the deadline passes first, anyone can trigger the refund.
+1. **Chat the bot.** The sender types `send 50 to +234…`. The bot answers with what the receiver gets in local money, using a rate the contract will accept.
+2. **Pay.** By card or bank through a Stellar anchor (SEP-10 + SEP-24), or from the dollars already in their StarSends balance (`pay CODE`).
+3. **Locked in the guarantee contract.** The dollars (USDC) move from the sender's own Stellar account into the contract. The quoted rate is checked on chain against a SEP-40 price feed (max deviation and max age). The receiver is stored only as a hash of their phone number.
+4. **The receiver taps the forwarded message.** It opens WhatsApp with `claim CODE`; the bot replies with a collect link that only works for that number. They choose bank or mobile money, or keep the dollars in StarSends.
+5. **The payout partner accepts, pays, and confirms on chain.** Only then does the contract pay the partner (minus a 1% fee to the treasury). If the deadline (3 days) passes first, anyone can trigger a full refund; the server does it itself. The sender can `cancel CODE` until a partner accepts.
 
-In WhatsApp the bot only talks about dollars and local money. On the web, each user can open their account, reveal their key (standard Stellar 12-word phrase or secret key) and import it into any Stellar wallet such as Freighter.
+Every step leaves a transaction hash on the receipt page.
+
+### Crypto stays out of the chat, but it's all yours
+
+WhatsApp's rules don't allow currency bots to talk crypto, so the bot only speaks dollars and local money. On the web, each user can sign in with a code sent to their own WhatsApp, reveal their standard Stellar 12-word phrase (SEP-5) or secret key, import it into Freighter, LOBSTR or any Stellar wallet, and tell StarSends to delete its copy.
+
+## What is real and what is simulated
+
+| Part | On testnet |
+| --- | --- |
+| Accounts | Real Stellar accounts, one per phone number (SEP-5 key, encrypted at rest with AES-256-GCM). Funded by friendbot; on mainnet StarSends would sponsor the reserve. |
+| Card or bank payment | Real SEP-10 + SEP-24 flow with **Stellar's test anchor** (testanchor.stellar.org). It sends real testnet USDC; the card itself is simulated by the anchor. The anchor keeps a $0.50 fee, so a $5 payment locks $4.50, and the bot says so. |
+| Dollars | Circle's testnet USDC (the anchor's asset), through its Stellar Asset Contract. |
+| Guarantee contract | Real Soroban contract, deployed by the server on first start. |
+| Exchange rate | **Simulated.** Reflector's testnet FX feed has no NGN, so the server deploys a labelled mock SEP-40 feed (`contracts/mock-oracle`, about 1,515 NGN per USD) and refreshes it every 6 hours. Point it at Reflector for a currency it covers. |
+| Payout partner | **Simulated by StarSends' own key.** "Keep as dollars" is a real on-chain payment to the receiver. Bank or mobile money payout is a simulated reference (`SIM-…`) recorded as the delivery proof; a licensed partner (SEP-31 receiving anchor) would pay it and put its own receipt there. |
+| WhatsApp | Real WhatsApp Cloud API client and webhook (signature-checked). The `/try` page talks to the same bot through fictional 555-01xx numbers, so anyone can try it without being added to a Meta test number. |
 
 ## Repository layout
 
 | Path | What it is |
 | --- | --- |
-| `contracts/guarantee` | Soroban delivery-guarantee contract (Rust, soroban-sdk 30) with 13 unit tests |
-| `apps/web` | Next.js site deployed to Vercel |
-| `apps/bot` | WhatsApp bot server (Node, Hono): webhook, one Stellar account per phone number (SEP-5 12-word phrase, encrypted at rest), quotes from the contract |
+| `contracts/guarantee` | Soroban delivery-guarantee contract (Rust, soroban-sdk 30), 13 unit tests |
+| `contracts/mock-oracle` | Labelled stand-in SEP-40 price feed for currencies Reflector lacks |
+| `apps/bot` | Bot server (Node, Hono): WhatsApp webhook, accounts, payments, payouts, refunds, self-setup on testnet |
+| `apps/web` | Next.js site on Vercel: try page, pay, claim, receipt, account and key export |
+| `scripts/testnet-smoke.sh` | Standalone testnet run of the contract with the Stellar CLI (CI job "Testnet run") |
 
 ## Run it
 
 ```bash
-# contract tests
+# contract tests and wasm
 cargo test
+stellar contract build              # stellar-cli 30+
 
-# contract wasm
-stellar contract build   # needs stellar-cli 30+
+# bot server tests
+cd apps/bot && npm ci && npm test
+
+# bot server, on testnet (deploys its own contract on first start)
+docker build -f apps/bot/Dockerfile -t starsends-bot .
+docker run -p 8080:8080 -v starsends-data:/data starsends-bot
+# then open http://localhost:8080/api/status
 
 # website
-cd apps/web && npm ci && npm run dev
-
-# bot (tests run offline; the server needs the env vars in apps/bot/src/config.ts)
-cd apps/bot && npm ci && npm test
+cd apps/web && npm ci
+NEXT_PUBLIC_API_URL=http://localhost:8080 npm run dev   # open /try
 ```
+
+Bot settings (environment variables, see `apps/bot/src/config.ts`): `WEB_URL`, `PAYOUT_CURRENCY` (default NGN), `MASTER_KEY` (64 hex chars; generated once on the volume if missing), and for WhatsApp `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `BOT_NUMBER`. The webhook URL is `<server>/webhook`.
 
 ## The guarantee contract
 
 States: `Funded -> Accepted -> Delivered`, or `Refunded` (after the deadline, anyone can call), or `Cancelled` (sender, before a partner accepts).
 
-- `create`: locks USDC, checks the quoted rate against the oracle (max deviation and max age), records the promised local amount. The receiver is stored only as a hash of their phone number.
-- `accept` / `confirm(proof)`: called by the registered payout partner; `confirm` pays the partner minus the fee, which goes to the treasury.
+- `create`: locks USDC, checks the quoted rate against the oracle, records the promised local amount and a hash of the receiver.
+- `accept` / `confirm(proof)`: only the registered partner for that currency; `confirm` pays the partner minus the fee, which goes to the treasury, and stores the 32-byte delivery proof.
 - `refund` / `cancel`: send everything back to the sender.
 
-## What is real and what is mocked
+## Not done yet
 
-To be filled in as each piece lands. Card payments and bank or mobile money payouts on testnet are simulated by Stellar's test anchor.
+- Real payout partners per country (SEP-31) and a live NGN price feed.
+- Sponsored account reserves instead of friendbot.
+- Postgres instead of a JSON file for the bot's store.
 
 ## License
 
