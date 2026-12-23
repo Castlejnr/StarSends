@@ -1,0 +1,29 @@
+name: Testnet run
+on:
+  push:
+    branches: [main]
+    paths: ["contracts/**", "scripts/testnet-smoke.sh", ".github/workflows/testnet.yml"]
+  workflow_dispatch:
+jobs:
+  testnet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+      - uses: Swatinem/rust-cache@v2
+      - name: Install stellar-cli
+        run: cargo install --locked stellar-cli --version 30.1.0 --no-default-features
+      - name: Build contracts
+        run: stellar contract build
+      - name: Run on testnet
+        run: scripts/testnet-smoke.sh
+      - name: Summary
+        if: always()
+        run: cat testnet-run.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: testnet-run
+          path: testnet-run.*

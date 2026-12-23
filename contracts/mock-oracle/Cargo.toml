@@ -1,0 +1,17 @@
+[package]
+name = "starsends-mock-oracle"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Labelled stand-in SEP-40 oracle for testnet demos when a live feed lacks a currency"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
