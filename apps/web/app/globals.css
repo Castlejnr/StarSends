@@ -12,3 +12,12 @@ input{display:block;width:100%;margin-top:.3rem;padding:.7rem .8rem;border-radiu
 button.cta{border:0;cursor:pointer;font-size:1rem}
 .mono{font-family:ui-monospace,Menlo,monospace;word-break:break-all;color:var(--text);background:#0f1530;padding:.6rem;border-radius:8px}
 .error{color:#fca5a5}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1rem;margin:1.5rem 0}
+.phone{background:#0e1b14;border:1px solid #1f3b2c;border-radius:22px;display:flex;flex-direction:column;height:34rem;overflow:hidden}
+.phone-top{background:#13261c;padding:.7rem 1rem}.phone-top small{margin-left:.4rem}
+.msgs{flex:1;overflow-y:auto;padding:.8rem;display:flex;flex-direction:column;gap:.5rem}
+.bubble{background:#1d2b3a;border-radius:12px;padding:.55rem .7rem;max-width:88%;font-size:.95rem;display:flex;flex-direction:column;gap:.4rem}
+.bubble.me{background:#005c4b;align-self:flex-end}
+.chip{display:block;text-align:center;background:#0f1530;color:var(--star);border:1px solid #2a3560;border-radius:10px;padding:.45rem;cursor:pointer;font-size:.9rem;text-decoration:none}
+.compose{display:flex;gap:.4rem;padding:.6rem;background:#13261c}.compose input{margin:0}.compose .cta{margin:0;padding:.6rem 1rem}
+.hint{text-align:center;font-size:.9rem}

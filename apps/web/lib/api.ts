@@ -14,6 +14,8 @@ export interface TransferView {
   contractTransferId: number | null;
   txHashes: { label: string; hash: string }[];
   deadline: number | null;
+  payout: { method: "keep" | "bank"; provider: string | null; ref: string | null } | null;
+  error: string | null;
 }
 
 export async function getTransfer(code: string): Promise<TransferView | null> {
