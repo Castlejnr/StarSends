@@ -39,10 +39,10 @@ export async function sep10(kp: Keypair): Promise<string> {
 /** SEP-24: starts a card or bank deposit of USDC into `kp`'s account. Returns the anchor's page to open. */
 export async function startDeposit(kp: Keypair, amountUsd: number): Promise<{ id: string; url: string }> {
   const jwt = await sep10(kp);
-  const body = new URLSearchParams({ asset_code: "USDC", account: kp.publicKey(), amount: amountUsd.toFixed(2), lang: "en" });
+  const body = JSON.stringify({ asset_code: "USDC", account: kp.publicKey(), amount: amountUsd.toFixed(2), lang: "en" });
   const r = await fetch(`${TEST_ANCHOR.sep24}/transactions/deposit/interactive`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${jwt}`, "Content-Type": "application/x-www-form-urlencoded" },
+    headers: { Authorization: `Bearer ${jwt}`, "Content-Type": "application/json" },
     body,
   });
   if (!r.ok) throw new Error(`SEP-24 deposit failed: ${r.status} ${await r.text()}`);

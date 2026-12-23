@@ -51,11 +51,18 @@ export class Payments {
     if (!t || t.status !== "awaiting_payment") throw new Error("not payable");
     const u = await this.bot.userFor(t.fromPhone);
     const kp = this.keyOf(u);
-    await this.ledger.ensureAccount(kp);
-    const d = await startDeposit(kp, t.amountUsd);
-    t.depositId = d.id;
-    await this.save(t);
-    return d.url;
+    try {
+      await this.ledger.ensureAccount(kp);
+      const d = await startDeposit(kp, t.amountUsd);
+      t.depositId = d.id;
+      t.error = null;
+      await this.save(t);
+      return d.url;
+    } catch (e: any) {
+      t.error = String(e?.message ?? e).slice(0, 300);
+      await this.save(t);
+      throw e;
+    }
   }
 
   /** Pays from the dollars the sender already holds in StarSends. */
