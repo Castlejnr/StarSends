@@ -12,7 +12,8 @@ Built for **Stellar Hacks: Full Orbit**. Everything runs on Stellar **testnet**;
 | Website | https://starsends.vercel.app |
 | Bot server (status and contract ids) | https://bot-production-878945ae.up.railway.app/api/status |
 | Guarantee contract (testnet) | [`CDQSRLVL7XQT35NNGCIRFAHFN3USIUSPRWXO2H2D4XBGRFJ4CNSOP5ZI`](https://stellar.expert/explorer/testnet/contract/CDQSRLVL7XQT35NNGCIRFAHFN3USIUSPRWXO2H2D4XBGRFJ4CNSOP5ZI) |
-| A full transfer, card in to payout | https://starsends.vercel.app/r/3A24BCM8 |
+| Full transfers, card in to payout | [keep as dollars](https://starsends.vercel.app/r/3A24BCM8) · [bank payout](https://starsends.vercel.app/r/YPTSJZC5) |
+| Demo video (68 s) | [docs/demo.mp4](docs/demo.mp4) |
 
 ## Who it's for
 
@@ -37,7 +38,7 @@ WhatsApp's rules don't allow currency bots to talk crypto, so the bot only speak
 | Part | On testnet |
 | --- | --- |
 | Accounts | Real Stellar accounts, one per phone number (SEP-5 key, encrypted at rest with AES-256-GCM). Funded by friendbot; on mainnet StarSends would sponsor the reserve. |
-| Card or bank payment | Real SEP-10 + SEP-24 flow with **Stellar's test anchor** (testanchor.stellar.org). It sends real testnet USDC; the card itself is simulated by the anchor. The anchor keeps a $0.50 fee, so a $5 payment locks $4.50, and the bot says so. |
+| Card or bank payment | Real SEP-10 + SEP-24 flow with **Stellar's test anchor** (testanchor.stellar.org). It sends real testnet USDC; the card itself is simulated by the anchor. The test anchor keeps a 10% fee, so a $10 payment locks $9, and the bot tells the sender. |
 | Dollars | Circle's testnet USDC (the anchor's asset), through its Stellar Asset Contract. |
 | Guarantee contract | Real Soroban contract, deployed by the server on first start. |
 | Exchange rate | **Simulated.** Reflector's testnet FX feed has no NGN, so the server deploys a labelled mock SEP-40 feed (`contracts/mock-oracle`, about 1,515 NGN per USD) and refreshes it every 6 hours. Point it at Reflector for a currency it covers. |
