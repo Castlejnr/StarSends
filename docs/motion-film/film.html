@@ -292,6 +292,7 @@
         <div class="copt"><b>Bank or mobile money</b><span>About 28 BRL</span></div>
         <div class="copt" id="cw"><b>My own Stellar wallet</b><span>$4.95 as USDC to LOBSTR, Vesseo, Beans, Varial, xBull or an exchange</span></div>
         <div class="copt"><b>Keep as dollars</b><span>Spend or send it later from WhatsApp</span></div>
+        <div id="cback" style="margin-top:30px;font:500 28px Inter;color:#4a5578;text-decoration:underline">Not for me, send it back</div>
         <div id="cfields">
           <div class="cfl">Stellar address</div><div class="cin" id="caddr"></div>
           <div class="chint">Your wallet needs USDC added. Copy the address from its Receive screen.</div>
@@ -391,7 +392,7 @@ const CAPS = [
   [T.vaultIn, T.paidIn, 'On Stellar', 'The dollars are <em>locked in a contract</em>, not in anyone\'s pocket.'],
   [T.paidIn, T.lockIn, 'Nothing to forward', 'StarSends <em>tells them itself.</em>'],
   [T.lockIn, T.chatBIn, 'The receiver', 'It just <em>arrives.</em>'],
-  [T.chatBIn, T.fields + .1, 'They choose', 'Bank, mobile money, <em>their own Stellar wallet</em> or dollars.'],
+  [T.chatBIn, T.fields + .1, 'They choose', 'Bank, mobile money, <em>a Stellar wallet</em>, dollars, or <em>send it back</em>.'],
   [T.fields + .1, T.receipt, 'Optional: a usual place', 'Left unticked, they <em>pick each time</em>.'],
   [T.receipt, T.sDone, 'Guaranteed', 'Paid out only when <em>delivered</em>. Or it comes back in 3 days.'],
   [T.sDone, T.end, 'Done', 'Both sides know. <em>Every step is on Stellar.</em>'],
@@ -507,7 +508,7 @@ function render(t) {
   // collect page in Safari: pick own wallet, paste the address, box left unticked, check, send
   scr('sC', T.claimIn, T.claimOut, t);
   $('sC').firstElementChild.style.transform = `translateY(${(1 - eo(p(t, T.claimIn, T.claimIn + .45))) * 1528}px)`;
-  $('cw').classList.toggle('on', t > T.tapWallet);
+  $('cw').classList.toggle('on', t > T.tapWallet); $('cback').style.display = t < T.fields ? '' : 'none';
   $('cpg').style.transform = `translateY(${t < T.checkIn ? -170 * eio(p(t, T.fields, T.fields + .4)) : 0}px)`;
   $('cfields').style.display = t < T.fields ? 'none' : ''; $('cfields').style.opacity = p(t, T.fields, T.fields + .25);
   $('caddr').textContent = t < T.addr ? '' : 'GBHHSKQHLAYOERGE3YUFU7FXFQRZD627NZDXE3N7J537ABMA4HRGEVQ3';

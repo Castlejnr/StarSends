@@ -24,7 +24,7 @@ StarSends pays out in **7 countries: Nigeria (NGN), Mexico (MXN), Colombia (COP)
 
 ## How it works
 
-1. **Chat the bot.** The sender types `send 50 to +234…`. The bot answers with what the receiver gets in local money, using a rate the contract will accept. The home page shows the same quote live, read from the contract's `oracle_rate` (`GET /api/quote?usd=50`).
+1. **Chat the bot.** The sender taps + in the StarSends chat, shares a contact and taps $5, $10 or $20, or types `send 50 to +234…` or `send 50 to @username`. The bot answers with what the receiver gets in local money, using a rate the contract will accept. The home page shows the same quote live, read from the contract's `oracle_rate` (`GET /api/quote?usd=50`).
 2. **Pay.** By card or bank through a Stellar anchor (SEP-10 + SEP-24), or from the dollars already in their StarSends balance (`pay CODE`).
 3. **Locked in the guarantee contract.** The dollars (USDC) move from the sender's own Stellar account into the contract. The quoted rate is checked on chain against a SEP-40 price feed (max deviation and max age). The receiver is stored only as a hash of their phone number.
 4. **The receiver hears about it, with no forwarding.** WhatsApp only lets a business message people who wrote to it first (freely for 24 hours, then with an approved template), so:
@@ -36,6 +36,18 @@ StarSends pays out in **7 countries: Nigeria (NGN), Mexico (MXN), Colombia (COP)
 5. **The payout partner accepts, pays, and confirms on chain.** Only then does the contract pay the partner (minus a 1% fee to the treasury). If the deadline (3 days) passes first, anyone can trigger a full refund; the server does it itself. The sender can `cancel CODE` until a partner accepts, and the receiver can say no (`decline CODE`, or "Not for me, send it back" on the collect page): the contract returns the money to the sender at once.
 
 Every step leaves a transaction hash on the receipt page.
+
+### Everything the receiver can do
+
+1. **Get it in their own money**, to a bank account or a mobile money account: naira, Mexican pesos, Colombian pesos, Argentine pesos or Brazilian reais, and dollars in Ecuador and El Salvador.
+2. **Send it to their own Stellar wallet** as USDC: LOBSTR, Vesseo, Beans, Varial, xBull, an exchange, or any `G…` or `name*domain` address. The page checks the address can take USDC first, and takes a memo when an exchange needs one.
+3. **Keep it as dollars** in StarSends: `balance` shows it, "Pay from balance" spends it on their next send, and they can move it to any Stellar wallet by exporting their recovery phrase on the account page.
+4. **Send it back**: "Not for me, send it back" on the collect page, or `decline CODE`. The contract returns the money to the sender at once.
+5. **Do nothing**: if nobody collects it in 3 days, the contract refunds the sender in full.
+6. **Optional: choose a usual place.** Tick "send money here from now on" while collecting, or type `my default`. Later money then goes there on its own, and both sides are told. `default ask`, `default keep` or the account page change or clear it. Left unticked, they pick each time and the money waits for them.
+7. **Get paid from any Stellar wallet**: `my address` gives them a Stellar address made from their number or WhatsApp username, and the bot tells them on WhatsApp when money lands.
+
+They need no app and no account first. The message comes to their own WhatsApp, the collect link only works for their number, and saying "hi" to StarSends shows any money waiting for them.
 
 ### Works with the Stellar wallets people already use
 
