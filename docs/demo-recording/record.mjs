@@ -28,7 +28,8 @@ async function cast(page, tag) {
     writeFileSync(`${OUT}/frames/${tag}_${t.toFixed(3)}_${n}.jpg`, Buffer.from(data, "base64"));
     cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
   });
-  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 82, everyNthFrame: 1 });
+  await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
+  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 85, maxWidth: 860, maxHeight: 1800, everyNthFrame: 1 });
   return cdp;
 }
 async function dump(page, name) {
@@ -51,8 +52,8 @@ async function tryPages() {
   const pair = JSON.parse(await s.evaluate(() => localStorage.getItem("ss-demo-pair")));
   ev("pair", { sender: pair[0], receiver: pair[1] });
   const sp = s.locator(".phone").nth(0), rp = r.locator(".phone").nth(1);
-  await sp.scrollIntoViewIfNeeded(); await s.evaluate(() => scrollBy(0, document.querySelectorAll(".phone")[0].getBoundingClientRect().top - 12));
-  await r.evaluate(() => scrollBy(0, document.querySelectorAll(".phone")[1].getBoundingClientRect().top - 12));
+  await sp.scrollIntoViewIfNeeded(); await s.evaluate(() => scrollBy(0, document.querySelectorAll(".phone")[0].getBoundingClientRect().top - 74));
+  await r.evaluate(() => scrollBy(0, document.querySelectorAll(".phone")[1].getBoundingClientRect().top - 74));
   return { s, r, sp, rp, pair };
 }
 async function say(phoneLoc, text) {
