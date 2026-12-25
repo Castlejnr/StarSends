@@ -1,0 +1,73 @@
+[
+ {
+  "t": 1798227004.188,
+  "name": "pair",
+  "sender": "15225550174",
+  "receiver": "15225550175"
+ },
+ {
+  "t": 1798227016.305,
+  "name": "box:S",
+  "x": 20,
+  "y": 12.1875,
+  "width": 390,
+  "height": 512,
+  "scrollY": 440
+ },
+ {
+  "t": 1798227016.316,
+  "name": "box:R",
+  "x": 20,
+  "y": 70.1875,
+  "width": 390,
+  "height": 512,
+  "scrollY": 910
+ },
+ {
+  "t": 1798227017.816,
+  "name": "S:plus"
+ },
+ {
+  "t": 1798227018.732,
+  "name": "S:contact"
+ },
+ {
+  "t": 1798227027.486,
+  "name": "S:amount",
+  "amt": "$5"
+ },
+ {
+  "t": 1798227030.52,
+  "name": "code",
+  "code": "F6U9EGT8",
+  "payLink": "https://starsends.vercel.app/pay/F6U9EGT8"
+ },
+ {
+  "t": 1798227030.52,
+  "name": "S:tapPay"
+ },
+ {
+  "t": 1798227033.743,
+  "name": "P:tapCard"
+ },
+ {
+  "t": 1798227078.786,
+  "name": "P:retry",
+  "alert": "SEP-10 challenge failed: 502"
+ },
+ {
+  "t": 1798227123.816,
+  "name": "P:retry",
+  "alert": "SEP-10 challenge failed: 503"
+ },
+ {
+  "t": 1798227168.83,
+  "name": "P:retry",
+  "alert": "SEP-10 challenge failed: 503"
+ },
+ {
+  "t": 1798227168.83,
+  "name": "FAILED",
+  "error": "Error: the payment page didn't open\n    at file:///home/runner/work/StarSends/StarSends/docs/demo-recording/record.mjs:103:25"
+ }
+]
