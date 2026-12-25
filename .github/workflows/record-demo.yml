@@ -1,0 +1,36 @@
+name: Record demo
+# Push a branch named record-demo/live-<n> or record-demo/refund-<n> to record the real flow for the demo video (testnet only).
+on:
+  push:
+    branches: ["record-demo/**"]
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install the recorder
+        working-directory: docs/demo-recording
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Build the website against the test bot (refund recording only)
+        if: contains(github.ref_name, 'refund')
+        working-directory: apps/web
+        env:
+          NEXT_PUBLIC_API_URL: https://bot-preview-production-0f50616c.up.railway.app
+        run: npm ci && npx next build && (npx next start -p 3000 &) && sleep 8
+      - name: Record
+        working-directory: docs/demo-recording
+        env:
+          MODE: ${{ contains(github.ref_name, 'refund') && 'refund' || 'live' }}
+          SITE: ${{ contains(github.ref_name, 'refund') && 'http://localhost:3000' || 'https://starsends.vercel.app' }}
+          BOT_URL: https://bot-preview-production-0f50616c.up.railway.app
+          E2E_LABEL: e2e/w1225a
+        run: node record.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recording
+          path: docs/demo-recording/out
+          retention-days: 3

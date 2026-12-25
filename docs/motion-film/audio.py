@@ -8,7 +8,15 @@ from scipy import signal
 from scipy.io import wavfile
 
 SR = 48000
-DUR = 46.1
+BAR = 240 / 124
+# Holds: the screen stays still for one bar so the words can be read (lock, payout choice, receipt).
+# The picture and its sounds pause at HOLDV; the music repeats one whole bar at each HOLDM bar.
+HOLDV = [(15.8, BAR), (27.5, BAR), (37.2, BAR)]
+HOLDM = [8, 14, 19]
+def Wv(t): return t + sum(l for tv, l in HOLDV if t > tv)
+def Wm(t): return t + BAR * sum(1 for h in HOLDM if t >= h * BAR - 1e-9)
+def starts(b): return [Wm(b * BAR) - BAR, Wm(b * BAR)] if b in HOLDM else [Wm(b * BAR)]
+DUR = 46.1 + BAR * len(HOLDM)
 N = int(SR * DUR)
 rng = np.random.default_rng(7)
 
@@ -24,8 +32,10 @@ def filt(x, kind, f, order=4):
     return signal.sosfilt(sos(kind, f, order), x)
 
 
-def put(buf, t, x, gain=1.0, pan=0.0):
-    """Mix mono or stereo x into buf at time t (s). pan -1..1."""
+def put(buf, t, x, gain=1.0, pan=0.0, warp=True):
+    """Mix mono or stereo x into buf at time t (s). pan -1..1. Sound effects follow the picture's holds."""
+    if warp and buf is sfx:
+        t = Wv(t)
     i = int(t * SR)
     if x.ndim == 1:
         l = np.cos((pan + 1) * np.pi / 4)
@@ -264,6 +274,7 @@ def lead(t0, m, dur, g):
     x = filt(x, "lowpass", 5000, 2)
     put(music, t0, x, g, pan=-0.15); put(music, t0 + 0.18, x * 0.35, g, pan=0.6)  # echo
 def riser(t0, t1, g=1.0, pitch=True):
+    t0, t1 = Wv(t0), Wv(t1)
     dur = t1 - t0; n = int(dur * SR); t = np.arange(n) / SR; k = t / dur
     w = whoosh(dur, 400, 9000) * 0.9
     x = w * (k ** 1.6)
@@ -271,7 +282,7 @@ def riser(t0, t1, g=1.0, pitch=True):
         f = 110 * 2 ** (3 * k ** 1.3)
         x += signal.sawtooth(2*np.pi*np.cumsum(f)/SR) * 0.18 * k ** 2
     x[-int(0.004*SR):] *= np.linspace(1, 0, int(0.004*SR))
-    put(sfx, t0, np.stack([x, filt(x, "highpass", 300, 1)], 1), g)
+    put(sfx, t0, np.stack([x, filt(x, "highpass", 300, 1)], 1), g, warp=False)
 def impact(t0, g=1.0, big=True):
     b = thump(85, 34, 1.2, 0.35) * 1.2
     n = int(1.6 * SR); cr = filt(rng.normal(size=n), "highpass", 3000, 2) * env_exp(n, 0.45) * 0.35
@@ -291,8 +302,7 @@ F = dict(title=0, star=0.6, chatIn=3.2, tapPlus=3.8, attUp=3.95, tapContact=4.75
          end=21 * BAR, fin=21 * BAR + 4.83)
 CH = [([65, 69, 72], 41), ([64, 67, 72], 36), ([62, 65, 69], 38), ([62, 65, 70], 34)]
 HOOK = [77, 76, 72, 74, 72, 69, 72, 81]
-for b in range(1, 21):
-    t0 = b * BAR
+for b, t0 in [(b, s0) for b in range(1, 21) for s0 in starts(b)]:
     chord, root = CH[b % 4]
     if 10 <= b < 17:   # bars 10.75..17: the drop, then the receiver's build (longer now: they pick where it goes)
         if b >= 11:
@@ -319,12 +329,12 @@ for b in range(1, 21):
         for i, mm in enumerate(HOOK): lead(t0 + i * B / 2, mm, B / 2 * 0.9, 0.15)
         pad_chord(t0, BAR, [c + 12 for c in chord], 0.1)
 pad_chord(0.0, BAR * 0.95, [53, 57, 60, 65], 0.09)
-pad_chord(F['end'], 3.8, [53, 60, 65, 69, 72], 0.2); bassnote(F['end'], 29, 1.6, 0.3)
+pad_chord(Wm(F['end']), 3.8, [53, 60, 65, 69, 72], 0.2); bassnote(Wm(F['end']), 29, 1.6, 0.3)
 
 duck = np.ones(N)
-for b in list(range(1, 10)) + list(range(17, 21)):
+for b, s0 in [(b, s0) for b in list(range(1, 10)) + list(range(17, 21)) for s0 in starts(b)]:
     for q in range(4):
-        i = int((b * BAR + q * B) * SR); n = int(0.22 * SR)
+        i = int((s0 + q * B) * SR); n = int(0.22 * SR)
         duck[i:i+n] = np.minimum(duck[i:i+n], 1 - 0.55 * np.exp(-np.arange(n) / (0.07 * SR))[:len(duck[i:i+n])])
 music *= duck[:, None]
 
@@ -384,7 +394,7 @@ impact(F['end'] + 0.05, 0.7, big=False); sparkle(F['end'] + 0.2, 0.7)
 ir_n = int(0.5 * SR); ir = rng.normal(size=ir_n) * env_exp(ir_n, 0.12); ir[0] = 6; ir /= np.abs(ir).sum() / 4
 wet = np.stack([signal.fftconvolve(sfx[:, c], ir)[:N] for c in (0, 1)], 1)
 mix = music * 0.8 + sfx * 0.85 + wet * 0.12
-end = int(F['fin'] * SR)
+end = int(Wv(F['fin']) * SR)
 mix[end:] *= 0
 f = int(0.6 * SR); mix[end - f:end] *= np.linspace(1, 0, f)[:, None]
 mix /= np.max(np.abs(mix)) + 1e-9
