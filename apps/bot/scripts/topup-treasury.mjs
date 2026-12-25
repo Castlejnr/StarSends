@@ -7,7 +7,12 @@ import { appendFileSync } from "node:fs";
 const BOT = process.env.BOT_URL.replace(/\/$/, "");
 const AMOUNT = process.env.TOPUP_USD ?? "3";
 const W = Keypair.fromRawEd25519Seed(createHash("sha256").update(`starsends-e2e:${process.env.E2E_LABEL}`).digest());
-const status = await (await fetch(`${BOT}/api/status`)).json();
+// The bot may be starting (for example just after a new version went live): wait for its chain.
+let status = {};
+for (let i = 0; i < 12 && !status.chain; i++) {
+  status = await (await fetch(`${BOT}/api/status`)).json().catch(() => ({}));
+  if (!status.chain) await new Promise((r) => setTimeout(r, 10_000));
+}
 if (status.network !== "testnet") throw new Error("testnet only");
 const { chain } = status;
 const horizon = new Horizon.Server("https://horizon-testnet.stellar.org");
