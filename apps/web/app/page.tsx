@@ -1,16 +1,18 @@
+import Link from "next/link";
+
 export default function Home() {
   return (
     <main>
-      <h1><span>★</span> StarSends</h1>
-      <p>Send money to anyone on WhatsApp, as easily as sending a message. It arrives as promised, or it comes back to you.</p>
+      <h1><span>★</span> Send money on WhatsApp</h1>
+      <p>It arrives as promised, or it comes back to you.</p>
       <div className="steps">
-        <div className="step"><b>1. Chat the StarSends bot.</b> Type "send 50 to" and their number.</div>
-        <div className="step"><b>2. Pay by card or bank.</b> You see exactly what they get before you pay.</div>
-        <div className="step"><b>3. They tap your message.</b> The money goes to their bank or mobile money, or stays as dollars in their chat.</div>
-        <div className="step"><b>Guaranteed.</b> Your money waits in a Stellar smart contract and is only paid out once delivery is confirmed. If it isn't delivered in time, it comes back to you automatically.</div>
+        <div className="step"><b>1. Message the bot</b><p>Type &quot;send 50 to&quot; and their number.</p></div>
+        <div className="step"><b>2. Pay by card or bank</b><p>You see what they get before you pay.</p></div>
+        <div className="step"><b>3. They tap your message</b><p>It goes to their bank or mobile money, or stays as dollars.</p></div>
+        <div className="step"><b>Guaranteed</b><p>A Stellar smart contract holds the money until delivery is confirmed, and refunds you if it isn&apos;t.</p></div>
       </div>
-      <a className="cta" href="/try">Try it in your browser</a>
-      <p><small>StarSends is a Stellar Hacks: Full Orbit entry. It runs on Stellar's test network: no real money moves yet.</small></p>
+      <Link className="cta" href="/try">Try it now</Link>
+      <p><small>Stellar test network. No real money moves.</small></p>
     </main>
   );
 }

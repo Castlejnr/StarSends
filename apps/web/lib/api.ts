@@ -1,6 +1,8 @@
 // The web pages talk to the StarSends bot server. Its address is set in the
 // Vercel project as NEXT_PUBLIC_API_URL once the server is hosted.
 export const API = process.env.NEXT_PUBLIC_API_URL ?? "";
+// In the browser, calls go through this site's /bot proxy (see next.config.mjs).
+export const CLIENT_API = API ? "/bot" : "";
 
 export interface TransferView {
   code: string;

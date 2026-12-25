@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { CopyButton, haptic } from "../../components/ui";
 
 interface Msg { at: number; text: string; buttons?: { id: string; title: string }[]; link?: { label: string; url: string }; mine?: boolean }
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? "";
+const API = process.env.NEXT_PUBLIC_API_URL ? "/bot" : "";
 
 /** One phone. Talks to the real StarSends bot through its demo-number endpoint. */
 function Phone({ name, phone, other, onForward, inject }: { name: string; phone: string; other: string; onForward: (code: string) => void; inject: string | null }) {
@@ -16,6 +17,7 @@ function Phone({ name, phone, other, onForward, inject }: { name: string; phone:
 
   async function send(t: string) {
     if (!t.trim()) return;
+    haptic();
     setMine((m) => [...m, { at: Date.now(), text: t, mine: true }]);
     setText("");
     setBusy(true);
@@ -64,8 +66,12 @@ function Phone({ name, phone, other, onForward, inject }: { name: string; phone:
           const isForward = !m.mine && m.text.startsWith("★ I sent you") && claim;
           return (
             <div key={i} className={m.mine ? "bubble me" : "bubble"}>
-              <span style={{ whiteSpace: "pre-wrap" }}>{isForward ? m.text.replace(/https:\/\/wa\.me\S+/, "[link]") : m.text}</span>
-              {m.link ? <a className="chip" href={m.link.url} target="_blank" rel="noreferrer">{m.link.label} ↗</a> : null}
+              <span style={{ whiteSpace: "pre-wrap" }}>{(isForward ? m.text.replace(/https:\/\/wa\.me\S+/, "") : m.text).replace(/https?:\/\/\S+/g, "").trim()}</span>
+              {m.link ? <a className="chip" href={m.link.url} target="_blank" rel="noreferrer">{m.link.label}</a> : null}
+              {!m.mine && !isForward && /https?:\/\/\S+/.test(m.text) ? (() => {
+                const url = m.text.match(/https?:\/\/\S+/)![0];
+                return <span className="btn-row"><a className="chip" style={{ flex: 1 }} href={url} target="_blank" rel="noreferrer">Open receipt</a><CopyButton value={url} /></span>;
+              })() : null}
               {m.buttons?.map((b) => (
                 <button key={b.id} className="chip" onClick={() => send(b.id)} disabled={busy}>{b.title}</button>
               ))}
@@ -77,7 +83,7 @@ function Phone({ name, phone, other, onForward, inject }: { name: string; phone:
       </div>
       {err ? <p className="error" style={{ margin: ".3rem .6rem" }}>{err}</p> : null}
       <form className="compose" onSubmit={(e) => { e.preventDefault(); send(text); }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={busy ? "StarSends is typing…" : "Message"} disabled={busy} />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={busy ? "StarSends is typing…" : "Message"} aria-label="Message" disabled={busy} />
         <button className="cta" type="submit" disabled={busy}>Send</button>
       </form>
     </div>
@@ -104,7 +110,11 @@ export default function Chat() {
         <Phone name="You (sender)" phone={pair[0]} other="your friend" onForward={(c) => setInject(`claim ${c}#${Date.now()}`)} inject={null} />
         <Phone name="Your friend (receiver)" phone={pair[1]} other="you" onForward={() => undefined} inject={inject ? inject.split("#")[0] : null} />
       </div>
-      <p><small>Try: <code>send 5 to +{pair[1]}</code>. Fictional 555-01xx numbers, Stellar test network, no real money.</small></p>
+      <div className="copyline">
+        <small style={{ flex: 1 }}>Try <span className="code-inline">send 5 to +{pair[1]}</span></small>
+        <CopyButton value={`send 5 to +${pair[1]}`} />
+      </div>
+      <p><small>Demo numbers and Stellar test network. No real money moves.</small></p>
     </>
   );
 }
