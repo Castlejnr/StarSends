@@ -1,0 +1,70 @@
+[
+ {
+  "t": 1798227734.82,
+  "name": "pair",
+  "sender": "17675550173",
+  "receiver": "17675550174"
+ },
+ {
+  "t": 1798227747.926,
+  "name": "S:plus"
+ },
+ {
+  "t": 1798227748.85,
+  "name": "S:contact"
+ },
+ {
+  "t": 1798227757.105,
+  "name": "S:amount",
+  "amt": "$5"
+ },
+ {
+  "t": 1798227760.136,
+  "name": "code",
+  "code": "RS2RZZK4",
+  "payLink": "https://starsends.vercel.app/pay/RS2RZZK4"
+ },
+ {
+  "t": 1798227760.136,
+  "name": "S:tapPay"
+ },
+ {
+  "t": 1798227763.385,
+  "name": "P:tapCard"
+ },
+ {
+  "t": 1798227799.977,
+  "name": "A:open",
+  "url": "https://anchor-ref-ui-testanchor.stellar.org/kyc"
+ },
+ {
+  "t": 1798227802.875,
+  "name": "A:submit",
+  "step": 0
+ },
+ {
+  "t": 1798227838.632,
+  "name": "A:submit",
+  "step": 1
+ },
+ {
+  "t": 1798227874.507,
+  "name": "A:submit",
+  "step": 2
+ },
+ {
+  "t": 1798227910.337,
+  "name": "A:submit",
+  "step": 3
+ },
+ {
+  "t": 1798227943.453,
+  "name": "A:done",
+  "url": "https://anchor-ref-ui-testanchor.stellar.org/kyc"
+ },
+ {
+  "t": 1798228187.271,
+  "name": "FAILED",
+  "error": "Error: timed out waiting for /Paid|locked|held safely for/i\n    at waitText (file:///home/runner/work/StarSends/StarSends/docs/demo-recording/record.mjs:89:9)\n    at async file:///home/runner/work/StarSends/StarSends/docs/demo-recording/record.mjs:154:5"
+ }
+]
