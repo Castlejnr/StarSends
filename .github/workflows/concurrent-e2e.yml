@@ -19,3 +19,4 @@ jobs:
           BOT_URL: https://bot-preview-production-0f50616c.up.railway.app
           WEB_HOST: starsends-git-ui-rules-gramketing.vercel.app
           E2E_LABEL: e2e/w1225a
+          CHECK_CODES: ${{ vars.CHECK_CODES }}

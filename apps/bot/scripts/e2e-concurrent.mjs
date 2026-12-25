@@ -54,5 +54,10 @@ for (const [i, t] of done.entries()) {
   log(`- ${code} delivered (${t.payout?.method}): accepted ${t.txHashes.find((h) => h.label === "Payout partner accepted").hash.slice(0, 10)}…, confirmed ${t.txHashes.find((h) => h.label === "Delivery confirmed, contract paid out").hash.slice(0, 10)}…`);
 }
 log(`- All three delivered within ${Math.round((Date.now() - t0) / 1000)} s`);
+// Payouts that stalled on an older server (CHECK_CODES) should be finished by the new one on its own.
+for (const code of (process.env.CHECK_CODES ?? "").split(",").filter(Boolean)) {
+  const t = await waitFor(`${code} finished`, async () => { const t = await api(`/api/transfers/${code}`); return t.status === "delivered" ? t : null; }, 120);
+  log(`- ${code}, stalled before the fix, is now delivered (${t.payout?.method})`);
+}
 log(`\nAll checks passed.`);
 appendFileSync(process.env.GITHUB_STEP_SUMMARY ?? "/dev/null", out.join("\n") + "\n");
