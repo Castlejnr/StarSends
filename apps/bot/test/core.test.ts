@@ -71,6 +71,7 @@ describe("pay, cancel and the demo numbers", () => {
   it("reads pay and cancel codes", () => {
     expect(parse("pay ab23cd45")).toEqual({ kind: "pay", code: "AB23CD45" });
     expect(parse("cancel AB23CD45")).toEqual({ kind: "cancel", code: "AB23CD45" });
+    expect(parse("decline ab23cd45")).toEqual({ kind: "decline", code: "AB23CD45" });
     expect(parse("pay 20 to +2348012345678")).toMatchObject({ kind: "send", amount: 20 });
   });
   it("only treats fictional 555-01xx numbers as demo numbers", () => {

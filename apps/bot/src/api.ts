@@ -28,6 +28,7 @@ export function transferView(t: PendingTransfer, contractId: string) {
     }),
     deadline: t.deadline ?? null,
     partnerFeeUsd: t.partnerFeeUsd ?? null,
+    declined: !!t.declined,
     payout: t.payout ? { method: t.payout.method, provider: t.payout.provider ?? null, ref: t.payout.ref ?? null } : null,
     error: t.status === "awaiting_payment" ? (t.error ?? null) : null,
   };
@@ -122,6 +123,46 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
       .claim(code, t.toPhone, method === "bank" ? { method, account: f.account, provider: f.provider, name: f.name } : { method })
       .catch(() => undefined);
     return isForm(c) ? c.redirect(`${cfg.WEB_URL}/r/${code}`, 303) : c.json({ ok: true });
+  });
+
+  // The receiver can send it back. Same key check as claiming.
+  app.post("/api/transfers/:code/decline", async (c) => {
+    const code = c.req.param("code").toUpperCase();
+    const f = await body(c);
+    const t = await store.getTransfer(code);
+    if (!t || !f.k || f.k !== bot.claimKey(code, t.toPhone)) return c.json({ error: "This link isn't valid. Ask the bot for a new one." }, 403);
+    if (!live.payments) return c.json({ error: "StarSends is still starting. Try again in a minute." }, 503);
+    try {
+      await live.payments.decline(code, t.toPhone);
+      return c.json({ ok: true });
+    } catch (e: any) {
+      return c.json({ error: `Couldn't send it back: ${String(e?.message ?? e).slice(0, 160)}` }, 400);
+    }
+  });
+
+  // A live quote, read from the guarantee contract's own price check on Stellar,
+  // so the number on the home page is the one the contract will lock.
+  let quoteCache: { at: number; rate: number } | null = null;
+  app.get("/api/quote", async (c) => {
+    if (!live.payments) return c.json({ error: "StarSends is still starting." }, 503);
+    const usd = Math.min(Math.max(Number(c.req.query("usd") ?? 50) || 0, 0), 10000);
+    try {
+      if (!quoteCache || Date.now() - quoteCache.at > 30_000) {
+        quoteCache = { at: Date.now(), rate: await ledger.quote(cfg.PAYOUT_CURRENCY) };
+      }
+      const fee = Math.round(usd * 0.01 * 100) / 100;
+      return c.json({
+        usd,
+        fee,
+        currency: cfg.PAYOUT_CURRENCY,
+        rate: quoteCache.rate,
+        gets: Math.round((usd - fee) * quoteCache.rate),
+        readAt: quoteCache.at,
+        contractId: String(live.chain?.guaranteeContract ?? cfg.GUARANTEE_CONTRACT_ID),
+      });
+    } catch (e: any) {
+      return c.json({ error: "Couldn't read the rate just now." }, 502);
+    }
   });
 
   // A WhatsApp stand-in for trying StarSends from the web without Meta's test number.

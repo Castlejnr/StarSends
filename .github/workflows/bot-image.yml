@@ -3,7 +3,7 @@ name: Bot image
 # GitHub's container registry, where Railway runs it.
 on:
   push:
-    branches: [main]
+    branches: [main, ui-rules]
     paths: ["apps/bot/**", "contracts/**", "Cargo.toml", "Cargo.lock", ".github/workflows/bot-image.yml"]
   workflow_dispatch:
 permissions:
@@ -25,8 +25,10 @@ jobs:
           context: .
           file: apps/bot/Dockerfile
           push: true
+          # Only main moves "latest"; other branches get their commit tag alone,
+          # so a preview build can never change what production runs.
           tags: |
-            ghcr.io/castlejnr2-droid/starsends-bot:latest
+            ${{ github.ref == 'refs/heads/main' && 'ghcr.io/castlejnr2-droid/starsends-bot:latest' || '' }}
             ghcr.io/castlejnr2-droid/starsends-bot:${{ github.sha }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}

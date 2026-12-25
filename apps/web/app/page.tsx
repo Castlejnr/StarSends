@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { Quote } from "../components/Quote";
 
 export default function Home() {
   return (
     <main>
       <h1><span>★</span> Send money on WhatsApp</h1>
       <p>It arrives as promised, or it comes back to you.</p>
+      <Quote />
       <div className="steps">
         <div className="step"><b>1. Message the bot</b><p>Type &quot;send 50 to&quot; and their number.</p></div>
         <div className="step"><b>2. Pay by card or bank</b><p>You see what they get before you pay.</p></div>

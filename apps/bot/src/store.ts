@@ -30,6 +30,7 @@ export interface PendingTransfer {
   payout?: { method: "keep" | "bank"; ref?: string; account?: string; provider?: string; name?: string } | null;
   error?: string | null;
   partnerFeeUsd?: number | null; // kept by the card/bank payment partner
+  declined?: boolean; // the receiver sent it back
 }
 
 export interface Store {

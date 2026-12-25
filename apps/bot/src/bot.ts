@@ -127,7 +127,7 @@ export class Bot {
         if (t.status !== "funded") return this.wa.text(from, `That transfer is ${t.status.replace("_", " ")}.`);
         return this.wa.link(
           from,
-          `★ You've got ${money(t.amountUsd)} from +${t.fromPhone}. Choose where it goes: your bank, your mobile money, or keep it here as dollars.`,
+          `★ You've got ${money(t.amountUsd)} from +${t.fromPhone}. Choose where it goes: your bank, your mobile money, or keep it here as dollars. Not for you? Type: decline ${t.code}`,
           "Get my money",
           `${this.cfg.WEB_URL}/claim/${t.code}?k=${this.claimKey(t.code, from)}`,
         );
@@ -141,6 +141,15 @@ export class Bot {
           return this.wa.text(from, `That didn't go through: ${e?.message ?? "unknown error"}.`);
         }
         return;
+      }
+      case "decline": {
+        if (!this.payments) return this.wa.text(from, "Payments are starting up. Try again in a minute.");
+        try {
+          await this.payments.decline(cmd.code, from);
+          return this.wa.text(from, "Declined. The money went back to the sender.");
+        } catch (e: any) {
+          return this.wa.text(from, `I couldn't decline that: ${e?.message ?? "unknown error"}.`);
+        }
       }
       case "cancel": {
         if (!this.payments) return this.wa.text(from, "Payments are starting up. Try again in a minute.");

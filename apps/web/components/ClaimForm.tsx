@@ -13,6 +13,22 @@ export function ClaimForm({ code, k, amount, gets }: { code: string; k: string; 
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [declining, setDeclining] = useState(false);
+
+  async function decline() {
+    haptic();
+    setBusy(true);
+    setError("");
+    try {
+      const r = await fetch(`${API}/api/transfers/${code}/decline`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error ?? "That didn't go through. Try again.");
+      router.push(`/r/${code}`);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
 
   async function send() {
     haptic();
@@ -60,6 +76,22 @@ export function ClaimForm({ code, k, amount, gets }: { code: string; k: string; 
     );
   }
 
+  if (declining) {
+    return (
+      <div className="confirm" role="region" aria-label="Send it back">
+        <p className="eyebrow">Send it back?</p>
+        <p>The guarantee contract returns <Money>{amount}</Money> to the sender right away. You won&apos;t get this money.</p>
+        {error ? <p className="error" role="alert">{error}</p> : null}
+        <div className="btn-row">
+          <button className="btn-ghost" disabled={busy} onClick={() => setDeclining(false)}>Keep it</button>
+          <button className="cta danger" disabled={busy} aria-busy={busy} onClick={decline}>
+            {busy ? <><span className="spin" aria-hidden /> Sending back…</> : "Send it back"}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="choice" role="radiogroup" aria-label="Where it goes">
@@ -90,6 +122,7 @@ export function ClaimForm({ code, k, amount, gets }: { code: string; k: string; 
           <button className="cta" type="submit">Continue</button>
         </form>
       ) : null}
+      <button type="button" className="link-btn" onClick={() => { haptic(); setDeclining(true); }}>Not for me, send it back</button>
     </>
   );
 }

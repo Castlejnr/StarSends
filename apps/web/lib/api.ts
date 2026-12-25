@@ -17,6 +17,7 @@ export interface TransferView {
   txHashes: { label: string; hash: string }[];
   deadline: number | null;
   partnerFeeUsd: number | null;
+  declined?: boolean;
   payout: { method: "keep" | "bank"; provider: string | null; ref: string | null } | null;
   error: string | null;
 }

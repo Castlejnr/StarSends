@@ -50,7 +50,7 @@ export function LiveReceipt({ initial }: { initial: TransferView }) {
   }, [final, t.code]);
 
   const gets = t.quotedRate ? local(t.amountUsd * 0.99 * t.quotedRate, t.currency) : null;
-  const exception = t.status === "refunded" ? "Refunded" : t.status === "cancelled" ? "Cancelled" : t.error ? "Problem" : null;
+  const exception = t.status === "refunded" ? "Refunded" : t.declined ? "Declined" : t.status === "cancelled" ? "Cancelled" : t.error ? "Problem" : null;
   const paid = t.partnerFeeUsd ? t.amountUsd + t.partnerFeeUsd : t.amountUsd;
 
   async function share() {
@@ -70,13 +70,13 @@ export function LiveReceipt({ initial }: { initial: TransferView }) {
       </div>
 
       {t.status === "delivered" ? <div className={`done-mark ${justDone ? "" : "still"}`} aria-hidden>{Icons.check}</div> : null}
-      <p className={`status-line ${t.status === "delivered" ? "ok" : ""}`} aria-live="polite">{headline[t.status]}</p>
+      <p className={`status-line ${t.status === "delivered" ? "ok" : ""}`} aria-live="polite">{t.declined ? "Declined, back to the sender" : headline[t.status]}</p>
       <h1 className="big"><Money>{money(t.amountUsd)}</Money></h1>
       {gets && t.payout?.method !== "keep" ? <p>About <b><Money>{gets}</Money></b> to the receiver.</p> : null}
       {t.error ? <p className="error" role="alert">{t.error}</p> : null}
 
       {t.status === "refunded" || t.status === "cancelled" ? (
-        <p>{t.status === "refunded" ? "The money went back to the sender." : "This send was cancelled before payment."}</p>
+        <p>{t.status === "refunded" ? "Not collected in time, so the contract sent it back to the sender." : t.declined ? "The receiver sent it back. The contract returned it to the sender's StarSends balance." : t.txHashes.length ? "The sender took it back before it was collected." : "This send was cancelled before payment."}</p>
       ) : (
         <ol className="progress">
           {steps(t).map((s) => (
@@ -98,7 +98,7 @@ export function LiveReceipt({ initial }: { initial: TransferView }) {
             { label: "Sender paid", value: money(paid) },
             ...(t.partnerFeeUsd ? [{ label: "Card partner fee", value: money(t.partnerFeeUsd) }] : []),
             { label: "Held in contract", value: money(t.amountUsd) },
-            ...(gets && t.payout?.method !== "keep" ? [{ label: "Receiver gets", value: `≈ ${gets}`, strong: true }] : []),
+            ...(gets && t.payout?.method !== "keep" && !["cancelled", "refunded"].includes(t.status) ? [{ label: "Receiver gets", value: `≈ ${gets}`, strong: true }] : []),
           ]}
         />
       ) : null}

@@ -179,6 +179,23 @@ export class Payments {
     await this.save(t, "Cancelled, money back to the sender", r.hash);
   }
 
+  /**
+   * The receiver says no. The guarantee contract sends the money straight back to the
+   * sender's StarSends balance (contract cancel, signed with the sender's key the bot holds).
+   */
+  async decline(code: string, phone: string): Promise<void> {
+    const t = await this.store.getTransfer(code);
+    if (!t || t.toPhone !== phone) throw new Error("not yours");
+    if (t.status !== "funded" || t.contractTransferId == null) throw new Error(`transfer is ${t.status}`);
+    const u = await this.bot.userFor(t.fromPhone);
+    if (!u.phraseEnc) throw new Error("the sender holds their own key, so it goes back to them automatically at the deadline");
+    const r = await this.chain.guarantee.cancel(this.keyOf(u), t.contractTransferId);
+    t.status = "cancelled";
+    t.declined = true;
+    await this.save(t, "Declined by the receiver, money back to the sender", r.hash);
+    await this.wa.text(t.fromPhone, `★ +${t.toPhone} declined your ${money(t.amountUsd)}. It's back in your StarSends balance. Receipt: ${this.cfg.WEB_URL}/r/${t.code}`);
+  }
+
   private async pay(from: Keypair, to: string, usd: number, memo: string): Promise<string> {
     const acct = await this.chain.horizon.loadAccount(from.publicKey());
     const tx = new TransactionBuilder(acct, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
