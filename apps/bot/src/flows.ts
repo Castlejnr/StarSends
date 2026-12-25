@@ -113,7 +113,7 @@ export class Payments {
       t.deadline = Math.floor(Date.now() / 1000) + TTL_SECS;
       t.error = null;
       await this.save(t, "Money locked in the guarantee contract", r.hash);
-      const fee = t.feeCoveredUsd ? `. StarSends paid the card partner's ${money(t.feeCoveredUsd)} fee for you` : t.partnerFeeUsd ? ` (the card payment partner kept a ${money(t.partnerFeeUsd)} fee)` : "";
+      const fee = t.feeCoveredUsd ? `. No card fee: StarSends paid it for you` : t.partnerFeeUsd ? ` (the card payment partner kept a ${money(t.partnerFeeUsd)} fee)` : "";
       const name = await this.bot.senderLabel(t);
       // The receiver picked a usual place: it goes there on its own, and both sides are told.
       const usual = (await this.store.getUser(t.toPhone))?.defaultPayout;
