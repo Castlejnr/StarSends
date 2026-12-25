@@ -1,0 +1,63 @@
+[
+ {
+  "t": 1798229094.948,
+  "name": "pair",
+  "sender": "18875550168",
+  "receiver": "18875550169"
+ },
+ {
+  "t": 1798229107.566,
+  "name": "S:plus"
+ },
+ {
+  "t": 1798229108.488,
+  "name": "S:contact"
+ },
+ {
+  "t": 1798229117.262,
+  "name": "S:amount",
+  "amt": "1"
+ },
+ {
+  "t": 1798229120.725,
+  "name": "code",
+  "code": "E68KEPWX",
+  "payLink": "https://starsends-git-ui-rules-gramketing.vercel.app/pay/E68KEPWX"
+ },
+ {
+  "t": 1798229121.025,
+  "name": "W:pay"
+ },
+ {
+  "t": 1798229132.915,
+  "name": "S:paid"
+ },
+ {
+  "t": 1798229136.003,
+  "name": "R:told"
+ },
+ {
+  "t": 1798229237.993,
+  "name": "S:refunded"
+ },
+ {
+  "t": 1798229241.523,
+  "name": "X:open"
+ },
+ {
+  "t": 1798229245.752,
+  "name": "X:scroll"
+ },
+ {
+  "t": 1798229248.259,
+  "name": "X:proof"
+ },
+ {
+  "t": 1798229253.943,
+  "name": "X:end"
+ },
+ {
+  "t": 1798229253.944,
+  "name": "PASSED"
+ }
+]
