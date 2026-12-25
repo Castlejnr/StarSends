@@ -88,7 +88,7 @@ export class Payments {
       const r = await this.chain.guarantee.create({
         funder: kp,
         refundTo: kp.publicKey(),
-        partner: this.chain.partner.publicKey(),
+        partner: this.chain.partnerFor(t.currency).publicKey(),
         amountStroops: toStroops(t.amountUsd),
         currency: t.currency,
         rateScaled: rate,
@@ -127,7 +127,8 @@ export class Payments {
     await this.save(t);
     const id = t.contractTransferId;
     try {
-      const a = await this.chain.guarantee.accept(this.chain.partner, id);
+      const partner = this.chain.partnerFor(t.currency);
+      const a = await this.chain.guarantee.accept(partner, id);
       await this.save(t, "Payout partner accepted", a.hash);
       const paid = t.amountUsd * 0.99;
       let proof: Buffer;
@@ -137,16 +138,16 @@ export class Payments {
         const receiver = await this.bot.userFor(phone);
         if (receiver.phraseEnc) await this.ledger.ensureAccount(this.keyOf(receiver));
         proof = sha(`keep|${t.code}|${receiver.publicKey}`);
-        const c = await this.chain.guarantee.confirm(this.chain.partner, id, proof);
+        const c = await this.chain.guarantee.confirm(partner, id, proof);
         await this.save(t, "Delivery confirmed, contract paid out", c.hash);
-        const h = await this.pay(this.chain.partner, receiver.publicKey, paid, `StarSends ${t.code}`);
+        const h = await this.pay(partner, receiver.publicKey, paid, `StarSends ${t.code}`);
         await this.save(t, "Dollars added to the receiver's StarSends balance", h);
         done = `${money(paid)} is now in your StarSends balance. Type balance to see it.`;
       } else {
         // Testnet: the bank or mobile money payout is simulated. A real partner would pay it and put its own receipt here.
         payout.ref = `SIM-${randomBytes(4).toString("hex").toUpperCase()}`;
         proof = sha(`bank|${t.code}|${payout.ref}`);
-        const c = await this.chain.guarantee.confirm(this.chain.partner, id, proof);
+        const c = await this.chain.guarantee.confirm(partner, id, proof);
         await this.save(t, "Delivery confirmed, contract paid out", c.hash);
         const amt = t.quotedRate ? local(paid * t.quotedRate, t.currency) : money(paid);
         done = `${amt} is on its way to your ${payout.provider ?? "account"} (test network: payout simulated, reference ${payout.ref}).`;

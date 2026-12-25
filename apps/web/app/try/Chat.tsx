@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { CopyButton, haptic } from "../../components/ui";
+import { COUNTRIES } from "../../lib/api";
 
 interface Msg { at: number; text: string; buttons?: { id: string; title: string }[]; link?: { label: string; url: string }; mine?: boolean }
 
@@ -101,6 +102,7 @@ export default function Chat() {
   // Each visitor gets their own pair of fictional 555-01xx numbers.
   const [pair, setPair] = useState<[string, string] | null>(null);
   const [inject, setInject] = useState<string | null>(null);
+  const [cur, setCur] = useState<string>("MXN");
   useEffect(() => {
     const saved = localStorage.getItem("ss-demo-pair");
     if (saved) return setPair(JSON.parse(saved));
@@ -117,10 +119,19 @@ export default function Chat() {
         <Phone name="You (sender)" phone={pair[0]} other="your friend" onForward={(c) => setInject(`claim ${c}#${Date.now()}`)} inject={null} />
         <Phone name="Your friend (receiver)" phone={pair[1]} other="you" onForward={() => undefined} inject={inject ? inject.split("#")[0] : null} />
       </div>
-      <div className="copyline">
-        <small style={{ flex: 1 }}>Try <span className="code-inline">send 5 to +{pair[1]}</span></small>
-        <CopyButton value={`send 5 to +${pair[1]}`} />
+      <div className="chips" role="radiogroup" aria-label="Your friend gets paid in">
+        {COUNTRIES.map((c) => (
+          <button key={c.code} type="button" role="radio" aria-checked={cur === c.code} className={`chip-pick ${cur === c.code ? "on" : ""}`}
+            onClick={() => { haptic(); setCur(c.code); }}>
+            <span aria-hidden>{c.flag}</span> {c.country}
+          </button>
+        ))}
       </div>
+      <div className="copyline">
+        <small style={{ flex: 1 }}>Try <span className="code-inline">send 5 to +{pair[1]} {cur.toLowerCase()}</span></small>
+        <CopyButton value={`send 5 to +${pair[1]} ${cur.toLowerCase()}`} />
+      </div>
+      <p><small>Real numbers pick the money from their country code. Demo numbers name it at the end.</small></p>
       <p><small>Demo numbers and Stellar test network. No real money moves.</small></p>
     </>
   );

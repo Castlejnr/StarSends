@@ -19,6 +19,8 @@ Built for **Stellar Hacks: Full Orbit**. Everything runs on Stellar **testnet**;
 
 People who send money home: a worker in Lagos paying family in Kano, a student abroad covering rent at home. They already live in WhatsApp. They don't want a wallet app, a seed phrase or a token name. They want to know the money arrives, and to get it back if it doesn't.
 
+StarSends pays out in **Nigeria (NGN), Mexico (MXN), Colombia (COP) and Argentina (ARS)**. The last three are where Stellar is already used to move and cash out money: Mexico and Colombia are among MoneyGram's busiest Stellar cash-out countries and Colombia is where MoneyGram's Stellar app launched first; Argentina is home to most users of Stellar wallets like Vesseo. In all four, WhatsApp is the main messaging app. The receiver's country code picks the money (demo numbers name it: `send 5 to +1… mxn`). Each currency has its own payout partner registered in the contract.
+
 ## How it works
 
 1. **Chat the bot.** The sender types `send 50 to +234…`. The bot answers with what the receiver gets in local money, using a rate the contract will accept. The home page shows the same quote live, read from the contract's `oracle_rate` (`GET /api/quote?usd=50`).
@@ -41,7 +43,7 @@ WhatsApp's rules don't allow currency bots to talk crypto, so the bot only speak
 | Card or bank payment | Real SEP-10 + SEP-24 flow with **Stellar's test anchor** (testanchor.stellar.org). It sends real testnet USDC; the card itself is simulated by the anchor. The test anchor keeps a 10% fee, so a $10 payment locks $9, and the bot tells the sender. |
 | Dollars | Circle's testnet USDC (the anchor's asset), through its Stellar Asset Contract. |
 | Guarantee contract | Real Soroban contract, deployed by the server on first start. |
-| Exchange rate | **Simulated.** Reflector's testnet FX feed has no NGN, so the server deploys a labelled mock SEP-40 feed (`contracts/mock-oracle`, about 1,515 NGN per USD) and refreshes it every 6 hours. Point it at Reflector for a currency it covers. |
+| Exchange rate | **Simulated.** Reflector's testnet FX feed has none of these currencies, so the server deploys a labelled mock SEP-40 feed (`contracts/mock-oracle`) with mid-market rates from Dec 24, 2026 (about 1,515 NGN, 19.93 MXN, 3,480 COP, 1,629 ARS per USD; `apps/bot/src/currencies.ts`) and refreshes it every 6 hours. Point it at Reflector for a currency it covers. |
 | Payout partner | **Simulated by StarSends' own key.** "Keep as dollars" is a real on-chain payment to the receiver. Bank or mobile money payout is a simulated reference (`SIM-…`) recorded as the delivery proof; a licensed partner (SEP-31 receiving anchor) would pay it and put its own receipt there. |
 | WhatsApp | Real WhatsApp Cloud API client and webhook (signature-checked). The `/try` page talks to the same bot through fictional 555-01xx numbers, so anyone can try it without being added to a Meta test number. |
 

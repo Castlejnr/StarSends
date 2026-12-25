@@ -1,3 +1,4 @@
+import { byCode, CURRENCIES } from "./currencies.js";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import type { Hono } from "hono";
 import type { Bot, Ledger } from "./bot.js";
@@ -142,22 +143,27 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
 
   // A live quote, read from the guarantee contract's own price check on Stellar,
   // so the number on the home page is the one the contract will lock.
-  let quoteCache: { at: number; rate: number } | null = null;
+  const quoteCache = new Map<string, { at: number; rate: number }>();
+  app.get("/api/currencies", (c) => c.json(CURRENCIES.map(({ code, country, dial, flag }) => ({ code, country, dial, flag }))));
   app.get("/api/quote", async (c) => {
     if (!live.payments) return c.json({ error: "StarSends is still starting." }, 503);
     const usd = Math.min(Math.max(Number(c.req.query("usd") ?? 50) || 0, 0), 10000);
+    const cur = byCode(c.req.query("currency") ?? cfg.PAYOUT_CURRENCY)?.code;
+    if (!cur) return c.json({ error: "StarSends doesn't pay out in that currency yet." }, 400);
     try {
-      if (!quoteCache || Date.now() - quoteCache.at > 30_000) {
-        quoteCache = { at: Date.now(), rate: await ledger.quote(cfg.PAYOUT_CURRENCY) };
+      let q = quoteCache.get(cur);
+      if (!q || Date.now() - q.at > 30_000) {
+        q = { at: Date.now(), rate: await ledger.quote(cur) };
+        quoteCache.set(cur, q);
       }
       const fee = Math.round(usd * 0.01 * 100) / 100;
       return c.json({
         usd,
         fee,
-        currency: cfg.PAYOUT_CURRENCY,
-        rate: quoteCache.rate,
-        gets: Math.round((usd - fee) * quoteCache.rate),
-        readAt: quoteCache.at,
+        currency: cur,
+        rate: q.rate,
+        gets: Math.round((usd - fee) * q.rate),
+        readAt: q.at,
         contractId: String(live.chain?.guaranteeContract ?? cfg.GUARANTEE_CONTRACT_ID),
       });
     } catch (e: any) {

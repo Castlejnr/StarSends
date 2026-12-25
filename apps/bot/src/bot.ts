@@ -1,3 +1,4 @@
+import { byCode, CURRENCIES, currencyFor } from "./currencies.js";
 import type { Config } from "./config.js";
 import { parse } from "./commands.js";
 import { encrypt, normalisePhone, randomCode } from "./crypto.js";
@@ -63,7 +64,7 @@ export class Bot {
       case "unknown":
         return this.wa.buttons(
           from,
-          "★ Welcome to StarSends. Send money to anyone on WhatsApp. It arrives as promised, or it comes back to you.\n\nTo send, type: send 20 to +2348012345678",
+          `★ Welcome to StarSends. Send money to anyone on WhatsApp. It arrives as promised, or it comes back to you.\n\nPays out in ${CURRENCIES.map((c) => c.country).join(", ")}.\n\nTo send, type: send 20 to +2348012345678`,
           [
             { id: "balance", title: "My balance" },
             { id: "history", title: "History" },
@@ -94,13 +95,16 @@ export class Bot {
         const to = normalisePhone(cmd.to);
         if (!to) return this.wa.text(from, "That number doesn't look right. Use the full number with country code, like +2348012345678.");
         if (to === from) return this.wa.text(from, "You can't send to yourself.");
-        const rate = await this.ledger.quote(this.cfg.PAYOUT_CURRENCY).catch(() => null);
+        if (cmd.currency && !byCode(cmd.currency))
+          return this.wa.text(from, `StarSends pays out in ${CURRENCIES.map((c) => `${c.country} (${c.code})`).join(", ")}.`);
+        const currency = currencyFor(to, cmd.currency, this.cfg.PAYOUT_CURRENCY);
+        const rate = await this.ledger.quote(currency).catch(() => null);
         const t: PendingTransfer = {
           code: randomCode(),
           fromPhone: from,
           toPhone: to,
           amountUsd: cmd.amount,
-          currency: this.cfg.PAYOUT_CURRENCY,
+          currency,
           quotedRate: rate,
           contractTransferId: null,
           status: "awaiting_payment",

@@ -1,3 +1,4 @@
+import { CURRENCIES } from "./currencies.js";
 import { Asset, BASE_FEE, Horizon, Keypair, Networks, Operation, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { createHmac, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -16,7 +17,9 @@ export interface Chain {
   soroban: Soroban;
   horizon: Horizon.Server;
   admin: Keypair;
-  partner: Keypair; // stands in for the licensed payout partner on testnet
+  partner: Keypair; // stands in for the licensed payout partner on testnet (the first currency's)
+  partners: Record<string, Keypair>; // one payout partner per currency, as the contract registers one currency per partner
+  partnerFor(currency: string): Keypair;
   treasury: Keypair;
   usdc: Asset;
   tokenId: string;
@@ -70,19 +73,23 @@ export async function trustline(horizon: Horizon.Server, kp: Keypair, asset: Ass
 }
 
 const REFLECTOR_FX = "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W";
-// USD price of one naira, 14 decimals (about 1,515 NGN per USD). Only used by the labelled mock feed.
-const MOCK_PRICE = BigInt(process.env.MOCK_PRICE ?? "66000000000");
+// Mock prices per currency live in currencies.ts (only used by the labelled mock feed).
 
 export async function bootstrap(cfg: Config, store: Store, master: string): Promise<Chain> {
   const horizon = new Horizon.Server(cfg.HORIZON_URL);
   const soroban = new Soroban(cfg.SOROBAN_RPC_URL);
   const admin = derive(master, "admin");
   const partner = derive(master, "partner");
+  // The first currency keeps the original partner key, so existing transfers keep working.
+  const partners: Record<string, Keypair> = Object.fromEntries(
+    CURRENCIES.map((c) => [c.code, c.code === cfg.PAYOUT_CURRENCY ? partner : derive(master, `partner-${c.code}`)]),
+  );
   const treasury = derive(master, "treasury");
   const usdc = new Asset("USDC", process.env.USDC_ISSUER ?? TEST_ANCHOR.usdcIssuer);
 
-  for (const kp of [admin, partner, treasury]) await fund(horizon, kp);
-  for (const kp of [partner, treasury]) await trustline(horizon, kp, usdc);
+  const partnerKeys = [...new Set(Object.values(partners))];
+  for (const kp of [admin, treasury, ...partnerKeys]) await fund(horizon, kp);
+  for (const kp of [treasury, ...partnerKeys]) await trustline(horizon, kp, usdc);
   console.log(`[setup] admin ${admin.publicKey()} partner ${partner.publicKey()} treasury ${treasury.publicKey()}`);
 
   let saved = await store.getMeta<Saved>("chain");
@@ -106,8 +113,10 @@ export async function bootstrap(cfg: Config, store: Store, master: string): Prom
       const o = await soroban.deploy(admin, readFileSync(join(wasmDir, "starsends_mock_oracle.wasm")), [args.addr(admin.publicKey())], "price feed");
       oracleId = o.id;
       txs.push(`Price feed deployed (labelled mock)|${o.hash}`);
-      const p = await soroban.call(admin, oracleId, "set_price", [args.sym(cfg.PAYOUT_CURRENCY), args.i128(MOCK_PRICE)]);
-      txs.push(`Price set|${p.hash}`);
+      for (const c of CURRENCIES) {
+        const p = await soroban.call(admin, oracleId, "set_price", [args.sym(c.code), args.i128(c.mockPrice)]);
+        txs.push(`Price set (${c.code})|${p.hash}`);
+      }
     }
     const g = await soroban.deploy(
       admin,
@@ -126,7 +135,7 @@ export async function bootstrap(cfg: Config, store: Store, master: string): Prom
     txs.push(`Guarantee contract deployed|${g.hash}`);
     const client = new GuaranteeClient(soroban, g.id, admin.publicKey());
     const ap = await client.addPartner(admin, partner.publicKey(), cfg.PAYOUT_CURRENCY);
-    txs.push(`Payout partner added|${ap.hash}`);
+    txs.push(`Payout partner added (${cfg.PAYOUT_CURRENCY})|${ap.hash}`);
     saved = { contractId: g.id, oracleId, tokenId, oracleMock, txs, createdAt: Date.now() };
     await store.putMeta("chain", saved);
     console.log(`[setup] guarantee ${g.id} oracle ${oracleId}${oracleMock ? " (mock)" : ""} token ${tokenId}`);
@@ -138,6 +147,8 @@ export async function bootstrap(cfg: Config, store: Store, master: string): Prom
     horizon,
     admin,
     partner,
+    partners,
+    partnerFor: (currency: string) => partners[currency] ?? partner,
     treasury,
     usdc,
     tokenId: saved.tokenId,
@@ -145,13 +156,27 @@ export async function bootstrap(cfg: Config, store: Store, master: string): Prom
     guarantee: new GuaranteeClient(soroban, saved.contractId, admin.publicKey()),
   };
 
+  // Register a payout partner for every currency (also upgrades a contract set up for one currency).
+  for (const c of CURRENCIES) {
+    const kp = partners[c.code];
+    const has = await chain.guarantee.partnerCurrency(kp.publicKey()).catch(() => null);
+    if (has === c.code) continue;
+    const r = await chain.guarantee.addPartner(admin, kp.publicKey(), c.code);
+    saved.txs.push(`Payout partner added (${c.code})|${r.hash}`);
+    await store.putMeta("chain", saved);
+    console.log(`[setup] payout partner for ${c.code}: ${r.hash}`);
+  }
+
   if (saved.oracleMock) {
-    // The mock feed's price goes stale after a day, so refresh it every six hours.
-    const refresh = () =>
-      soroban
-        .call(admin, saved!.oracleId, "set_price", [args.sym(cfg.PAYOUT_CURRENCY), args.i128(MOCK_PRICE)])
-        .then((r) => console.log(`[setup] price refreshed ${r.hash}`))
-        .catch((e) => console.error("[setup] price refresh failed", e.message));
+    // The mock feed's prices go stale after a day, so refresh them every six hours.
+    const refresh = async () => {
+      for (const c of CURRENCIES) {
+        await soroban
+          .call(admin, saved!.oracleId, "set_price", [args.sym(c.code), args.i128(c.mockPrice)])
+          .then((r) => console.log(`[setup] ${c.code} price refreshed ${r.hash}`))
+          .catch((e) => console.error(`[setup] ${c.code} price refresh failed`, e.message));
+      }
+    };
     await refresh();
     setInterval(refresh, 6 * 3600_000).unref();
   }

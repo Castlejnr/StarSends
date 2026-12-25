@@ -43,3 +43,11 @@ export const statusText: Record<TransferView["status"], string> = {
   refunded: "Refunded to the sender",
   cancelled: "Cancelled",
 };
+
+// Payout countries (same list as the bot's currencies.ts).
+export const COUNTRIES = [
+  { code: "NGN", country: "Nigeria", flag: "🇳🇬" },
+  { code: "MXN", country: "Mexico", flag: "🇲🇽" },
+  { code: "COP", country: "Colombia", flag: "🇨🇴" },
+  { code: "ARS", country: "Argentina", flag: "🇦🇷" },
+] as const;

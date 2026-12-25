@@ -68,6 +68,7 @@ async function start(attempt = 1): Promise<void> {
       priceFeed: chain.oracleId,
       dollarToken: chain.tokenId,
       payoutPartner: chain.partner.publicKey(),
+      payoutPartners: Object.fromEntries(Object.entries(chain.partners).map(([k, v]) => [k, v.publicKey()])),
       treasury: chain.treasury.publicKey(),
       setup: (await store.getMeta<any>("chain"))?.txs ?? [],
       priceFeedIsMock: (await store.getMeta<any>("chain"))?.oracleMock ?? null,
