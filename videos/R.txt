@@ -1,0 +1,5 @@
+file '../frames/R_1798227691.224_000001.jpg'
+duration 27.3910
+file '../frames/R_1798227718.615_000011.jpg'
+duration 1.0000
+file '../frames/R_1798227718.615_000011.jpg'

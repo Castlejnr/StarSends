@@ -1,0 +1,77 @@
+[
+ {
+  "t": 1798227680.129,
+  "name": "pair",
+  "sender": "18875550158",
+  "receiver": "18875550159"
+ },
+ {
+  "t": 1798227691.225,
+  "name": "box:S",
+  "x": 20,
+  "y": 74.15625,
+  "width": 390,
+  "height": 512,
+  "scrollY": 356
+ },
+ {
+  "t": 1798227691.235,
+  "name": "box:R",
+  "x": 20,
+  "y": 74.15625,
+  "width": 390,
+  "height": 512,
+  "scrollY": 884
+ },
+ {
+  "t": 1798227692.735,
+  "name": "S:plus"
+ },
+ {
+  "t": 1798227693.651,
+  "name": "S:contact"
+ },
+ {
+  "t": 1798227702.399,
+  "name": "S:amount",
+  "amt": "1"
+ },
+ {
+  "t": 1798227706.31,
+  "name": "code",
+  "code": "MK9DKBNB",
+  "payLink": "https://starsends-git-ui-rules-gramketing.vercel.app/pay/MK9DKBNB"
+ },
+ {
+  "t": 1798227706.551,
+  "name": "W:pay"
+ },
+ {
+  "t": 1798227717.919,
+  "name": "S:paid"
+ },
+ {
+  "t": 1798227720.921,
+  "name": "R:told"
+ },
+ {
+  "t": 1798227822.771,
+  "name": "S:refunded"
+ },
+ {
+  "t": 1798227826.296,
+  "name": "X:open"
+ },
+ {
+  "t": 1798227830.54,
+  "name": "X:scroll"
+ },
+ {
+  "t": 1798227837.148,
+  "name": "X:end"
+ },
+ {
+  "t": 1798227837.149,
+  "name": "PASSED"
+ }
+]
