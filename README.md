@@ -8,8 +8,8 @@ Built for **Stellar Hacks: Full Orbit**. Everything runs on Stellar **testnet**;
 
 | | |
 | --- | --- |
-| Watch first: motion film, 45 seconds | [docs/motion-film.mp4](docs/motion-film.mp4) |
-| Then: demo walkthrough, 84 seconds | [docs/demo.mp4](docs/demo.mp4) |
+| Watch first: motion film, 51 seconds | [docs/motion-film.mp4](docs/motion-film.mp4) |
+| Then: demo walkthrough, 2 minutes, recorded live | [docs/demo.mp4](docs/demo.mp4) |
 | Try it yourself (no WhatsApp needed) | [StarSends /try](https://starsends.vercel.app/try) |
 | Website | https://starsends.vercel.app |
 | Bot server (status and contract ids) | https://bot-production-878945ae.up.railway.app/api/status |
