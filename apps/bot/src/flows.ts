@@ -114,7 +114,7 @@ export class Payments {
       t.error = null;
       await this.save(t, "Money locked in the guarantee contract", r.hash);
       const fee = t.feeCoveredUsd ? `. StarSends paid the card partner's ${money(t.feeCoveredUsd)} fee for you` : t.partnerFeeUsd ? ` (the card payment partner kept a ${money(t.partnerFeeUsd)} fee)` : "";
-      const name = await this.bot.nameOf(t.toPhone, t.toName);
+      const name = await this.bot.senderLabel(t);
       // The receiver picked a usual place: it goes there on its own, and both sides are told.
       const usual = (await this.store.getUser(t.toPhone))?.defaultPayout;
       if (usual) {
@@ -202,7 +202,7 @@ export class Payments {
       t.payout = { ...payout, account: payout.account ? (payout.method === "wallet" ? short(payout.account) : `••••${payout.account.slice(-4)}`) : undefined };
       await this.save(t);
       await this.wa.text(phone, `★ Done. ${done}\nReceipt: ${this.cfg.WEB_URL}/r/${t.code}`);
-      await this.wa.text(t.fromPhone, `★ Delivered. ${await this.bot.nameOf(t.toPhone, t.toName)} got your ${money(t.amountUsd)}. Receipt: ${this.cfg.WEB_URL}/r/${t.code}`);
+      await this.wa.text(t.fromPhone, `★ Delivered. ${await this.bot.senderLabel(t)} got your ${money(t.amountUsd)}. Receipt: ${this.cfg.WEB_URL}/r/${t.code}`);
     } catch (e: any) {
       t.error = String(e?.message ?? e).slice(0, 300);
       await this.save(t);
@@ -240,7 +240,7 @@ export class Payments {
     t.status = "cancelled";
     t.declined = true;
     await this.save(t, "Declined by the receiver, money back to the sender", r.hash);
-    await this.wa.text(t.fromPhone, `★ ${await this.bot.nameOf(t.toPhone, t.toName)} declined your ${money(t.amountUsd)}. It's back in your StarSends balance. Receipt: ${this.cfg.WEB_URL}/r/${t.code}`);
+    await this.wa.text(t.fromPhone, `★ ${await this.bot.senderLabel(t)} declined your ${money(t.amountUsd)}. It's back in your StarSends balance. Receipt: ${this.cfg.WEB_URL}/r/${t.code}`);
   }
 
   /**
@@ -447,7 +447,7 @@ export class Payments {
           const r = await this.chain.guarantee.refund(this.chain.admin, t.contractTransferId);
           t.status = "refunded";
           await this.save(t, "Deadline passed, refunded in full", r.hash);
-          await this.wa.text(t.fromPhone, `Your ${money(t.amountUsd)} to ${await this.bot.nameOf(t.toPhone, t.toName)} wasn't collected in time, so it's back in your StarSends balance.`);
+          await this.wa.text(t.fromPhone, `Your ${money(t.amountUsd)} to ${await this.bot.senderLabel(t)} wasn't collected in time, so it's back in your StarSends balance.`);
         }
       } catch (e: any) {
         console.error(`[tick ${t.code}]`, e?.message ?? e);

@@ -55,6 +55,11 @@ export class Bot {
     return this.wa.list(from, "Who to? Pick someone you've sent to, or someone new.", "Choose", [...recent, { id: "someone new", title: "Someone new", description: "Pick from your contacts" }]);
   }
 
+  /** How the sender knows the receiver: the name from the contact they shared, if any. */
+  async senderLabel(t: PendingTransfer): Promise<string> {
+    return (await this.store.getUser(t.fromPhone))?.names?.[t.toPhone] ?? (await this.nameOf(t.toPhone, t.toName));
+  }
+
   async nameOf(id: string, hint?: string | null): Promise<string> {
     if (hint) return hint;
     if (id.startsWith("@")) return id;

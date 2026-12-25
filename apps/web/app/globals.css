@@ -219,3 +219,4 @@ details.proof > summary:active { background: var(--card-press); }
 .row-btn { display: flex; align-items: center; gap: .7rem; width: 100%; padding: .6rem; border-radius: 14px; border: 0; background: transparent; text-align: left; cursor: pointer; color: inherit; font: inherit; }
 .row-btn small { display: block; opacity: .7; }
 .row-btn .avatar { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #2fae66; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.check-row small .code-inline { display: inline; padding: 0 .3em; }
