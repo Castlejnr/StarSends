@@ -1,4 +1,4 @@
-import { CURRENCIES } from "./currencies.js";
+import { CURRENCIES, PAYOUT_CODES } from "./currencies.js";
 import { Asset, BASE_FEE, Horizon, Keypair, Networks, Operation, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { createHmac, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -82,7 +82,7 @@ export async function bootstrap(cfg: Config, store: Store, master: string): Prom
   const partner = derive(master, "partner");
   // The first currency keeps the original partner key, so existing transfers keep working.
   const partners: Record<string, Keypair> = Object.fromEntries(
-    CURRENCIES.map((c) => [c.code, c.code === cfg.PAYOUT_CURRENCY ? partner : derive(master, `partner-${c.code}`)]),
+    PAYOUT_CODES.map((code) => [code, code === cfg.PAYOUT_CURRENCY ? partner : derive(master, `partner-${code}`)]),
   );
   const treasury = derive(master, "treasury");
   const usdc = new Asset("USDC", process.env.USDC_ISSUER ?? TEST_ANCHOR.usdcIssuer);
@@ -113,7 +113,7 @@ export async function bootstrap(cfg: Config, store: Store, master: string): Prom
       const o = await soroban.deploy(admin, readFileSync(join(wasmDir, "starsends_mock_oracle.wasm")), [args.addr(admin.publicKey())], "price feed");
       oracleId = o.id;
       txs.push(`Price feed deployed (labelled mock)|${o.hash}`);
-      for (const c of CURRENCIES) {
+      for (const c of PAYOUT_CODES.map((code) => CURRENCIES.find((x) => x.code === code)!)) {
         const p = await soroban.call(admin, oracleId, "set_price", [args.sym(c.code), args.i128(c.mockPrice)]);
         txs.push(`Price set (${c.code})|${p.hash}`);
       }
@@ -157,7 +157,7 @@ export async function bootstrap(cfg: Config, store: Store, master: string): Prom
   };
 
   // Register a payout partner for every currency (also upgrades a contract set up for one currency).
-  for (const c of CURRENCIES) {
+  for (const c of PAYOUT_CODES.map((code) => CURRENCIES.find((x) => x.code === code)!)) {
     const kp = partners[c.code];
     const has = await chain.guarantee.partnerCurrency(kp.publicKey()).catch(() => null);
     if (has === c.code) continue;
@@ -170,7 +170,7 @@ export async function bootstrap(cfg: Config, store: Store, master: string): Prom
   if (saved.oracleMock) {
     // The mock feed's prices go stale after a day, so refresh them every six hours.
     const refresh = async () => {
-      for (const c of CURRENCIES) {
+      for (const c of PAYOUT_CODES.map((code) => CURRENCIES.find((x) => x.code === code)!)) {
         await soroban
           .call(admin, saved!.oracleId, "set_price", [args.sym(c.code), args.i128(c.mockPrice)])
           .then((r) => console.log(`[setup] ${c.code} price refreshed ${r.hash}`))

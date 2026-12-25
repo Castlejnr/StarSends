@@ -191,7 +191,7 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
   // A live quote, read from the guarantee contract's own price check on Stellar,
   // so the number on the home page is the one the contract will lock.
   const quoteCache = new Map<string, { at: number; rate: number }>();
-  app.get("/api/currencies", (c) => c.json(CURRENCIES.map(({ code, country, dial, flag }) => ({ code, country, dial, flag }))));
+  app.get("/api/currencies", (c) => c.json(CURRENCIES.map(({ code, country, dial, flag, iso }) => ({ code, country, dial, flag, iso }))));
   app.get("/api/quote", async (c) => {
     if (!live.payments) return c.json({ error: "StarSends is still starting." }, 503);
     const usd = Math.min(Math.max(Number(c.req.query("usd") ?? 50) || 0, 0), 10000);
@@ -209,7 +209,7 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
         fee,
         currency: cur,
         rate: q.rate,
-        gets: Math.round((usd - fee) * q.rate),
+        gets: cur === "USD" ? Math.round((usd - fee) * 100) / 100 : Math.round((usd - fee) * q.rate),
         readAt: q.at,
         contractId: String(live.chain?.guaranteeContract ?? cfg.GUARANTEE_CONTRACT_ID),
       });

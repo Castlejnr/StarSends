@@ -20,8 +20,8 @@ export interface Ledger {
 }
 
 const money = (n: number) => `$${n.toFixed(2)}`;
-const local = (n: number, currency: string) =>
-  `${new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(n)} ${currency}`;
+// Dollars (Ecuador, El Salvador) keep cents; other money is shown whole.
+const local = (n: number, c: string) => (c === "USD" ? `$${n.toFixed(2)}` : `${new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(n)} ${c}`);
 
 export class Bot {
   payments: Payments | null = null;
@@ -152,7 +152,7 @@ export class Bot {
         if (!to) return this.wa.text(from, "That number doesn't look right. Use the full number with country code, like +2348012345678.");
         if (to === from || (user.username && toName === `@${user.username}`)) return this.wa.text(from, "You can't send to yourself.");
         if (cmd.currency && !byCode(cmd.currency))
-          return this.wa.text(from, `StarSends pays out in ${CURRENCIES.map((c) => `${c.country} (${c.code})`).join(", ")}.`);
+          return this.wa.text(from, `StarSends pays out in ${CURRENCIES.map((c) => `${c.country} (${c.code})`).join(", ")}. Add the money at the end, like: send 5 to +2348012345678 ngn`);
         const currency = currencyFor(to, cmd.currency, this.cfg.PAYOUT_CURRENCY);
         const rate = await this.ledger.quote(currency).catch(() => null);
         const t: PendingTransfer = {

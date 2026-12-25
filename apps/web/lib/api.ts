@@ -35,9 +35,9 @@ export async function getTransfer(code: string): Promise<TransferView | null> {
 }
 
 // A rate reads best with 2 decimals when it is small (19.93 MXN), none when large (1,515 NGN).
-export const rateText = (rate: number, c: string) => `1 USD = ${new Intl.NumberFormat("en", { maximumFractionDigits: rate < 100 ? 2 : 0 }).format(rate)} ${c}`;
+export const rateText = (rate: number, c: string) => c === "USD" ? "paid in US dollars, no exchange" : `1 USD = ${new Intl.NumberFormat("en", { maximumFractionDigits: rate < 100 ? 2 : 0 }).format(rate)} ${c}`;
 export const money = (n: number) => `$${n.toFixed(2)}`;
-export const local = (n: number, c: string) => `${new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(n)} ${c}`;
+export const local = (n: number, c: string) => (c === "USD" ? `$${n.toFixed(2)}` : `${new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(n)} ${c}`);
 export const statusText: Record<TransferView["status"], string> = {
   awaiting_payment: "Waiting for payment",
   funded: "Paid and held safely",
@@ -48,9 +48,13 @@ export const statusText: Record<TransferView["status"], string> = {
 };
 
 // Payout countries (same list as the bot's currencies.ts).
+// Ecuador and El Salvador use the US dollar, so their receivers get dollars with no exchange.
 export const COUNTRIES = [
-  { code: "NGN", country: "Nigeria", flag: "🇳🇬" },
-  { code: "MXN", country: "Mexico", flag: "🇲🇽" },
-  { code: "COP", country: "Colombia", flag: "🇨🇴" },
-  { code: "ARS", country: "Argentina", flag: "🇦🇷" },
+  { iso: "NG", code: "NGN", country: "Nigeria", flag: "🇳🇬" },
+  { iso: "MX", code: "MXN", country: "Mexico", flag: "🇲🇽" },
+  { iso: "CO", code: "COP", country: "Colombia", flag: "🇨🇴" },
+  { iso: "AR", code: "ARS", country: "Argentina", flag: "🇦🇷" },
+  { iso: "BR", code: "BRL", country: "Brazil", flag: "🇧🇷" },
+  { iso: "EC", code: "USD", country: "Ecuador", flag: "🇪🇨" },
+  { iso: "SV", code: "USD", country: "El Salvador", flag: "🇸🇻" },
 ] as const;

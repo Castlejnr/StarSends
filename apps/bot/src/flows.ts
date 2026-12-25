@@ -12,7 +12,7 @@ import type { WhatsApp } from "./whatsapp.js";
 
 const TTL_SECS = Number(process.env.TRANSFER_TTL_SECS ?? 3 * 24 * 3600); // money comes back after 3 days if undelivered
 const money = (n: number) => `$${n.toFixed(2)}`;
-const local = (n: number, c: string) => `${new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(n)} ${c}`;
+const local = (n: number, c: string) => (c === "USD" ? `$${n.toFixed(2)}` : `${new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(n)} ${c}`);
 const sha = (s: string) => createHash("sha256").update(s).digest();
 const toStroops = (usd: number) => BigInt(Math.round(usd * 100)) * BigInt(STROOPS / 100);
 const short = (g: string) => `${g.slice(0, 4)}…${g.slice(-4)}`;

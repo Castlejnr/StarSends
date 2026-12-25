@@ -1,16 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
-import { CLIENT_API as API, COUNTRIES, rateText } from "../lib/api";
+import { CLIENT_API as API, COUNTRIES, local, rateText } from "../lib/api";
 import { haptic } from "./ui";
 import { Money } from "./ui";
 
 interface Q { usd: number; fee: number; currency: string; rate: number; gets: number; contractId: string }
-const fmt = (n: number) => new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(n);
 
 /** Type an amount, see what they get. The rate is read live from the guarantee contract on Stellar. */
 export function Quote() {
   const [usd, setUsd] = useState("50");
-  const [cur, setCur] = useState<string>("NGN");
+  const [country, setCountry] = useState<string>("NG");
+  const cur = COUNTRIES.find((c) => c.iso === country)?.code ?? "NGN";
   const [q, setQ] = useState<Q | null>(null);
   const [err, setErr] = useState(false);
 
@@ -34,8 +34,8 @@ export function Quote() {
     <div className="quote">
       <div className="chips" role="radiogroup" aria-label="Sending to">
         {COUNTRIES.map((c) => (
-          <button key={c.code} type="button" role="radio" aria-checked={cur === c.code} className={`chip-pick ${cur === c.code ? "on" : ""}`}
-            onClick={() => { haptic(); setCur(c.code); }}>
+          <button key={c.iso} type="button" role="radio" aria-checked={country === c.iso} className={`chip-pick ${country === c.iso ? "on" : ""}`}
+            onClick={() => { haptic(); setCountry(c.iso); }}>
             <span aria-hidden>{c.flag}</span> {c.country}
           </button>
         ))}
@@ -49,7 +49,7 @@ export function Quote() {
       </label>
       <div className="quote-row">
         <span>They get</span>
-        <b className="quote-out">{q && q.currency === cur ? <Money>{`${fmt(q.gets)} ${q.currency}`}</Money> : <span className="skel" style={{ display: "inline-block", width: "7rem", height: "1.6rem" }} />}</b>
+        <b className="quote-out">{q && q.currency === cur ? <Money>{local(q.gets, q.currency)}</Money> : <span className="skel" style={{ display: "inline-block", width: "7rem", height: "1.6rem" }} />}</b>
       </div>
       <p className="quote-note">
         {err ? "Couldn't read the rate just now." : q && q.currency === cur ? <>1% fee · {rateText(q.rate, q.currency)}, read live from the{" "}

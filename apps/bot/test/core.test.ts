@@ -84,7 +84,7 @@ describe("pay, cancel and the demo numbers", () => {
   });
 });
 
-import { currencyFor, CURRENCIES } from "../src/currencies.js";
+import { currencyFor, CURRENCIES, PAYOUT_CODES } from "../src/currencies.js";
 describe("payout countries", () => {
   it("reads an optional currency after the number", () => {
     expect(parse("send 5 to +13165550155 mxn")).toEqual({ kind: "send", amount: 5, to: "+13165550155", currency: "MXN" });
@@ -98,10 +98,15 @@ describe("payout countries", () => {
     expect(currencyFor("2348012345678", undefined, "NGN")).toBe("NGN");
     expect(currencyFor("13165550155", undefined, "NGN")).toBe("NGN");
     expect(currencyFor("13165550155", "ars", "NGN")).toBe("ARS");
+    expect(currencyFor("5511912345678", undefined, "NGN")).toBe("BRL");
+    expect(currencyFor("593991234567", undefined, "NGN")).toBe("USD");
+    expect(currencyFor("50370123456", undefined, "NGN")).toBe("USD");
+    expect(currencyFor("u:EC.123", undefined, "NGN")).toBe("USD");
+    expect(PAYOUT_CODES).toEqual(["NGN", "MXN", "COP", "ARS", "BRL", "USD"]);
   });
   it("prices are about right (USD per unit, 14 decimals)", () => {
     const perUsd = Object.fromEntries(CURRENCIES.map((c) => [c.code, Math.round(1e14 / Number(c.mockPrice))]));
-    expect(perUsd).toEqual({ NGN: 1515, MXN: 20, COP: 3480, ARS: 1629 });
+    expect(perUsd).toEqual({ NGN: 1515, MXN: 20, COP: 3480, ARS: 1629, BRL: 6, USD: 1 });
   });
 });
 

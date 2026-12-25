@@ -102,7 +102,8 @@ export default function Chat() {
   // Each visitor gets their own pair of fictional 555-01xx numbers.
   const [pair, setPair] = useState<[string, string] | null>(null);
   const [inject, setInject] = useState<string | null>(null);
-  const [cur, setCur] = useState<string>("MXN");
+  const [country, setCountry] = useState<string>("MX");
+  const cur = COUNTRIES.find((c) => c.iso === country)?.code ?? "MXN";
   useEffect(() => {
     const saved = localStorage.getItem("ss-demo-pair");
     if (saved) return setPair(JSON.parse(saved));
@@ -117,8 +118,8 @@ export default function Chat() {
     <>
       <div className="chips" role="radiogroup" aria-label="Your friend gets paid in">
         {COUNTRIES.map((c) => (
-          <button key={c.code} type="button" role="radio" aria-checked={cur === c.code} className={`chip-pick ${cur === c.code ? "on" : ""}`}
-            onClick={() => { haptic(); setCur(c.code); }}>
+          <button key={c.iso} type="button" role="radio" aria-checked={country === c.iso} className={`chip-pick ${country === c.iso ? "on" : ""}`}
+            onClick={() => { haptic(); setCountry(c.iso); }}>
             <span aria-hidden>{c.flag}</span> {c.country}
           </button>
         ))}
