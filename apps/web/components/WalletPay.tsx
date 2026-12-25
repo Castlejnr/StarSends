@@ -11,7 +11,7 @@ let kitReady = false;
  * through Stellar Wallets Kit. StarSends builds the exact payment, the wallet shows it and signs it,
  * and the bot checks it before sending it and locking the money in the guarantee contract.
  */
-export function WalletPay({ code, amount }: { code: string; amount: string }) {
+export function WalletPay({ code, amount, primary }: { code: string; amount: string; primary?: boolean }) {
   const router = useRouter();
   const [step, setStep] = useState<"idle" | "connect" | "sign" | "send">("idle");
   const [error, setError] = useState("");
@@ -56,7 +56,7 @@ export function WalletPay({ code, amount }: { code: string; amount: string }) {
   return (
     <div className="wallet-pay">
       {error ? <p className="error" role="alert">{error}</p> : null}
-      <button className="btn-ghost wide" disabled={busy} aria-busy={busy} onClick={pay}>
+      <button className={primary ? "cta wide" : "btn-ghost wide"} disabled={busy} aria-busy={busy} onClick={pay}>
         {step === "idle" ? `Pay ${amount} from a Stellar wallet` : <><span className="spin" aria-hidden /> {step === "connect" ? "Opening your wallet…" : step === "sign" ? "Check and sign in your wallet" : "Paying…"}</>}
       </button>
       <p><small>Varial (formerly Freighter), xBull, LOBSTR, Albedo, Hana and more. Pays in USDC, with no card fee.</small></p>

@@ -39,6 +39,22 @@ export class Bot {
   }
 
   /** How a person shows up in messages: their number, or their WhatsApp username when that's all we have. */
+  /** "send" on its own: the people they sent to before, one tap each, or someone new. */
+  async askWho(from: string, user: User): Promise<void> {
+    const seen = new Set<string>();
+    const recent: { id: string; title: string; description?: string }[] = [];
+    for (const t of await this.store.transfersFor(from)) {
+      if (t.fromPhone !== from || seen.has(t.toPhone)) continue;
+      seen.add(t.toPhone);
+      const name = user.names?.[t.toPhone] ?? t.toName ?? null;
+      const shown = /^\d/.test(t.toPhone) ? `+${t.toPhone}` : t.toPhone;
+      recent.push({ id: `pick ${shown} #${t.currency}`, title: name ?? shown, description: name ? shown : undefined });
+      if (recent.length === 9) break;
+    }
+    if (!recent.length) return this.wa.text(from, "Who to? Tap + below, choose Contact and pick them. I'll ask how much.\n\nOr type it in one line, like: send 5 to +2348012345678");
+    return this.wa.list(from, "Who to? Pick someone you've sent to, or someone new.", "Choose", [...recent, { id: "someone new", title: "Someone new", description: "Pick from your contacts" }]);
+  }
+
   async nameOf(id: string, hint?: string | null): Promise<string> {
     if (hint) return hint;
     if (id.startsWith("@")) return id;
@@ -87,12 +103,33 @@ export class Bot {
   }
 
   async handle(from: string, text: string, meta: { username?: string; bsuid?: string } = {}): Promise<void> {
-    const cmd = parse(text);
+    let cmd = parse(text);
     if (meta.username || meta.bsuid) await this.seen(from, meta.username, meta.bsuid);
     let user = await this.userFor(from);
     user = { ...user, lastMessageAt: Date.now() };
     await this.store.putUser(user);
+    // A bare amount right after picking someone sends to them (the picked person waits 30 minutes).
+    if (cmd.kind === "amount") {
+      const pick = user.pick && Date.now() - user.pick.at < 30 * 60_000 ? user.pick : null;
+      if (!pick) return this.askWho(from, user);
+      cmd = { kind: "send", amount: cmd.amount, to: /^\d/.test(pick.to) ? `+${pick.to}` : pick.to, ...(pick.currency ? { currency: pick.currency } : {}) };
+    }
     switch (cmd.kind) {
+      case "pick": {
+        const to = cmd.to.startsWith("@") || cmd.to.startsWith("u:") ? cmd.to : normalisePhone(cmd.to);
+        if (!to) return this.wa.text(from, "I couldn't read a WhatsApp number on that contact. Type it instead, like: send 5 to +2348012345678");
+        if (to === from) return this.wa.text(from, "That's you. Pick someone else to send to.");
+        const names = { ...(user.names ?? {}) };
+        if (cmd.name) names[to] = cmd.name;
+        user = { ...user, names, pick: { to, at: Date.now(), ...(cmd.currency ? { currency: cmd.currency } : {}) } };
+        await this.store.putUser(user);
+        const label = names[to] ?? (await this.nameOf(to));
+        return this.wa.buttons(from, `How much to ${label}? Tap one, or type any amount, like 15.`, [5, 10, 20].map((n) => ({ id: `${n}`, title: `$${n}` })));
+      }
+      case "who":
+        return this.askWho(from, user);
+      case "someone_new":
+        return this.wa.text(from, "Tap + below, choose Contact, and pick who to send to. I'll ask how much.\n\nOr type it in one line, like: send 5 to +2348012345678");
       case "help":
       case "unknown": {
         // Money waiting for this number or username shows up first, with no code to type.
@@ -103,7 +140,7 @@ export class Bot {
         }
         return this.wa.buttons(
           from,
-          `★ Welcome to StarSends. Send money to anyone on WhatsApp. It arrives as promised, or it comes back to you.\n\nPays out in ${CURRENCIES.map((c) => c.country).join(", ")}.\n\nTo send, type: send 20 to +2348012345678 or send 20 to @username\nTo get money from any Stellar wallet, type: my address\nOptional: to have money sent to you go to one place on its own, type: my default`,
+          `★ Welcome to StarSends. Send money to anyone on WhatsApp. It arrives as promised, or it comes back to you.\n\nPays out in ${CURRENCIES.map((c) => c.country).join(", ")}.\n\nTo send, tap + below, choose Contact and pick someone. Or type: send 20 to Ana, send 20 to +2348012345678, or send 20 to @username\nTo get money from any Stellar wallet, type: my address\nOptional: to have money sent to you go to one place on its own, type: my default`,
           [
             { id: "balance", title: "My balance" },
             { id: "history", title: "History" },
@@ -165,7 +202,16 @@ export class Bot {
         let to: string | null;
         let toName: string | null = null;
         let pendingName = false;
-        if (cmd.to.startsWith("@")) {
+        if (cmd.to.startsWith("name:")) {
+          const want = cmd.to.slice(5);
+          const hits = Object.entries(user.names ?? {}).filter(([, n]) => n.toLowerCase() === want || n.toLowerCase().split(" ")[0] === want);
+          if (hits.length === 1) cmd = { ...cmd, to: hits[0][0].startsWith("@") || hits[0][0].startsWith("u:") ? hits[0][0] : `+${hits[0][0]}` };
+          else if (hits.length > 1) return this.wa.list(from, `You have ${hits.length} people called ${want}. Which one?`, "Choose", hits.map(([id, n]) => ({ id: `pick ${/^\d/.test(id) ? "+" + id : id}`, title: n, description: /^\d/.test(id) ? `+${id}` : undefined })));
+          else return this.wa.text(from, `I don't know ${want} yet. Tap + below, choose Contact and pick them, or type their number, like: send ${cmd.amount} to +2348012345678`);
+        }
+        if (cmd.to.startsWith("u:")) {
+          to = cmd.to;
+        } else if (cmd.to.startsWith("@")) {
           const name = cmd.to.slice(1);
           const known = await this.store.userByUsername(name);
           toName = `@${name}`;
@@ -179,6 +225,7 @@ export class Bot {
         if (cmd.currency && !byCode(cmd.currency))
           return this.wa.text(from, `StarSends pays out in ${CURRENCIES.map((c) => `${c.country} (${c.code})`).join(", ")}. Add the money at the end, like: send 5 to +2348012345678 ngn`);
         const currency = currencyFor(to, cmd.currency, this.cfg.PAYOUT_CURRENCY);
+        const label = user.names?.[to] ?? (await this.nameOf(to, toName));
         const rate = await this.ledger.quote(currency).catch(() => null);
         const t: PendingTransfer = {
           code: randomCode(),
@@ -195,13 +242,14 @@ export class Bot {
           createdAt: Date.now(),
         };
         await this.store.putTransfer(t);
+        if (user.pick) await this.store.putUser({ ...user, pick: null });
         const gets = rate ? ` They get about ${local(cmd.amount * rate * 0.99, t.currency)} after a 1% fee.` : "";
         const newName = (await this.reach(to))
-          ? `\n\nI'll tell ${await this.nameOf(to, toName)} on WhatsApp as soon as you pay.`
-          : `\n\n${await this.nameOf(to, toName)} hasn't used StarSends yet. After you pay, you can tell them in one tap.${pendingName ? ` Only ${toName} can collect it.` : ""}`;
+          ? `\n\nI'll tell ${label} on WhatsApp as soon as you pay.`
+          : `\n\n${label} hasn't used StarSends yet. After you pay, you can tell them in one tap.${pendingName ? ` Only ${toName} can collect it.` : ""}`;
         await this.wa.link(
           from,
-          `Send ${money(cmd.amount)} to ${await this.nameOf(to, toName)}.${gets}${newName}\n\nYour money is held safely until it's delivered. If it isn't delivered in time, it comes back to you.`,
+          `Send ${money(cmd.amount)} to ${label}.${gets}${newName}\n\nYour money is held safely until it's delivered. If it isn't delivered in time, it comes back to you.`,
           `Pay ${money(cmd.amount)}`,
           `${this.cfg.WEB_URL}/pay/${t.code}`,
         );

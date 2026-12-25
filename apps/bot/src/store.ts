@@ -16,6 +16,8 @@ export interface User {
   paymentsCursor?: string; // last Horizon payment seen, for "money arrived from a Stellar wallet"
   lastMessageAt?: number; // when they last wrote to StarSends (WhatsApp lets a business answer freely for 24 hours)
   defaultPayout?: Payout | null; // where money sent to them goes on its own; unset means "ask me each time"
+  names?: Record<string, string>; // the sender's own names for people they share as contacts (receiver id -> name)
+  pick?: { to: string; at: number; currency?: string } | null; // the person they just picked, waiting for an amount
 }
 
 export type Payout = { method: "keep" | "bank" | "wallet"; ref?: string; account?: string; provider?: string; name?: string; memo?: string };
@@ -42,6 +44,7 @@ export interface PendingTransfer {
   paidFrom?: string | null; // Stellar account that paid, when paid from a Stellar wallet
   error?: string | null;
   partnerFeeUsd?: number | null; // kept by the card/bank payment partner
+  feeCoveredUsd?: number | null; // the partner fee StarSends paid for the sender (small card sends)
   declined?: boolean; // the receiver sent it back
 }
 

@@ -39,7 +39,11 @@ export function incomingMessages(payload: any): Incoming[] {
     for (const change of entry?.changes ?? []) {
       const contacts: any[] = change?.value?.contacts ?? [];
       for (const m of change?.value?.messages ?? []) {
-        const text = m.type === "text" ? m.text?.body : m.type === "interactive" ? (m.interactive?.button_reply?.id ?? m.interactive?.list_reply?.id) : m.type === "button" ? m.button?.payload : undefined;
+        // A shared contact becomes "[contact] +<number> <name>", so the bot can ask "How much to Ana?".
+        const shared = m.type === "contacts" ? m.contacts?.[0] : undefined;
+        const sharedNum = shared ? String(shared.phones?.find((p: any) => p?.wa_id)?.wa_id ?? shared.phones?.[0]?.phone ?? "").replace(/\D/g, "") : "";
+        const sharedName = shared ? String(shared.name?.first_name ?? shared.name?.formatted_name ?? "").replace(/[^\p{L}\p{N} .'-]/gu, "").trim().slice(0, 40) : "";
+        const text = m.type === "text" ? m.text?.body : m.type === "interactive" ? (m.interactive?.button_reply?.id ?? m.interactive?.list_reply?.id) : m.type === "button" ? m.button?.payload : shared ? (sharedNum ? `[contact] +${sharedNum}${sharedName ? ` ${sharedName}` : ""}` : "[contact]") : undefined;
         const bsuid = typeof m.from_user_id === "string" ? m.from_user_id : undefined;
         const contact = contacts.find((c) => (m.from && c?.wa_id === m.from) || (bsuid && c?.user_id === bsuid)) ?? (contacts.length === 1 ? contacts[0] : undefined);
         const from = m.from ? String(m.from).replace(/\D/g, "") : bsuid ? `u:${bsuid}` : "";
@@ -53,7 +57,7 @@ export function incomingMessages(payload: any): Incoming[] {
 /** Fictional NANP numbers (555-0100 to 555-0199) used by the web demo chat. They can never be real WhatsApp users. */
 export const isSimPhone = (p: string) => /^1\d{3}55501\d{2}$/.test(p);
 
-export interface SimMessage { at: number; text: string; buttons?: { id: string; title: string }[]; link?: { label: string; url: string } }
+export interface SimMessage { at: number; text: string; buttons?: { id: string; title: string }[]; list?: boolean; link?: { label: string; url: string } }
 
 export class WhatsApp {
   private sim = new Map<string, SimMessage[]>();
@@ -70,7 +74,8 @@ export class WhatsApp {
       list.push({
         at: Date.now(),
         text: body.text?.body ?? i?.body?.text ?? (body.template ? `[${body.template.name}] ${body.template.components[0].parameters.map((p: any) => p.text).join(" · ")}` : ""),
-        buttons: i?.type === "button" ? i.action.buttons.map((b: any) => b.reply) : undefined,
+        buttons: i?.type === "button" ? i.action.buttons.map((b: any) => b.reply) : i?.type === "list" ? i.action.sections.flatMap((sec: any) => sec.rows.map((r: any) => ({ id: r.id, title: r.title }))) : undefined,
+        list: i?.type === "list" ? true : undefined,
         link: i?.type === "cta_url" ? { label: i.action.parameters.display_text, url: i.action.parameters.url } : undefined,
       });
       this.sim.set(body.to, list.slice(-50));
@@ -115,6 +120,19 @@ export class WhatsApp {
       to,
       type: "interactive",
       interactive: { type: "button", body: { text: body }, action: { buttons: buttons.slice(0, 3).map((b) => ({ type: "reply", reply: { id: b.id, title: b.title.slice(0, 20) } })) } },
+    });
+  }
+
+  /** A list of up to 10 rows behind one button (WhatsApp's pick list). Each row id comes back as the user's message. */
+  list(to: string, body: string, button: string, rows: { id: string; title: string; description?: string }[]) {
+    return this.post({
+      to,
+      type: "interactive",
+      interactive: {
+        type: "list",
+        body: { text: body },
+        action: { button: button.slice(0, 20), sections: [{ title: "People", rows: rows.slice(0, 10).map((r) => ({ id: r.id.slice(0, 200), title: r.title.slice(0, 24), ...(r.description ? { description: r.description.slice(0, 72) } : {}) })) }] },
+      },
     });
   }
 }

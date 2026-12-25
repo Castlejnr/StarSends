@@ -30,6 +30,7 @@ export function transferView(t: PendingTransfer, contractId: string) {
     }),
     deadline: t.deadline ?? null,
     partnerFeeUsd: t.partnerFeeUsd ?? null,
+    feeCoveredUsd: t.feeCoveredUsd ?? null,
     declined: !!t.declined,
     autoPayout: !!t.autoPayout,
     payout: t.payout ? { method: t.payout.method, provider: t.payout.provider ?? null, ref: t.payout.method === "wallet" ? null : (t.payout.ref ?? null), wallet: t.payout.method === "wallet" ? (t.payout.account ?? null) : null } : null,

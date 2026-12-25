@@ -8,7 +8,8 @@ interface Msg { at: number; text: string; buttons?: { id: string; title: string 
 const API = process.env.NEXT_PUBLIC_API_URL_PREVIEW || process.env.NEXT_PUBLIC_API_URL ? "/bot" : "";
 
 /** One phone. Talks to the real StarSends bot through its demo-number endpoint. */
-function Phone({ name, phone, username, other, onTell, inject, note }: { name: string; phone: string; username: string; other: string; onTell: (code: string, text: string) => void; inject: string | null; note?: { at: number; code: string; text: string } | null }) {
+function Phone({ name, phone, username, other, onTell, inject, note, contact }: { name: string; phone: string; username: string; other: string; onTell: (code: string, text: string) => void; inject: string | null; note?: { at: number; code: string; text: string } | null; contact?: { name: string; phone: string; currency: string } }) {
+  const [sheet, setSheet] = useState(false);
   const [mine, setMine] = useState<Msg[]>([]);
   const [bot, setBot] = useState<Msg[]>([]);
   const [text, setText] = useState("");
@@ -17,10 +18,10 @@ function Phone({ name, phone, username, other, onTell, inject, note }: { name: s
   const end = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
 
-  async function send(t: string) {
+  async function send(t: string, shown?: string) {
     if (!t.trim()) return;
     haptic();
-    setMine((m) => [...m, { at: Date.now(), text: t, mine: true }]);
+    setMine((m) => [...m, { at: Date.now(), text: shown ?? t, mine: true }]);
     setText("");
     setBusy(true);
     setErr(null);
@@ -101,7 +102,17 @@ function Phone({ name, phone, username, other, onTell, inject, note }: { name: s
         <div ref={end} />
       </div>
       {err ? <p className="error" style={{ margin: ".3rem .6rem" }}>{err}</p> : null}
+      {sheet && contact ? (
+        <div className="sheet" role="dialog" aria-label="Share a contact">
+          <p className="eyebrow">Share a contact</p>
+          <button className="row-btn" onClick={() => { setSheet(false); send(`[contact] +${contact.phone} ${contact.name} #${contact.currency}`, `Contact: ${contact.name}`); }}>
+            <span className="avatar" aria-hidden>{contact.name[0]}</span><span style={{ flex: 1 }}><b>{contact.name}</b><small>+{contact.phone}</small></span>
+          </button>
+          <button className="btn-ghost wide" onClick={() => setSheet(false)}>Close</button>
+        </div>
+      ) : null}
       <form className="compose" onSubmit={(e) => { e.preventDefault(); send(text); }}>
+        {contact ? <button type="button" className="plus" aria-label="Share a contact" onClick={() => { haptic(); setSheet((v) => !v); }} disabled={busy}>+</button> : null}
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder={busy ? "StarSends is typing…" : "Message"} aria-label="Message" disabled={busy} />
         <button className="cta" type="submit" disabled={busy}>Send</button>
       </form>
@@ -135,6 +146,7 @@ export default function Chat() {
           </button>
         ))}
       </div>
+      <p><small>Easiest: tap <b>+</b> in your chat, share your friend&apos;s contact, then tap an amount. Or type it:</small></p>
       <div className="copyline">
         <small style={{ flex: 1 }}>Try <span className="code-inline">send 5 to +{pair[1]} {cur.toLowerCase()}</span></small>
         <CopyButton value={`send 5 to +${pair[1]} ${cur.toLowerCase()}`} />
@@ -144,7 +156,7 @@ export default function Chat() {
         <CopyButton value={`send 5 to @demo.friend${pair[1].slice(1, 4)}${pair[1].slice(-2)} ${cur.toLowerCase()}`} />
       </div>
       <div className="phones">
-        <Phone name="You (sender)" phone={pair[0]} username={`you${pair[0].slice(1, 4)}${pair[0].slice(-2)}`} other="your friend" onTell={(code, text) => { haptic(); setNote({ at: Date.now(), code, text }); }} inject={null} />
+        <Phone name="You (sender)" phone={pair[0]} username={`you${pair[0].slice(1, 4)}${pair[0].slice(-2)}`} other="your friend" onTell={(code, text) => { haptic(); setNote({ at: Date.now(), code, text }); }} inject={null} contact={{ name: "Your friend", phone: pair[1], currency: cur }} />
         <Phone name="Your friend (receiver)" phone={pair[1]} username={`friend${pair[1].slice(1, 4)}${pair[1].slice(-2)}`} other={`+${pair[0]}`} onTell={() => undefined} inject={null} note={note} />
       </div>
       <p><small>Has your friend said hi to StarSends? Then StarSends tells them itself. If not, you tell them in one tap.</small></p>

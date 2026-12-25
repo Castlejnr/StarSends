@@ -27,6 +27,8 @@ export default async function Pay({ params }: { params: Promise<{ code: string }
     );
   }
   const fee = t.amountUsd * 0.01;
+  // Small sends: StarSends pays the card partner's fee, so the card is the easy way. Bigger sends: the wallet, with no card fee, comes first.
+  const small = t.amountUsd < 20;
   const gets = t.quotedRate ? local((t.amountUsd - fee) * t.quotedRate, t.currency) : null;
   return (
     <main>
@@ -44,10 +46,19 @@ export default async function Pay({ params }: { params: Promise<{ code: string }
       <ul className="facts">
         <li>Held in a Stellar contract until they collect.</li>
         <li>Back to you automatically if they don&apos;t collect in 3 days.</li>
-        <li>By card, the payment partner shows its own fee before you confirm.</li>
+        {small ? <li>No card fee: on sends under $20, StarSends pays the card partner&apos;s fee for you.</li> : <li>By card, the payment partner shows its own fee before you confirm. A Stellar wallet has no card fee.</li>}
       </ul>
-      <PayButton code={t.code} label={`Pay ${money(t.amountUsd)} by card or bank`} />
-      <WalletPay code={t.code} amount={money(t.amountUsd)} />
+      {small ? (
+        <>
+          <PayButton code={t.code} label={`Pay ${money(t.amountUsd)} by card or bank`} />
+          <WalletPay code={t.code} amount={money(t.amountUsd)} />
+        </>
+      ) : (
+        <>
+          <WalletPay code={t.code} amount={money(t.amountUsd)} primary />
+          <PayButton code={t.code} label={`Pay ${money(t.amountUsd)} by card or bank`} ghost />
+        </>
+      )}
       <p><small>Test network. Stellar&apos;s test partner stands in for the card. No real money moves.</small></p>
     </main>
   );

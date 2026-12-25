@@ -8,6 +8,9 @@ import { decrypt, receiverHash } from "./crypto.js";
 import type { Chain } from "./setup.js";
 import type { PendingTransfer, Store, User } from "./store.js";
 import { keypairFromPhrase } from "./wallet.js";
+
+/** On card sends below this, StarSends pays the card partner's fee. */
+export const FEE_COVER_UNDER_USD = 20;
 import type { WhatsApp } from "./whatsapp.js";
 
 const TTL_SECS = Number(process.env.TRANSFER_TTL_SECS ?? 3 * 24 * 3600); // money comes back after 3 days if undelivered
@@ -110,7 +113,7 @@ export class Payments {
       t.deadline = Math.floor(Date.now() / 1000) + TTL_SECS;
       t.error = null;
       await this.save(t, "Money locked in the guarantee contract", r.hash);
-      const fee = t.partnerFeeUsd ? ` (the card payment partner kept a ${money(t.partnerFeeUsd)} fee)` : "";
+      const fee = t.feeCoveredUsd ? `. StarSends paid the card partner's ${money(t.feeCoveredUsd)} fee for you` : t.partnerFeeUsd ? ` (the card payment partner kept a ${money(t.partnerFeeUsd)} fee)` : "";
       const name = await this.bot.nameOf(t.toPhone, t.toName);
       // The receiver picked a usual place: it goes there on its own, and both sides are told.
       const usual = (await this.store.getUser(t.toPhone))?.defaultPayout;
@@ -238,6 +241,28 @@ export class Payments {
     t.declined = true;
     await this.save(t, "Declined by the receiver, money back to the sender", r.hash);
     await this.wa.text(t.fromPhone, `★ ${await this.bot.nameOf(t.toPhone, t.toName)} declined your ${money(t.amountUsd)}. It's back in your StarSends balance. Receipt: ${this.cfg.WEB_URL}/r/${t.code}`);
+  }
+
+  /**
+   * Card sends under FEE_COVER_UNDER_USD: StarSends pays the card partner's fee from its treasury
+   * (where the 1% StarSends fee collects), so the sender's full amount is sent. If the treasury
+   * can't cover it, the send goes ahead with what arrived, as before.
+   */
+  private async coverFee(t: PendingTransfer, u: User): Promise<boolean> {
+    const fee = t.partnerFeeUsd ?? 0;
+    if (fee <= 0 || t.amountUsd >= FEE_COVER_UNDER_USD || t.feeCoveredUsd) return false;
+    try {
+      const acct = await this.chain.horizon.loadAccount(this.chain.treasury.publicKey());
+      const held = this.usdcHeld(acct) ?? 0;
+      if (held < fee) return false;
+      const h = await this.pay(this.chain.treasury, u.publicKey, fee, `StarSends ${t.code}`);
+      t.feeCoveredUsd = fee;
+      t.txHashes.push(`StarSends paid the card partner's fee|${h}`);
+      return true;
+    } catch (e: any) {
+      console.error(`[cover ${t.code}]`, e?.message ?? e);
+      return false;
+    }
   }
 
   private async pay(from: Keypair, to: string, usd: number, memo?: string | null): Promise<string> {
@@ -389,8 +414,11 @@ export class Payments {
           const bal = u ? await this.ledger.balanceUsd(u.publicKey) : 0;
           const usable = Math.floor(Math.min(bal, t.amountUsd) * 100) / 100;
           if (usable > 0) {
-            if (usable < t.amountUsd) t.partnerFeeUsd = Math.round((t.amountUsd - usable) * 100) / 100;
-            t.amountUsd = usable;
+            if (usable < t.amountUsd) {
+              t.partnerFeeUsd = Math.round((t.amountUsd - usable) * 100) / 100;
+              if (u && t.feeCoveredUsd == null && (await this.coverFee(t, u))) { await this.save(t); await this.lock(t); continue; }
+            }
+            if (t.feeCoveredUsd == null) t.amountUsd = usable;
             await this.save(t);
             await this.lock(t);
           }
@@ -405,7 +433,8 @@ export class Payments {
             const got = Number(s.amount_out ?? t.amountUsd);
             if (got > 0 && got < t.amountUsd) {
               t.partnerFeeUsd = Math.round((t.amountUsd - got) * 100) / 100;
-              t.amountUsd = Math.floor(got * 100) / 100;
+              // On small sends StarSends pays the card partner's fee, so the full amount is sent.
+              if (!(await this.coverFee(t, u))) t.amountUsd = Math.floor(got * 100) / 100;
             }
             await this.save(t);
             await this.lock(t);

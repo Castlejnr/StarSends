@@ -212,3 +212,10 @@ details.proof > summary:active { background: var(--card-press); }
 .check-row input { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--cta); flex: none; }
 .check-row span { display: flex; flex-direction: column; gap: .2rem; }
 .check-row small { color: var(--muted); }
+
+/* Try page: share a contact from the + button, the way WhatsApp's attach menu does */
+.compose .plus { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 1px solid var(--line, #d9deea); background: transparent; font-size: 1.5rem; line-height: 1; cursor: pointer; color: inherit; }
+.sheet { margin: .4rem .6rem; padding: .8rem; border-radius: 18px; background: var(--card, #fff); box-shadow: 0 8px 30px rgba(0,0,0,.12); display: grid; gap: .5rem; }
+.row-btn { display: flex; align-items: center; gap: .7rem; width: 100%; padding: .6rem; border-radius: 14px; border: 0; background: transparent; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.row-btn small { display: block; opacity: .7; }
+.row-btn .avatar { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #2fae66; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }

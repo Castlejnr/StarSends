@@ -51,7 +51,7 @@ export function LiveReceipt({ initial }: { initial: TransferView }) {
 
   const gets = t.quotedRate ? local(t.amountUsd * 0.99 * t.quotedRate, t.currency) : null;
   const exception = t.status === "refunded" ? "Refunded" : t.declined ? "Declined" : t.status === "cancelled" ? "Cancelled" : t.error ? "Problem" : null;
-  const paid = t.partnerFeeUsd ? t.amountUsd + t.partnerFeeUsd : t.amountUsd;
+  const paid = t.partnerFeeUsd && !t.feeCoveredUsd ? t.amountUsd + t.partnerFeeUsd : t.amountUsd;
 
   async function share() {
     haptic();
@@ -96,7 +96,7 @@ export function LiveReceipt({ initial }: { initial: TransferView }) {
         <Breakdown
           rows={[
             { label: "Sender paid", value: money(paid) },
-            ...(t.partnerFeeUsd ? [{ label: "Card partner fee", value: money(t.partnerFeeUsd) }] : []),
+            ...(t.feeCoveredUsd ? [{ label: "Card partner fee", value: "Paid by StarSends", money: false }] : t.partnerFeeUsd ? [{ label: "Card partner fee", value: money(t.partnerFeeUsd) }] : []),
             { label: ["cancelled", "refunded"].includes(t.status) ? "Returned to sender" : "Held in contract", value: money(t.amountUsd), strong: ["cancelled", "refunded"].includes(t.status) },
             ...(t.payout?.method === "wallet" && t.status === "delivered" ? [{ label: "Receiver got (USDC)", value: money(t.amountUsd * 0.99), strong: true }] : gets && t.payout?.method !== "keep" && !["cancelled", "refunded"].includes(t.status) ? [{ label: "Receiver gets", value: `≈ ${gets}`, strong: true }] : []),
           ]}

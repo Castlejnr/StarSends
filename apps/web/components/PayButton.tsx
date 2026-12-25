@@ -3,14 +3,14 @@ import { useState } from "react";
 import { CLIENT_API as API } from "../lib/api";
 import { haptic } from "./ui";
 
-export function PayButton({ code, label }: { code: string; label: string }) {
+export function PayButton({ code, label, ghost }: { code: string; label: string; ghost?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   return (
     <>
       {error ? <p className="error" role="alert">{error}</p> : null}
       <button
-        className="cta wide"
+        className={ghost ? "btn-ghost wide" : "cta wide"}
         disabled={busy}
         aria-busy={busy}
         onClick={async () => {

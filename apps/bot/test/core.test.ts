@@ -260,3 +260,50 @@ describe("a usual place for money sent to you", () => {
     expect(bot.payoutLabel({ method: "wallet", account: "GBHHSKQHLAYOERGE3YUFU7FXFQRZD627NZDXE3N7J537ABMA4HRGEVQ3" })).toBe("your Stellar wallet GBHH…EVQ3");
   });
 });
+
+describe("starting a send without typing", () => {
+  it("reads contacts, bare amounts, names and looser word orders", () => {
+    expect(parse("[contact] +5511987654321 Ana")).toEqual({ kind: "pick", to: "+5511987654321", name: "Ana" });
+    expect(parse("[contact] +12025550102 Your friend #MXN")).toEqual({ kind: "pick", to: "+12025550102", name: "Your friend", currency: "MXN" });
+    expect(parse("send")).toEqual({ kind: "who" });
+    expect(parse("15")).toEqual({ kind: "amount", amount: 15 });
+    expect(parse("send ana 5")).toEqual({ kind: "send", amount: 5, to: "name:ana" });
+    expect(parse("5 to ana")).toEqual({ kind: "send", amount: 5, to: "name:ana" });
+    expect(parse("send 5 to ana")).toEqual({ kind: "send", amount: 5, to: "name:ana" });
+    expect(parse("send 5 to +2348012345678")).toEqual({ kind: "send", amount: 5, to: "+2348012345678" });
+    expect(parse("pay ABCD1234")).toEqual({ kind: "pay", code: "ABCD1234" });
+  });
+  it("shares a contact, taps an amount, then sends by name and from the recent list", async () => {
+    const store = new FileStore(null);
+    const sent: { kind: string; to: string; text: string; ids?: string[] }[] = [];
+    const wa: any = {
+      text: async (to: string, text: string) => sent.push({ kind: "text", to, text }),
+      link: async (to: string, text: string) => sent.push({ kind: "link", to, text }),
+      buttons: async (to: string, text: string, b: { id: string }[]) => sent.push({ kind: "buttons", to, text, ids: b.map((x) => x.id) }),
+      list: async (to: string, text: string, _b: string, rows: { id: string }[]) => sent.push({ kind: "list", to, text, ids: rows.map((x) => x.id) }),
+    };
+    const ledger: any = { ensureAccount: async () => undefined, balanceUsd: async () => 0, quote: async () => 5.6 };
+    const cfg: any = { WEB_URL: "https://starsends.vercel.app", PAYOUT_CURRENCY: "NGN", BOT_NUMBER: "15550000000" };
+    const bot = new Bot(cfg, store, wa, ledger, "22".repeat(32));
+    const me = "2348012345678", ana = "5511987654321";
+    await bot.handle(me, "send");
+    expect(sent.at(-1)!.text).toContain("Tap + below, choose Contact");
+    await bot.handle(me, `[contact] +${ana} Ana`);
+    expect(sent.at(-1)).toMatchObject({ kind: "buttons", text: expect.stringContaining("How much to Ana?"), ids: ["5", "10", "20"] });
+    await bot.handle(me, "5");
+    expect(sent.at(-1)).toMatchObject({ kind: "link", text: expect.stringContaining("Send $5.00 to Ana.") });
+    const t1 = (await store.transfersFor(me))[0];
+    expect(t1).toMatchObject({ toPhone: ana, amountUsd: 5, currency: "BRL" });
+    // A bare amount with nobody picked asks who to.
+    await bot.handle(me, "7");
+    expect(sent.at(-1)!.text).toContain("Who to?");
+    await bot.handle(me, "send ana 3");
+    expect(sent.at(-1)!.text).toContain("Send $3.00 to Ana.");
+    await bot.handle(me, "send 2 to bob");
+    expect(sent.at(-1)!.text).toContain("I don't know bob yet");
+    await bot.handle(me, "send");
+    expect(sent.at(-1)).toMatchObject({ kind: "list", ids: [`pick +${ana} #BRL`, "someone new"] });
+    await bot.handle(me, `pick +${ana} #BRL`);
+    expect(sent.at(-1)!.text).toContain("How much to Ana?");
+  });
+});
