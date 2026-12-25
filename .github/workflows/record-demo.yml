@@ -3,6 +3,8 @@ name: Record demo
 on:
   push:
     branches: ["record-demo/**"]
+permissions:
+  contents: write
 jobs:
   record:
     runs-on: ubuntu-latest
@@ -28,6 +30,15 @@ jobs:
           BOT_URL: https://bot-preview-production-0f50616c.up.railway.app
           E2E_LABEL: e2e/w1225a
         run: node record.mjs
+      - name: Pack into videos and keep them on a branch
+        if: always()
+        working-directory: docs/demo-recording
+        run: |
+          python3 pack.py
+          mkdir -p /tmp/keep && cp -r out/videos out/events.json /tmp/keep/ && cp out/*.png /tmp/keep/ 2>/dev/null || true
+          cd /tmp/keep && git init -q && git checkout -q -b rec && git add -A
+          git -c user.name=recorder -c user.email=recorder@users.noreply.github.com commit -q -m "recording ${{ github.ref_name }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rec:refs/heads/recordings/${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
