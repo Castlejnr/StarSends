@@ -1,0 +1,21 @@
+name: Treasury top-up (live bot, testnet)
+# Push a branch named topup-live/<anything> to send test USDC from the test wallet to the live bot's treasury.
+on:
+  push:
+    branches: ["topup-live/**"]
+jobs:
+  topup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: apps/bot
+      - run: node scripts/topup-treasury.mjs
+        working-directory: apps/bot
+        env:
+          BOT_URL: https://bot-production-878945ae.up.railway.app
+          E2E_LABEL: e2e/w1225a
+          TOPUP_USD: "3"
