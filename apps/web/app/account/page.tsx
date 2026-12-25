@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CopyButton, haptic, Money } from "../../components/ui";
+import { DefaultPayout } from "../../components/DefaultPayout";
 
 const API = process.env.NEXT_PUBLIC_API_URL_PREVIEW || process.env.NEXT_PUBLIC_API_URL ? "/bot" : "";
 
@@ -11,6 +12,7 @@ interface AccountView {
   balanceUsd: number;
   selfCustody: boolean;
   stellarAddresses?: string[];
+  defaultPayout?: { method: string; label: string } | null;
 }
 
 export default function Account() {
@@ -83,6 +85,8 @@ export default function Account() {
         <>
           <p className="eyebrow">Balance</p>
           <p className="big"><Money>${acct.balanceUsd.toFixed(2)}</Money></p>
+
+          <DefaultPayout current={acct.defaultPayout ?? null} save={async (b) => { const d = await call("/api/account/default", b); setAcct({ ...acct, defaultPayout: d.defaultPayout }); }} />
 
           <p className="eyebrow">Stellar address</p>
           <div className="copyline">

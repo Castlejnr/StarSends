@@ -12,6 +12,7 @@ export type Command =
   | { kind: "account" }
   | { kind: "history" }
   | { kind: "address" }
+  | { kind: "default"; set?: "keep" | "ask" }
   | { kind: "unknown"; text: string };
 
 const SEND = /^\s*(?:send|pay)\s+\$?\s*(\d+(?:[.,]\d{1,2})?)\s*(?:usd|dollars?)?\s+(?:to\s+)?(@[a-z0-9._]{2,35}|\+?[\d\s()-]{8,20}?)(?:\s+(?:in\s+)?([a-z]{3}))?\s*$/i;
@@ -24,6 +25,8 @@ export function parse(text: string): Command {
   if (/^(account|my account|keys?|wallet)$/i.test(t)) return { kind: "account" };
   if (/^(history|activity)$/i.test(t)) return { kind: "history" };
   if (/^(my\s+)?(stellar\s+)?address$/i.test(t)) return { kind: "address" };
+  if (/^(my\s+)?default$|^where (does )?my money go(es)?\??$/i.test(t)) return { kind: "default" };
+  if (/^default\s+(keep|dollars|ask)$/i.test(t)) return { kind: "default", set: /ask/i.test(t) ? "ask" : "keep" };
   const s = SEND.exec(t);
   if (s) {
     const amount = Number(s[1].replace(",", "."));

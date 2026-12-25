@@ -112,6 +112,16 @@ export class Payments {
       await this.save(t, "Money locked in the guarantee contract", r.hash);
       const fee = t.partnerFeeUsd ? ` (the card payment partner kept a ${money(t.partnerFeeUsd)} fee)` : "";
       const name = await this.bot.nameOf(t.toPhone, t.toName);
+      // The receiver picked a usual place: it goes there on its own, and both sides are told.
+      const usual = (await this.store.getUser(t.toPhone))?.defaultPayout;
+      if (usual) {
+        t.autoPayout = true;
+        await this.save(t);
+        await this.wa.text(t.fromPhone, `★ Paid${fee}. Your ${money(t.amountUsd)} is on its way to ${name}, straight to the place they picked. If it isn't delivered in 3 days, it comes back to you.`);
+        await this.wa.text(t.toPhone, `★ ${await this.bot.nameOf(t.fromPhone, t.fromName)} sent you ${money(t.amountUsd)}. It's going to ${this.bot.payoutLabel(usual)}, as you set. To change where money goes, type: my default`);
+        this.claim(t.code, t.toPhone, { ...usual, ref: undefined }).catch((e) => console.error(`[auto ${t.code}]`, e));
+        return;
+      }
       const told = await this.bot.notifyReceiver(t).catch((e) => {
         console.error(`[notify ${t.code}]`, e);
         return false;
@@ -138,9 +148,13 @@ export class Payments {
   }
 
   /** Receiver picks where the money goes. The payout partner accepts, pays, then proves it on chain. */
-  async claim(code: string, phone: string, payout: NonNullable<PendingTransfer["payout"]>): Promise<void> {
+  async claim(code: string, phone: string, payout: NonNullable<PendingTransfer["payout"]>, remember = false): Promise<void> {
     const t = await this.store.getTransfer(code);
     if (!t || t.toPhone !== phone) throw new Error("not yours");
+    if (remember) {
+      const u = await this.bot.userFor(phone);
+      await this.store.putUser({ ...u, defaultPayout: { method: payout.method, account: payout.account, provider: payout.provider, name: payout.name, memo: payout.memo } });
+    }
     if (t.status !== "funded" || t.contractTransferId == null) throw new Error(`transfer is ${t.status}`);
     t.status = "claimed";
     t.payout = payout;

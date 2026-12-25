@@ -103,7 +103,7 @@ export class Bot {
         }
         return this.wa.buttons(
           from,
-          `★ Welcome to StarSends. Send money to anyone on WhatsApp. It arrives as promised, or it comes back to you.\n\nPays out in ${CURRENCIES.map((c) => c.country).join(", ")}.\n\nTo send, type: send 20 to +2348012345678 or send 20 to @username\nTo get money from any Stellar wallet, type: my address`,
+          `★ Welcome to StarSends. Send money to anyone on WhatsApp. It arrives as promised, or it comes back to you.\n\nPays out in ${CURRENCIES.map((c) => c.country).join(", ")}.\n\nTo send, type: send 20 to +2348012345678 or send 20 to @username\nTo get money from any Stellar wallet, type: my address\nTo pick where money sent to you goes, type: my default`,
           [
             { id: "balance", title: "My balance" },
             { id: "history", title: "History" },
@@ -132,6 +132,22 @@ export class Bot {
         return this.wa.text(
           from,
           `★ Your Stellar address is ${names.join(" or ")}\n\nAnyone using LOBSTR, Vesseo, Varial (formerly Freighter), xBull or any Stellar wallet can send you dollars (USDC) there. I'll tell you here when it lands.\n\nYour account number, if a wallet asks for it: ${user.publicKey}`,
+        );
+      }
+      case "default": {
+        if (cmd.set) {
+          await this.store.putUser({ ...user, defaultPayout: cmd.set === "keep" ? { method: "keep" } : null });
+          return this.wa.text(from, cmd.set === "keep" ? "Done. Money sent to you now stays here as dollars, on its own." : "Done. I'll ask you each time where money sent to you goes.");
+        }
+        const d = user.defaultPayout;
+        return this.wa.buttons(
+          from,
+          d ? `Money sent to you goes to ${this.payoutLabel(d)}, on its own. You can change it anytime on the web, or here.` : "Right now I ask you each time where money sent to you goes. Pick a usual place and it'll go there on its own.",
+          [
+            { id: "default keep", title: "Keep as dollars" },
+            { id: "default ask", title: "Ask me each time" },
+            { id: "account", title: "Bank or wallet" },
+          ],
         );
       }
       case "history": {
@@ -235,6 +251,13 @@ export class Bot {
         }
       }
     }
+  }
+
+  /** Plain words for where someone's money goes. */
+  payoutLabel(p: NonNullable<User["defaultPayout"]>): string {
+    if (p.method === "keep") return "your StarSends balance, as dollars";
+    if (p.method === "wallet") return `your Stellar wallet ${p.account ? p.account.slice(0, 4) + "…" + p.account.slice(-4) : ""}`.trim();
+    return `${p.provider ?? "your bank"}${p.account ? " ••••" + p.account.slice(-4) : ""}`;
   }
 
   /** The receiver's own message: who sent it, how much, and the button to their private collect page. */

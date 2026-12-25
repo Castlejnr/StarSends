@@ -15,6 +15,7 @@ export function ClaimForm({ code, k, amount, gets, usdc }: { code: string; k: st
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [declining, setDeclining] = useState(false);
+  const [remember, setRemember] = useState(true);
 
   async function decline() {
     haptic();
@@ -39,7 +40,7 @@ export function ClaimForm({ code, k, amount, gets, usdc }: { code: string; k: st
       const r = await fetch(`${API}/api/transfers/${code}/claim`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ method, k, ...(method === "bank" ? form : method === "wallet" ? wallet : {}) }),
+        body: JSON.stringify({ method, k, remember, ...(method === "bank" ? form : method === "wallet" ? wallet : {}) }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error ?? "That didn't go through. Try again.");
@@ -71,6 +72,7 @@ export function ClaimForm({ code, k, amount, gets, usdc }: { code: string; k: st
           ) : (
             <li>Kept as dollars in StarSends</li>
           )}
+          {remember ? <li>Money sent to you later goes here on its own</li> : null}
         </ul>
         {error ? <p className="error" role="alert">{error}</p> : null}
         <div className="btn-row">
@@ -140,6 +142,10 @@ export function ClaimForm({ code, k, amount, gets, usdc }: { code: string; k: st
               </label>
             </>
           ) : null}
+          <label className="check-row">
+            <input type="checkbox" checked={remember} onChange={(e) => { haptic(); setRemember(e.target.checked); }} />
+            <span>Send money to here from now on<small>You can change it anytime in your account or by typing <span className="code-inline">my default</span>.</small></span>
+          </label>
           <button className="cta" type="submit">Continue</button>
         </form>
       ) : null}

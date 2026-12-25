@@ -19,6 +19,7 @@ export interface TransferView {
   deadline: number | null;
   partnerFeeUsd: number | null;
   declined?: boolean;
+  autoPayout?: boolean;
   payout: { method: "keep" | "bank" | "wallet"; provider: string | null; ref: string | null; wallet?: string | null } | null;
   paidFromWallet?: string | null;
   error: string | null;

@@ -4,7 +4,7 @@ import type { Hono } from "hono";
 import type { Bot, Ledger } from "./bot.js";
 import type { Config } from "./config.js";
 import { decrypt, normalisePhone } from "./crypto.js";
-import type { PendingTransfer, Store } from "./store.js";
+import type { PendingTransfer, Store, User } from "./store.js";
 import { keypairFromPhrase } from "./wallet.js";
 import type { WhatsApp } from "./whatsapp.js";
 import { cleanUsername, isSimPhone } from "./whatsapp.js";
@@ -31,6 +31,7 @@ export function transferView(t: PendingTransfer, contractId: string) {
     deadline: t.deadline ?? null,
     partnerFeeUsd: t.partnerFeeUsd ?? null,
     declined: !!t.declined,
+    autoPayout: !!t.autoPayout,
     payout: t.payout ? { method: t.payout.method, provider: t.payout.provider ?? null, ref: t.payout.method === "wallet" ? null : (t.payout.ref ?? null), wallet: t.payout.method === "wallet" ? (t.payout.account ?? null) : null } : null,
     error: t.status === "awaiting_payment" ? (t.error ?? null) : null,
   };
@@ -133,7 +134,7 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
         return c.json({ error: String(e?.message ?? e) }, 400);
       }
     }
-    live.payments.claim(code, t.toPhone, payout).catch(() => undefined);
+    live.payments.claim(code, t.toPhone, payout, ["true", "on", "1"].includes(String(f.remember))).catch(() => undefined);
     return isForm(c) ? c.redirect(`${cfg.WEB_URL}/r/${code}`, 303) : c.json({ ok: true });
   });
 
@@ -265,7 +266,7 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     if (!u) return c.json({ error: "No account for this number yet. Say hi to the bot on WhatsApp first." }, 404);
     return c.json({
       token: sessions.token(p),
-      account: { publicKey: u.publicKey, balanceUsd: await ledger.balanceUsd(u.publicKey), selfCustody: u.selfCustody, stellarAddresses: u.shareAddress ? bot.stellarAddresses(u) : [] },
+      account: { publicKey: u.publicKey, balanceUsd: await ledger.balanceUsd(u.publicKey), selfCustody: u.selfCustody, stellarAddresses: u.shareAddress ? bot.stellarAddresses(u) : [], defaultPayout: u.defaultPayout ? { method: u.defaultPayout.method, label: bot.payoutLabel(u.defaultPayout) } : null },
     });
   });
 
@@ -279,6 +280,32 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     const phrase = decrypt(u.phraseEnc, master);
     await wa.text(phone, "Your StarSends recovery phrase was just shown on the web. If that wasn't you, message us now.");
     return c.json({ phrase, secretKey: keypairFromPhrase(phrase).secret() });
+  });
+
+  // Where money sent to this person goes on its own. "ask" clears it.
+  app.post("/api/account/default", async (c) => {
+    const phone = authed(c);
+    if (!phone) return c.json({ error: "Please sign in again." }, 401);
+    const u = await store.getUser(phone);
+    if (!u) return c.json({ error: "No account." }, 404);
+    const f = await body(c);
+    let d: User["defaultPayout"] = null;
+    if (f.method === "keep") d = { method: "keep" };
+    else if (f.method === "bank") {
+      if (!f.account || !f.provider || !f.name) return c.json({ error: "Fill in the account, provider and name." }, 400);
+      d = { method: "bank", account: String(f.account), provider: String(f.provider), name: String(f.name) };
+    } else if (f.method === "wallet") {
+      if (!live.payments) return c.json({ error: "StarSends is still starting. Try again in a minute." }, 503);
+      try {
+        const w = await live.payments.resolveWallet(String(f.address ?? ""), f.memo ? String(f.memo) : undefined);
+        d = { method: "wallet", account: w.address, memo: w.memo ?? undefined, provider: "Stellar wallet" };
+      } catch (e: any) {
+        return c.json({ error: String(e?.message ?? e) }, 400);
+      }
+    } else if (f.method !== "ask") return c.json({ error: "Pick where your money goes." }, 400);
+    await store.putUser({ ...u, defaultPayout: d });
+    await wa.text(phone, d ? `Done. Money sent to you now goes to ${bot.payoutLabel(d)}, on its own. If that wasn't you, message us now.` : "Done. I'll ask you each time where money sent to you goes.");
+    return c.json({ ok: true, defaultPayout: d ? { method: d.method, label: bot.payoutLabel(d) } : null });
   });
 
   app.post("/api/account/take-control", async (c) => {

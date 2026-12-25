@@ -14,7 +14,7 @@ function steps(t: TransferView) {
   const list = [
     { label: t.paidFromWallet ? `Paid from Stellar wallet ${t.paidFromWallet}` : "Paid", done: at >= 1 },
     { label: "Locked in guarantee contract", done: at >= 1 },
-    { label: "Receiver collected", done: at >= 2 },
+    { label: t.autoPayout ? "Went to their usual place" : "Receiver collected", done: at >= 2 },
     { label: t.payout?.method === "keep" ? "Kept as dollars" : t.payout?.method === "wallet" ? `Sent to Stellar wallet ${t.payout.wallet ?? ""}`.trim() : "Delivered", done: at >= 3 },
   ];
   const current = list.findIndex((s) => !s.done);

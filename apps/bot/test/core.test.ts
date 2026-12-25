@@ -233,3 +233,30 @@ describe("telling the receiver, with no forwarding", () => {
     expect(sent.at(-1)!.kind).toBe("buttons");
   });
 });
+
+describe("a usual place for money sent to you", () => {
+  it("reads the commands", () => {
+    expect(parse("my default")).toEqual({ kind: "default" });
+    expect(parse("where does my money go?")).toEqual({ kind: "default" });
+    expect(parse("default keep")).toEqual({ kind: "default", set: "keep" });
+    expect(parse("default ask")).toEqual({ kind: "default", set: "ask" });
+  });
+  it("sets and clears it from the chat, and describes it in plain words", async () => {
+    const store = new FileStore(null);
+    const sent: { to: string; text: string }[] = [];
+    const wa: any = { text: async (to: string, text: string) => sent.push({ to, text }), link: async () => undefined, buttons: async (to: string, text: string) => sent.push({ to, text }) };
+    const ledger: any = { ensureAccount: async () => undefined, balanceUsd: async () => 0, quote: async () => 20 };
+    const cfg: any = { WEB_URL: "https://starsends.vercel.app", PAYOUT_CURRENCY: "NGN", BOT_NUMBER: "15550000000" };
+    const bot = new Bot(cfg, store, wa, ledger, "22".repeat(32));
+    await bot.handle("2348099990000", "my default");
+    expect(sent.at(-1)!.text).toContain("I ask you each time");
+    await bot.handle("2348099990000", "default keep");
+    expect((await store.getUser("2348099990000"))!.defaultPayout).toEqual({ method: "keep" });
+    await bot.handle("2348099990000", "my default");
+    expect(sent.at(-1)!.text).toContain("your StarSends balance, as dollars");
+    await bot.handle("2348099990000", "default ask");
+    expect((await store.getUser("2348099990000"))!.defaultPayout).toBeNull();
+    expect(bot.payoutLabel({ method: "bank", provider: "GTBank", account: "0123456789", name: "A" })).toBe("GTBank ••••6789");
+    expect(bot.payoutLabel({ method: "wallet", account: "GBHHSKQHLAYOERGE3YUFU7FXFQRZD627NZDXE3N7J537ABMA4HRGEVQ3" })).toBe("your Stellar wallet GBHH…EVQ3");
+  });
+});
