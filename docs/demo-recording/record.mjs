@@ -80,9 +80,8 @@ try {
   ev("S:contact");
   await sp.locator(".sheet .row-btn").click();
   await waitText(sp, /How much to/, 30); await sleep(1200);
-  const amt = MODE === "refund" ? "$1" : "$5";
-  ev("S:amount", { amt });
-  await sp.getByRole("button", { name: amt, exact: true }).last().click();
+  if (MODE === "refund") { ev("S:amount", { amt: "1" }); await say(sp, "1"); }
+  else { ev("S:amount", { amt: "$5" }); await sp.getByRole("button", { name: "$5", exact: true }).last().click(); }
   await waitText(sp, /Pay \$/, 40); await sleep(2500);
   const payLink = await sp.locator("a.chip", { hasText: /^Pay/ }).last().getAttribute("href");
   const code = /\/pay\/([A-Z0-9]+)/.exec(payLink)[1];
