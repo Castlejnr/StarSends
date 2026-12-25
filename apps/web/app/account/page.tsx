@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CopyButton, haptic, Money } from "../../components/ui";
 
-const API = process.env.NEXT_PUBLIC_API_URL ? "/bot" : "";
+const API = process.env.NEXT_PUBLIC_API_URL_PREVIEW || process.env.NEXT_PUBLIC_API_URL ? "/bot" : "";
 
 type Step = "phone" | "code" | "account";
 interface AccountView {

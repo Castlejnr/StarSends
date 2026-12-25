@@ -4,7 +4,7 @@ import { CopyButton, haptic } from "../../components/ui";
 
 interface Msg { at: number; text: string; buttons?: { id: string; title: string }[]; link?: { label: string; url: string }; mine?: boolean }
 
-const API = process.env.NEXT_PUBLIC_API_URL ? "/bot" : "";
+const API = process.env.NEXT_PUBLIC_API_URL_PREVIEW || process.env.NEXT_PUBLIC_API_URL ? "/bot" : "";
 
 /** One phone. Talks to the real StarSends bot through its demo-number endpoint. */
 function Phone({ name, phone, other, onForward, inject }: { name: string; phone: string; other: string; onForward: (code: string) => void; inject: string | null }) {
