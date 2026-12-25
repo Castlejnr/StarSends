@@ -1,0 +1,44 @@
+[
+ {
+  "t": 1798227164.115,
+  "name": "pair",
+  "sender": "17105550158",
+  "receiver": "17105550159"
+ },
+ {
+  "t": 1798227176.23,
+  "name": "box:S",
+  "x": 20,
+  "y": 12.1875,
+  "width": 390,
+  "height": 512,
+  "scrollY": 440
+ },
+ {
+  "t": 1798227176.246,
+  "name": "box:R",
+  "x": 20,
+  "y": 70.1875,
+  "width": 390,
+  "height": 512,
+  "scrollY": 910
+ },
+ {
+  "t": 1798227177.746,
+  "name": "S:plus"
+ },
+ {
+  "t": 1798227178.686,
+  "name": "S:contact"
+ },
+ {
+  "t": 1798227186.429,
+  "name": "S:amount",
+  "amt": "$1"
+ },
+ {
+  "t": 1798227216.43,
+  "name": "FAILED",
+  "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('.phone').first().getByRole('button', { name: '$1', exact: true }).last()\n\n    at /home/runner/work/StarSends/StarSends/docs/demo-recording/record.mjs:85:67"
+ }
+]
