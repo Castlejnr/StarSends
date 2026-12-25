@@ -220,3 +220,8 @@ details.proof > summary:active { background: var(--card-press); }
 .row-btn small { display: block; opacity: .7; }
 .row-btn .avatar { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #2fae66; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
 .check-row small .code-inline { display: inline; padding: 0 .3em; }
+
+/* privacy and other reading pages */
+.prose ul { padding-left: 1.2rem; margin: .4rem 0 1rem; }
+.prose li { margin: .45rem 0; line-height: 1.5; }
+.prose p { line-height: 1.55; }

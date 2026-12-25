@@ -307,3 +307,49 @@ describe("starting a send without typing", () => {
     expect(sent.at(-1)!.text).toContain("How much to Ana?");
   });
 });
+
+describe("delete my data", () => {
+  const setup = (balance = 0) => {
+    const store = new FileStore(null);
+    const sent: { to: string; text: string }[] = [];
+    const wa: any = { text: async (to: string, text: string) => sent.push({ to, text }), link: async (to: string, text: string) => sent.push({ to, text }), buttons: async (to: string, text: string) => sent.push({ to, text }) };
+    const ledger: any = { ensureAccount: async () => undefined, balanceUsd: async () => balance, quote: async () => 20 };
+    const cfg: any = { WEB_URL: "https://starsends.vercel.app", PAYOUT_CURRENCY: "NGN", BOT_NUMBER: "15550000000" };
+    return { store, sent, bot: new Bot(cfg, store, wa, ledger, "22".repeat(32)) };
+  };
+  const done = (code: string, from: string, to: string): any => ({ code, fromPhone: from, toPhone: to, fromName: "Ana", toName: "Ben", amountUsd: 5, currency: "NGN", quotedRate: 1, contractTransferId: 1, status: "delivered", txHashes: [], createdAt: 1, payout: { method: "bank", account: "0123456789", ref: "X" } });
+  it("reads the command", () => {
+    expect(parse("delete my data")).toEqual({ kind: "delete" });
+    expect(parse("Delete my account")).toEqual({ kind: "delete" });
+    expect(parse("delete my data now")).toEqual({ kind: "delete", confirm: true });
+  });
+  it("asks first, then removes the account, contact names and the number on past receipts", async () => {
+    const { store, sent, bot } = setup();
+    await bot.handle("2348011110000", "hi");
+    await bot.handle("2348022220000", "[contact] +2348011110000 Ana");
+    await store.putTransfer(done("AAAA1111", "2348022220000", "2348011110000"));
+    await bot.handle("2348011110000", "delete my data");
+    expect(sent.at(-1)!.text).toContain("can't be deleted");
+    expect(await store.getUser("2348011110000")).not.toBeNull();
+    await bot.handle("2348011110000", "delete my data now");
+    expect(sent.at(-1)!.text).toContain("deleted");
+    expect(await store.getUser("2348011110000")).toBeNull();
+    const t = (await store.getTransfer("AAAA1111"))!;
+    expect(t.toPhone).toBe("deleted");
+    expect(t.toName).toBeNull();
+    expect(t.payout).toEqual({ method: "bank" });
+    expect(t.fromPhone).toBe("2348022220000");
+    expect((await store.getUser("2348022220000"))!.names?.["2348011110000"]).toBeUndefined();
+  });
+  it("won't while a send is in progress or money is still held", async () => {
+    const a = setup();
+    await a.store.putTransfer({ ...done("BBBB2222", "2348011110000", "2348022220000"), status: "funded" });
+    await a.bot.handle("2348011110000", "delete my data now");
+    expect(a.sent.at(-1)!.text).toContain("still in progress");
+    expect(await a.store.getUser("2348011110000")).not.toBeNull();
+    const b = setup(3);
+    await b.bot.handle("2348011110000", "delete my data now");
+    expect(b.sent.at(-1)!.text).toContain("You still have $3.00");
+    expect(await b.store.getUser("2348011110000")).not.toBeNull();
+  });
+});

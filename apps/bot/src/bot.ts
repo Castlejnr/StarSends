@@ -192,6 +192,8 @@ export class Bot {
           ],
         );
       }
+      case "delete":
+        return this.deleteData(from, user, !!cmd.confirm);
       case "history": {
         const list = (await this.store.transfersFor(from)).slice(0, 5);
         if (!list.length) return this.wa.text(from, "No transfers yet. To send, type: send 20 to +2348012345678");
@@ -370,6 +372,46 @@ export class Bot {
       return true;
     }
     return false;
+  }
+
+  /**
+   * "delete my data": removes what StarSends keeps about a person (their account record, WhatsApp
+   * username, saved payout place and contact names) and takes their number off past send records.
+   * Not while money is moving or still held for them, so nobody loses money by deleting.
+   */
+  async deleteData(from: string, user: User, confirm: boolean): Promise<void> {
+    const mine = await this.store.transfersFor(from);
+    const open = mine.filter((t) => t.status === "awaiting_payment" || t.status === "funded" || t.status === "claimed");
+    if (open.length) {
+      return this.wa.text(from, `You have ${open.length === 1 ? "a send" : `${open.length} sends`} still in progress. I can delete your data once ${open.length === 1 ? "it's" : "they're"} finished, or after you cancel or send ${open.length === 1 ? "it" : "them"} back.`);
+    }
+    const usd = user.selfCustody ? 0 : await this.ledger.balanceUsd(user.publicKey).catch(() => 0);
+    if (usd > 0) {
+      return this.wa.link(from, `You still have ${money(usd)} here. Move it to your bank or a Stellar wallet first, then type: delete my data`, "Open my account", `${this.cfg.WEB_URL}/account`);
+    }
+    if (!confirm) {
+      return this.wa.buttons(
+        from,
+        "This deletes what StarSends keeps about you: your account, your WhatsApp username, your usual payout place and the names you gave contacts. Your number comes off past receipts.\n\nRecords on the Stellar test network are public and can't be deleted, but they don't hold your number or name.",
+        [{ id: "delete my data now", title: "Delete my data" }],
+      );
+    }
+    for (const t of mine) {
+      const next = { ...t };
+      if (t.fromPhone === from) Object.assign(next, { fromPhone: "deleted", fromName: null });
+      if (t.toPhone === from) Object.assign(next, { toPhone: "deleted", toName: null });
+      if (t.payout && t.toPhone === from) next.payout = { method: t.payout.method };
+      await this.store.putTransfer(next);
+    }
+    for (const u of await this.store.allUsers()) {
+      if (u.phone !== from && u.names?.[from]) {
+        const names = { ...u.names };
+        delete names[from];
+        await this.store.putUser({ ...u, names, pick: u.pick?.to === from ? null : u.pick });
+      }
+    }
+    await this.store.deleteUser(from);
+    return this.wa.text(from, "Done. Your StarSends data is deleted. If you write again, you start with a new, empty account.");
   }
 
   /** What the sender's one tap sends their friend: a note in their own chat, with a link that opens StarSends. */

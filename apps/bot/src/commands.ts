@@ -17,6 +17,7 @@ export type Command =
   | { kind: "who" } // "send" on its own: who to?
   | { kind: "amount"; amount: number } // a bare amount, for the person just picked
   | { kind: "someone_new" }
+  | { kind: "delete"; confirm?: boolean } // "delete my data": removes what StarSends keeps about them
   | { kind: "unknown"; text: string };
 
 const SEND = /^\s*(?:send|pay)\s+\$?\s*(\d+(?:[.,]\d{1,2})?)\s*(?:usd|dollars?)?\s+(?:to\s+)?(@[a-z0-9._]{2,35}|\+?[\d\s()-]{8,20}?)(?:\s+(?:in\s+)?([a-z]{3}))?\s*$/i;
@@ -46,6 +47,8 @@ export function parse(text: string): Command {
   if (ct) return { kind: "pick", to: `+${ct[1]}`, ...(ct[2] ? { name: ct[2].trim() } : {}), ...(ct[3] ? { currency: ct[3].toUpperCase() } : {}) };
   const pk = /^pick\s+(\+?\d{8,15}|@[a-z0-9._]{2,35}|u:\S+?)(?:\s+#([a-z]{3}))?$/i.exec(t);
   if (pk) return { kind: "pick", to: pk[1].startsWith("@") ? pk[1].toLowerCase() : pk[1], ...(pk[2] ? { currency: pk[2].toUpperCase() } : {}) };
+  if (/^delete my data now$/i.test(t)) return { kind: "delete", confirm: true };
+  if (/^(delete|erase|remove|forget)\s+(all\s+)?(my\s+)?(data|account|details|info)$/i.test(t)) return { kind: "delete" };
   if (/^(send|pay|send money|transfer)$/i.test(t)) return { kind: "who" };
   if (/^someone new$/i.test(t)) return { kind: "someone_new" };
   const bare = new RegExp(String.raw`^${AMT}$`, "i").exec(t);

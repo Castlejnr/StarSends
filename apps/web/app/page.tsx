@@ -14,7 +14,7 @@ export default function Home() {
         <div className="step"><b>Guaranteed</b><p>A Stellar smart contract holds the money until delivery is confirmed, and refunds you if it isn&apos;t.</p></div>
       </div>
       <Link className="cta" href="/try">Try it now</Link>
-      <p><small>Stellar test network. No real money moves.</small></p>
+      <p><small>Stellar test network. No real money moves. <Link href="/privacy">Privacy</Link></small></p>
     </main>
   );
 }

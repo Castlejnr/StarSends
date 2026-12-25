@@ -54,6 +54,7 @@ export interface Store {
   userByUsername(name: string): Promise<User | null>;
   allUsers(): Promise<User[]>;
   putUser(u: User): Promise<void>;
+  deleteUser(phone: string): Promise<void>;
   getTransfer(code: string): Promise<PendingTransfer | null>;
   putTransfer(t: PendingTransfer): Promise<void>;
   transfersFor(phone: string): Promise<PendingTransfer[]>;
@@ -81,6 +82,7 @@ export class FileStore implements Store {
   }
   async getUser(phone: string) { return this.users.get(phone) ?? null; }
   async putUser(u: User) { this.users.set(u.phone, u); this.flush(); }
+  async deleteUser(phone: string) { this.users.delete(phone); this.flush(); }
   async userByUsername(name: string) {
     const n = name.replace(/^@/, "").toLowerCase();
     return [...this.users.values()].find((u) => u.username === n) ?? null;
