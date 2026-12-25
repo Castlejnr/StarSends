@@ -37,6 +37,18 @@ StarSends pays out in **7 countries: Nigeria (NGN), Mexico (MXN), Colombia (COP)
 
 Every step leaves a transaction hash on the receipt page.
 
+### Everything the sender can do
+
+1. **Start by sharing a contact.** Tap + in the StarSends chat, choose Contact, pick someone, then tap $5, $10 or $20, or type any amount.
+2. **Or type it in one line**, to a phone number (`send 20 to +234…`), a WhatsApp username (`send 20 to @ana`), or a name they've shared before (`send ana 20`). `send` on its own lists the people they've sent to, to pick with one tap.
+3. **See every number before paying**: the amount, the 1% StarSends fee, the live rate read from the contract, and what the receiver gets in local money.
+4. **Pay by card or bank** through a Stellar anchor (SEP-24). On sends under $20, StarSends pays the card partner's fee, so the sender pays only the 1%.
+5. **Pay from any Stellar wallet**, such as LOBSTR, xBull, Albedo or Varial, through Stellar Wallets Kit, with no card fee.
+6. **Pay from their StarSends balance**, with the "Pay from balance" button the bot offers when there is enough.
+7. **Nothing to forward.** If the receiver has used StarSends, the bot tells them itself. If they're new, one "Tell on WhatsApp" tap opens their chat with the note already written (WhatsApp only lets a business message people who wrote to it first).
+8. **Cancel** with `cancel CODE` until a payout partner accepts it, and the money goes back to their StarSends balance.
+9. **Know it's guaranteed.** The money is either delivered or comes back in full after 3 days. They're told on WhatsApp when it's delivered, the receipt shows every step as a Stellar transaction, and `history` lists their sends.
+
 ### Everything the receiver can do
 
 1. **Get it in their own money**, to a bank account or a mobile money account: naira, Mexican pesos, Colombian pesos, Argentine pesos or Brazilian reais, and dollars in Ecuador and El Salvador.
