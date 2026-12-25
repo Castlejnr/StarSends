@@ -8,7 +8,7 @@ from scipy import signal
 from scipy.io import wavfile
 
 SR = 48000
-DUR = 42.2
+DUR = 46.1
 N = int(SR * DUR)
 rng = np.random.default_rng(7)
 
@@ -286,24 +286,27 @@ def sparkle(t0, g=1.0):
 # Film beats (s), the same numbers as film.html
 F = dict(title=0, star=0.6, chatIn=3.2, tapPlus=3.8, attUp=3.95, tapContact=4.75, pickUp=4.9, tapAna=5.9, pickDown=6.05, sent=6.25, reply=6.9, tapFive=8.0, five=8.15, payBub=8.7, tapPay=9.6, payIn=10.0, tapCard=12.9,
          vaultIn=13.4, coinIn=13.6, latch=15.2, paidIn=16.9, paidBub=17.5, drop=20.85, ping=22.0, lockTap=24.2,
-         chatBIn=24.6, autoBub=24.8, doneBub=27.4, tapRcpt=28.6, hit=15 * BAR, proof=32.4, chatDone=34.6, end=19 * BAR, fin=41.6)
+         chatBIn=24.6, claimBub=24.8, tapGet=26.5, claimIn=26.9, tapWallet=27.8, fields=28.0, tapAddr=28.5, addr=28.65, tapCont=29.5,
+         checkIn=29.65, tapSendW=30.8, claimOut=31.3, doneBub=31.6, tapRcpt=32.5, hit=17 * BAR, proof=36.27, chatDone=38.47,
+         end=21 * BAR, fin=21 * BAR + 4.83)
 CH = [([65, 69, 72], 41), ([64, 67, 72], 36), ([62, 65, 69], 38), ([62, 65, 70], 34)]
 HOOK = [77, 76, 72, 74, 72, 69, 72, 81]
-for b in range(1, 19):
+for b in range(1, 21):
     t0 = b * BAR
     chord, root = CH[b % 4]
-    if 10.75 <= b + 1 and b < 15 and b >= 10:   # bars 10.75..15: the drop, then the receiver's build
+    if 10 <= b < 17:   # bars 10.75..17: the drop, then the receiver's build (longer now: they pick where it goes)
         if b >= 11:
-            pad_chord(t0 + (0.5 * BAR if b == 11 else 0), BAR * (0.5 if b == 11 else 0.98), chord, 0.18 + 0.03 * (b - 11))
-            for s8 in range(8 if b >= 13 else 4):
-                stab(t0 + s8 * (B / 2 if b >= 13 else B), chord, 0.1, 0.04 + 0.03 * (b - 11) * s8 / 8, 1200 + 300 * (b - 11))
+            k = (b - 11) * 3 / 5
+            pad_chord(t0 + (0.5 * BAR if b == 11 else 0), BAR * (0.5 if b == 11 else 0.98), chord, 0.18 + 0.03 * k)
+            for s8 in range(8 if b >= 14 else 4):
+                stab(t0 + s8 * (B / 2 if b >= 14 else B), chord, 0.1, 0.04 + 0.03 * k * s8 / 8, 1200 + 300 * k)
         if b == 10:   # the last groove bar plays three beats, then silence before the ping
             for q in range(3):
                 kick(t0 + q * B, 0.9); hat(t0 + q * B + B / 2, 0.7)
                 for e in range(2): bassnote(t0 + q * B + e * B / 2, root, B / 2 * 0.9, 0.24)
             stab(t0, chord, 0.16, 0.1, 2200)
         continue
-    big = b >= 15
+    big = b >= 17
     for q in range(4):
         tq = t0 + q * B
         kick(tq, 0.95 if big else 0.85)
@@ -312,14 +315,14 @@ for b in range(1, 19):
         for e in range(2): bassnote(tq + e * B / 2, root, B / 2 * 0.9, 0.3 if big else 0.24)
     for s4 in ((0, 0.75, 1.5, 2.5, 3, 3.5) if big else (0, 1.5, 3, 3.5)):
         stab(t0 + s4 * B, chord, 0.16, 0.15 if big else 0.1, 3500 if big else 2200)
-    if big and b in (15, 17):
+    if big and b in (17, 19):
         for i, mm in enumerate(HOOK): lead(t0 + i * B / 2, mm, B / 2 * 0.9, 0.15)
         pad_chord(t0, BAR, [c + 12 for c in chord], 0.1)
 pad_chord(0.0, BAR * 0.95, [53, 57, 60, 65], 0.09)
 pad_chord(F['end'], 3.8, [53, 60, 65, 69, 72], 0.2); bassnote(F['end'], 29, 1.6, 0.3)
 
 duck = np.ones(N)
-for b in list(range(1, 10)) + list(range(15, 19)):
+for b in list(range(1, 10)) + list(range(17, 21)):
     for q in range(4):
         i = int((b * BAR + q * B) * SR); n = int(0.22 * SR)
         duck[i:i+n] = np.minimum(duck[i:i+n], 1 - 0.55 * np.exp(-np.arange(n) / (0.07 * SR))[:len(duck[i:i+n])])
@@ -357,9 +360,14 @@ riser(18.4, F['drop'], 0.55)
 # ...silence, then the hero: the receiver's phone lights up, alone and close
 ping(F['ping'], 1.25)
 put(sfx, F['ping'] + 0.6, whoosh(1.0, 200, 900), 0.12)
-put(sfx, F['lockTap'], tap(), 1.0); put(sfx, F['chatBIn'], whoosh(0.35, 400, 4000), 0.4); pop_in(F['autoBub'])
-# the money goes to their usual place on its own: a soft coin, then the "Done" bubble
-put(sfx, F['autoBub'] + 0.1, coin_clink(0.7), 0.22)
+put(sfx, F['lockTap'], tap(), 1.0); put(sfx, F['chatBIn'], whoosh(0.35, 400, 4000), 0.4); pop_in(F['claimBub'])
+# their own message and button: tap Get my money, the collect page slides up
+put(sfx, F['tapGet'], tap(), 1.0); put(sfx, F['tapGet'] + 0.04, haptic(0.1, 176), 0.5); put(sfx, F['claimIn'], whoosh(0.42, 250, 2200), 0.5)
+put(sfx, F['tapWallet'], tap(), 0.9); put(sfx, F['fields'], whoosh(0.3, 500, 4000), 0.25)
+put(sfx, F['tapAddr'], tap(), 0.8); put(sfx, F['addr'], blip(1318.5, 0.07, 1.02), 0.16)
+put(sfx, F['tapCont'], tap(), 1.0); put(sfx, F['checkIn'], whoosh(0.3, 600, 5000), 0.3)
+put(sfx, F['tapSendW'], tap(), 1.0); put(sfx, F['tapSendW'] + 0.05, haptic(0.12, 176), 0.6)
+put(sfx, F['claimOut'] - 0.1, whoosh(0.4, 300, 3000), 0.4)
 pop_in(F['doneBub'], 1.0, True); put(sfx, F['doneBub'] + 0.05, coin_clink(0.8), 0.28)
 put(sfx, F['tapRcpt'], tap(), 1.1); put(sfx, F['tapRcpt'] + 0.05, haptic(0.14, 180), 0.7)
 riser(27.0, F['hit'], 0.6)
