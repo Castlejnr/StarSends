@@ -126,8 +126,17 @@ export function Row({ href, label, value, copy }: { href: string; label: string;
     }, 500);
   };
   const cancel = () => timer.current && clearTimeout(timer.current);
+  const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
   return (
-    <div className="row-wrap">
+    <div className="row-wrap" ref={wrap}>
       <a
         className="row"
         href={href}

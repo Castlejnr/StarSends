@@ -10,11 +10,10 @@ const short = (s: string, a = 6, b = 6) => (s.length > a + b + 1 ? `${s.slice(0,
 function steps(t: TransferView) {
   const order = ["awaiting_payment", "funded", "claimed", "delivered"] as const;
   const at = order.indexOf(t.status as (typeof order)[number]);
-  const hasAccept = t.txHashes.some((h) => /accept/i.test(h.label));
   const list = [
     { label: "Paid", done: at >= 1 },
     { label: "Locked in guarantee contract", done: at >= 1 },
-    { label: "Partner accepted", done: at >= 3 || hasAccept },
+    { label: "Receiver collected", done: at >= 2 },
     { label: t.payout?.method === "keep" ? "Kept as dollars" : "Delivered", done: at >= 3 },
   ];
   const current = list.findIndex((s) => !s.done);
@@ -79,7 +78,7 @@ export function LiveReceipt({ initial }: { initial: TransferView }) {
         </div>
       ) : null}
 
-      <h2>Proof on Stellar</h2>
+      {t.contractId || t.txHashes.length ? <h2>Proof on Stellar</h2> : null}
       <div className="rows">
         {t.contractId ? (
           <Row

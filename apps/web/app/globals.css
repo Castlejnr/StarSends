@@ -25,7 +25,8 @@ a { color: var(--star); }
 small { color: var(--muted); }
 
 /* top bar: brand or one-tap back, plus hide-amounts and theme switches */
-.topbar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: .5rem; max-width: 40rem; margin: 0 auto; padding: .5rem .75rem; background: color-mix(in srgb, var(--bg) 92%, transparent); }
+.topbar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: .5rem; max-width: 40rem; margin: 0 auto; padding: .5rem .75rem; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .topbar { background: var(--bg); } }
 .brand { font-weight: 700; padding: 0 .5rem; }
 .topbar-actions { display: flex; gap: .25rem; }
 .icon-btn { display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; min-width: 44px; padding: 0 .6rem; border: 0; border-radius: 12px; background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; justify-content: center; }

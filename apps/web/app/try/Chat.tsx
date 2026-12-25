@@ -14,6 +14,7 @@ function Phone({ name, phone, other, onForward, inject }: { name: string; phone:
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  const [loaded, setLoaded] = useState(false);
 
   async function send(t: string) {
     if (!t.trim()) return;
@@ -40,27 +41,33 @@ function Phone({ name, phone, other, onForward, inject }: { name: string; phone:
   }, [inject]);
 
   useEffect(() => {
-    const id = setInterval(async () => {
+    const load = async () => {
       try {
         const r = await fetch(`${API}/api/sim/inbox?phone=${phone}`);
         const d = await r.json();
         if (d.messages) setBot(d.messages);
       } catch {}
-    }, 3000);
+      setLoaded(true);
+    };
+    load();
+    const id = setInterval(load, 3000);
     return () => clearInterval(id);
   }, [phone]);
 
   const all = [...mine, ...bot.map((m) => ({ ...m, mine: false }))].sort((a, b) => a.at - b.at);
   useEffect(() => {
     // Braces matter: newer browsers return a promise from scrollIntoView, which React would treat as a cleanup function.
-    end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    // Scroll only the chat, never the page.
+    const box = end.current?.parentElement;
+    if (box) box.scrollTop = box.scrollHeight;
   }, [all.length]);
 
   return (
     <div className="phone">
       <div className="phone-top"><b>{name}</b> <small>+{phone.slice(0, 1)} {phone.slice(1, 4)} {phone.slice(4, 7)} {phone.slice(7)}</small></div>
       <div className="msgs">
-        {all.length === 0 ? <p className="hint">Say hi to StarSends.</p> : null}
+        {!loaded && all.length === 0 ? <><div className="skel skel-card" style={{ width: "70%" }} /><div className="skel skel-card" style={{ width: "55%", alignSelf: "flex-end" }} /></> : null}
+        {loaded && all.length === 0 ? <p className="hint">Say hi to StarSends.</p> : null}
         {all.map((m, i) => {
           const claim = /claim%20([A-Z0-9]{6,12})|claim ([A-Z0-9]{6,12})/.exec(m.text);
           const isForward = !m.mine && m.text.startsWith("★ I sent you") && claim;
