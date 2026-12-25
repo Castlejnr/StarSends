@@ -1,0 +1,20 @@
+name: Countries e2e
+# Push a branch named e2e-countries/<label> to run it against the test bot. Uses the test wallet of e2e/<label>.
+on:
+  push:
+    branches: ["e2e-countries/**"]
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: apps/bot
+      - run: node scripts/e2e-countries.mjs
+        working-directory: apps/bot
+        env:
+          BOT_URL: https://bot-preview-production-0f50616c.up.railway.app
+          E2E_LABEL: e2e/w1225a
