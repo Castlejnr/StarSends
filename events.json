@@ -1,0 +1,111 @@
+[
+ {
+  "t": 1798228395.21,
+  "name": "pair",
+  "sender": "16835550186",
+  "receiver": "16835550187"
+ },
+ {
+  "t": 1798228407.319,
+  "name": "S:plus"
+ },
+ {
+  "t": 1798228408.256,
+  "name": "S:contact"
+ },
+ {
+  "t": 1798228417.038,
+  "name": "S:amount",
+  "amt": "$5"
+ },
+ {
+  "t": 1798228420.077,
+  "name": "code",
+  "code": "VXSTTE2P",
+  "payLink": "https://starsends.vercel.app/pay/VXSTTE2P"
+ },
+ {
+  "t": 1798228420.078,
+  "name": "S:tapPay"
+ },
+ {
+  "t": 1798228424.069,
+  "name": "P:tapCard"
+ },
+ {
+  "t": 1798228469.15,
+  "name": "P:retry",
+  "alert": "SEP-10 challenge failed: 503"
+ },
+ {
+  "t": 1798228475.489,
+  "name": "A:open",
+  "url": "https://anchor-ref-ui-testanchor.stellar.org/kyc"
+ },
+ {
+  "t": 1798228478.44,
+  "name": "A:submit",
+  "step": 0
+ },
+ {
+  "t": 1798228482.52,
+  "name": "A:done",
+  "url": "https://anchor-ref-ui-testanchor.stellar.org/status"
+ },
+ {
+  "t": 1798228499.068,
+  "name": "S:paid"
+ },
+ {
+  "t": 1798228502.071,
+  "name": "R:told"
+ },
+ {
+  "t": 1798228505.573,
+  "name": "R:tapGet"
+ },
+ {
+  "t": 1798228509.993,
+  "name": "C:bank"
+ },
+ {
+  "t": 1798228515.092,
+  "name": "C:continue"
+ },
+ {
+  "t": 1798228518.245,
+  "name": "C:send"
+ },
+ {
+  "t": 1798228522.451,
+  "name": "C:sent"
+ },
+ {
+  "t": 1798228522.454,
+  "name": "R:done"
+ },
+ {
+  "t": 1798228524.956,
+  "name": "S:delivered"
+ },
+ {
+  "t": 1798228528.007,
+  "name": "X:open"
+ },
+ {
+  "t": 1798228532.267,
+  "name": "X:scroll"
+ },
+ {
+  "t": 1798228534.769,
+  "name": "X:proof"
+ },
+ {
+  "t": 1798228540.489,
+  "name": "X:end"
+ },
+ {
+  "t": 1798228540.489,
+  "name": "PASSED"
+ }
+]
