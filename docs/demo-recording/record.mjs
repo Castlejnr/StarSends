@@ -19,19 +19,41 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 430, height: 900 }, deviceScaleFactor: 2, colorScheme: "light", locale: "en-US" });
 
+// Frames: screenshots at 2x, about 10 a second for the page in view and 2 a second for the others,
+// each saved with its time. (Chrome's screencast gives 1x frames and pauses background tabs.)
 let shotN = 0;
-async function cast(page, tag) {
-  const cdp = await ctx.newCDPSession(page);
-  cdp.on("Page.screencastFrame", async ({ data, metadata, sessionId }) => {
-    const n = String(shotN++).padStart(6, "0");
-    const t = metadata.timestamp ?? Date.now() / 1000;
-    writeFileSync(`${OUT}/frames/${tag}_${t.toFixed(3)}_${n}.jpg`, Buffer.from(data, "base64"));
-    cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
-  });
-  await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
-  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 85, maxWidth: 860, maxHeight: 1800, everyNthFrame: 1 });
-  return cdp;
-}
+const targets = new Map(); // tag -> { page, clip, fps, next }
+let focusTag = null, recording = true;
+function cast(page, tag, clip) { targets.set(tag, { page, clip, next: 0 }); focusTag = tag; } // clip: a locator to capture just that element
+const focus = (tag) => { focusTag = tag; };
+const loop = (async () => {
+  while (recording) {
+    const now = Date.now();
+    let did = false;
+    for (const [tag, x] of targets) {
+      const fps = tag === focusTag ? 10 : 2;
+      if (now < x.next || x.page.isClosed()) continue;
+      x.next = now + 1000 / fps;
+      const t = Date.now() / 1000;
+      const o = { type: "jpeg", quality: 88, animations: "allow", caret: "initial", timeout: 3000 };
+      const buf = await (x.clip ? x.clip.screenshot(o) : x.page.screenshot(o)).catch(() => null);
+      if (buf) writeFileSync(`${OUT}/frames/${tag}_${t.toFixed(3)}_${String(shotN++).padStart(6, "0")}.jpg`, buf);
+      did = true;
+    }
+    if (!did) await sleep(15);
+  }
+})();
+// A soft ring where each tap lands, so taps can be seen in the video.
+await ctx.addInitScript(() => {
+  try { localStorage.setItem("ss-theme", "light"); } catch {}
+  addEventListener("pointerdown", (e) => {
+    const d = document.createElement("div");
+    d.style.cssText = `position:fixed;left:${e.clientX - 22}px;top:${e.clientY - 22}px;width:44px;height:44px;border-radius:50%;background:rgba(37,211,102,.28);border:2px solid rgba(37,211,102,.75);pointer-events:none;z-index:2147483647;transition:transform .45s ease-out,opacity .45s ease-out`;
+    document.documentElement.appendChild(d);
+    requestAnimationFrame(() => { d.style.transform = "scale(1.6)"; d.style.opacity = "0"; });
+    setTimeout(() => d.remove(), 600);
+  }, true);
+});
 async function dump(page, name) {
   await page.screenshot({ path: `${OUT}/${name}.png` }).catch(() => {});
   writeFileSync(`${OUT}/${name}.html`, await page.content().catch(() => ""));
@@ -72,8 +94,7 @@ try {
   // The receiver has used StarSends before (said hi), so StarSends tells them itself.
   await say(rp, "hi");
   await waitText(rp, /Welcome to StarSends/, 30);
-  await cast(s, "S"); await cast(r, "R");
-  await box(s, ".phone >> nth=0", "S"); await box(r, ".phone >> nth=1", "R");
+  cast(r, "R", r.locator(".phone").nth(1)); cast(s, "S", s.locator(".phone").nth(0));
   await sleep(1500);
 
   ev("S:plus");
@@ -91,7 +112,7 @@ try {
   if (MODE === "live") {
     ev("S:tapPay");
     const [pay] = await Promise.all([ctx.waitForEvent("page"), sp.locator("a.chip", { hasText: /^Pay/ }).last().click()]);
-    await cast(pay, "P");
+    cast(pay, "P");
     await pay.waitForLoadState("networkidle"); await sleep(2500);
     await dump(pay, "pay");
     ev("P:tapCard");
@@ -128,15 +149,15 @@ try {
     await dump(pay, "anchor_end");
     ev("A:done", { url: pay.url().split("?")[0] });
     await sleep(3000);
-    await s.bringToFront();
+    await s.bringToFront(); focus("S");
     // The card payment lands, the contract locks it, the bot tells both sides.
     await waitText(sp, /Paid|locked|held safely for/i, 240);
     ev("S:paid"); await sleep(3000);
     await waitText(rp, /Get my money|You've got/i, 120);
-    ev("R:told"); await sleep(3500);
+    focus("R"); ev("R:told"); await sleep(3500);
     ev("R:tapGet");
     const [claim] = await Promise.all([ctx.waitForEvent("page"), rp.locator("a.chip", { hasText: /Get my money/ }).last().click()]);
-    await cast(claim, "C");
+    cast(claim, "C");
     await claim.waitForLoadState("networkidle"); await sleep(3500);
     await dump(claim, "claim1");
     ev("C:bank");
@@ -153,18 +174,21 @@ try {
     await claim.waitForLoadState("networkidle").catch(() => {}); await sleep(4000);
     await dump(claim, "claim3");
     ev("C:sent");
-    await r.bringToFront();
+    await r.bringToFront(); focus("R");
     await waitText(rp, /Done|on its way|sent to/i, 240);
     ev("R:done"); await sleep(2500);
+    focus("S");
     await waitText(sp, /Delivered|collected/i, 240);
     ev("S:delivered"); await sleep(3000);
     const rc = await ctx.newPage();
-    await cast(rc, "X");
+    cast(rc, "X");
     ev("X:open");
     await rc.goto(`${SITE}/r/${code}`, { waitUntil: "networkidle" }); await sleep(3500);
     ev("X:scroll");
-    await rc.mouse.wheel(0, 500); await sleep(3500);
-    await rc.mouse.wheel(0, 600); await sleep(3500);
+    await rc.mouse.wheel(0, 450); await sleep(2500);
+    ev("X:proof");
+    await rc.getByRole("button", { name: /^Show/ }).first().click().catch(() => {}); await sleep(1500);
+    await rc.mouse.wheel(0, 500); await sleep(4000);
     await dump(rc, "receipt");
     ev("X:end");
   } else {
@@ -180,17 +204,20 @@ try {
     await waitText(sp, /Paid|held safely for/i, 180);
     ev("S:paid"); await sleep(3000);
     await waitText(rp, /You've got/i, 120);
-    ev("R:told"); await sleep(3000);
+    focus("R"); ev("R:told"); await sleep(3000);
+    focus("S");
     // Nobody taps it. The test bot's deadline is short; the contract refunds on its own.
     await waitText(sp, /wasn't collected in time/i, 400);
     ev("S:refunded"); await sleep(3500);
     const rc = await ctx.newPage();
-    await cast(rc, "X");
+    cast(rc, "X");
     ev("X:open");
     await rc.goto(`${SITE}/r/${code}`, { waitUntil: "networkidle" }); await sleep(3500);
     ev("X:scroll");
-    await rc.mouse.wheel(0, 500); await sleep(3500);
-    await rc.mouse.wheel(0, 600); await sleep(3000);
+    await rc.mouse.wheel(0, 450); await sleep(2500);
+    ev("X:proof");
+    await rc.getByRole("button", { name: /^Show/ }).first().click().catch(() => {}); await sleep(1500);
+    await rc.mouse.wheel(0, 500); await sleep(4000);
     await dump(rc, "receipt");
     ev("X:end");
   }
@@ -201,5 +228,6 @@ try {
   process.exitCode = 1;
 } finally {
   await sleep(500);
+  recording = false; await loop;
   await browser.close();
 }
