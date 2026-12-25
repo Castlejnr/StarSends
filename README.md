@@ -31,6 +31,17 @@ StarSends pays out in **Nigeria (NGN), Mexico (MXN), Colombia (COP) and Argentin
 
 Every step leaves a transaction hash on the receipt page.
 
+### Works with the Stellar wallets people already use
+
+StarSends is a Stellar app like LOBSTR, Vesseo, Beans or Varial (formerly Freighter), so their users can use it straight from those wallets:
+
+- **Collect to your own Stellar wallet.** On the collect page the receiver can pick "My own Stellar wallet" and paste any Stellar address (`G…`) or federation name (`name*lobstr.co`), with a memo for exchanges. The bot checks the account is open and has USDC added, then the payout partner confirms on chain and sends the USDC there (`flows.ts` `resolveWallet`, `claim`).
+- **Pay from a Stellar wallet.** The pay page has "Pay from a Stellar wallet", built on [Stellar Wallets Kit](https://stellarwalletskit.dev) (Varial, xBull, LOBSTR, Albedo, Hana, Rabet, WalletConnect and more). The bot builds the exact USDC payment into the sender's StarSends account, the wallet shows and signs it, and the bot checks it is that payment before sending it and locking the money in the guarantee contract. No card partner, so no card fee (`/api/transfers/:code/wallet/build` and `/submit`).
+- **A Stellar address made from your number or WhatsApp username.** Type `my address` to the bot and it turns on `2348012345678*starsends.vercel.app` (and `username*starsends.vercel.app` once you have a WhatsApp username). Any Stellar wallet can pay it: the site serves a SEP-1 `stellar.toml` that points at the bot's SEP-2 federation server (`GET /federation?q=…&type=name`). The bot watches the account and tells you on WhatsApp when dollars land. Only people who turn it on can be looked up, so nobody can check which numbers use StarSends.
+- **Send by WhatsApp username,** the way Telegram Wallet sends to @usernames: `send 20 to @tunde`. WhatsApp is rolling usernames out country by country. Meta's webhook now carries a user's username and business-scoped user id (BSUID), and may leave out the phone number; StarSends keys such a user by their BSUID, replies with `recipient`, and reads their payout country from the BSUID's country prefix (`whatsapp.ts`). Meta gives businesses no way to look up a username, so the bot knows the usernames of people who have written to it. For a username it hasn't seen yet, the money is held for that username, and only the person who writes `claim CODE` from that WhatsApp username can collect it.
+
+On testnet these use the test anchor's USDC, so try them with a testnet wallet that supports it (Varial or xBull on the test network, with USDC added). LOBSTR, Vesseo and Beans run on Stellar's main network, where StarSends would use Circle's USDC that they already hold. The `/try` page has demo usernames (they start with `demo.`). `apps/bot/scripts/e2e-wallets.mjs` runs all four against the test bot, playing an outside wallet.
+
 ### Crypto stays out of the chat, but it's all yours
 
 WhatsApp's rules don't allow currency bots to talk crypto, so the bot only speaks dollars and local money. On the web, each user can sign in with a code sent to their own WhatsApp, reveal their standard Stellar 12-word phrase (SEP-5) or secret key, import it into Freighter, LOBSTR or any Stellar wallet, and tell StarSends to delete its copy.
@@ -90,6 +101,7 @@ States: `Funded -> Accepted -> Delivered`, or `Refunded` (after the deadline, an
 ## Not done yet
 
 - Real payout partners per country (SEP-31) and a live NGN price feed.
+- Muxed (`M…`) addresses and SEP-7 pay links for wallets that open them.
 - Sponsored account reserves instead of friendbot.
 - Postgres instead of a JSON file for the bot's store.
 

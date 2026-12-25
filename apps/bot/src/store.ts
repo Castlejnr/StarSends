@@ -10,6 +10,10 @@ export interface User {
   phraseEnc: string | null; // encrypted 12-word phrase; null once the user takes full control
   selfCustody: boolean;
   createdAt: number;
+  username?: string; // WhatsApp username, lower case, no @ (only when the user has set one)
+  bsuid?: string; // WhatsApp business-scoped user id, e.g. "NG.1234..."
+  shareAddress?: boolean; // answers Stellar federation lookups for <phone or username>*<our domain>
+  paymentsCursor?: string; // last Horizon payment seen, for "money arrived from a Stellar wallet"
 }
 
 export type TransferStatus = "awaiting_payment" | "funded" | "claimed" | "delivered" | "refunded" | "cancelled";
@@ -17,7 +21,9 @@ export type TransferStatus = "awaiting_payment" | "funded" | "claimed" | "delive
 export interface PendingTransfer {
   code: string; // claim code shared with the receiver
   fromPhone: string;
-  toPhone: string;
+  toPhone: string; // phone digits, "u:<BSUID>" for a WhatsApp user without a visible number, or "@username" until that user claims
+  toName?: string | null; // "@username" when the sender used one
+  fromName?: string | null;
   amountUsd: number;
   currency: string;
   quotedRate: number | null; // local units per 1 USD
@@ -27,7 +33,8 @@ export interface PendingTransfer {
   createdAt: number;
   depositId?: string | null; // card or bank payment at the payment partner (SEP-24)
   deadline?: number | null; // unix seconds; after this the contract refunds
-  payout?: { method: "keep" | "bank"; ref?: string; account?: string; provider?: string; name?: string } | null;
+  payout?: { method: "keep" | "bank" | "wallet"; ref?: string; account?: string; provider?: string; name?: string; memo?: string } | null;
+  paidFrom?: string | null; // Stellar account that paid, when paid from a Stellar wallet
   error?: string | null;
   partnerFeeUsd?: number | null; // kept by the card/bank payment partner
   declined?: boolean; // the receiver sent it back
@@ -35,6 +42,8 @@ export interface PendingTransfer {
 
 export interface Store {
   getUser(phone: string): Promise<User | null>;
+  userByUsername(name: string): Promise<User | null>;
+  allUsers(): Promise<User[]>;
   putUser(u: User): Promise<void>;
   getTransfer(code: string): Promise<PendingTransfer | null>;
   putTransfer(t: PendingTransfer): Promise<void>;
@@ -63,6 +72,11 @@ export class FileStore implements Store {
   }
   async getUser(phone: string) { return this.users.get(phone) ?? null; }
   async putUser(u: User) { this.users.set(u.phone, u); this.flush(); }
+  async userByUsername(name: string) {
+    const n = name.replace(/^@/, "").toLowerCase();
+    return [...this.users.values()].find((u) => u.username === n) ?? null;
+  }
+  async allUsers() { return [...this.users.values()]; }
   async getTransfer(code: string) { return this.transfers.get(code) ?? null; }
   async putTransfer(t: PendingTransfer) { this.transfers.set(t.code, t); this.flush(); }
   async allTransfers() { return [...this.transfers.values()]; }

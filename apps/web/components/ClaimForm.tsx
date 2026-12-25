@@ -4,12 +4,13 @@ import { useRouter } from "next/navigation";
 import { CLIENT_API as API } from "../lib/api";
 import { haptic, Money } from "./ui";
 
-type Method = "bank" | "keep";
+type Method = "bank" | "keep" | "wallet";
 
-export function ClaimForm({ code, k, amount, gets }: { code: string; k: string; amount: string; gets: string | null }) {
+export function ClaimForm({ code, k, amount, gets, usdc }: { code: string; k: string; amount: string; gets: string | null; usdc: string }) {
   const router = useRouter();
   const [method, setMethod] = useState<Method | null>(null);
   const [form, setForm] = useState({ account: "", provider: "", name: "" });
+  const [wallet, setWallet] = useState({ address: "", memo: "" });
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -38,7 +39,7 @@ export function ClaimForm({ code, k, amount, gets }: { code: string; k: string; 
       const r = await fetch(`${API}/api/transfers/${code}/claim`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ method, k, ...(method === "bank" ? form : {}) }),
+        body: JSON.stringify({ method, k, ...(method === "bank" ? form : method === "wallet" ? wallet : {}) }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error ?? "That didn't go through. Try again.");
@@ -53,13 +54,19 @@ export function ClaimForm({ code, k, amount, gets }: { code: string; k: string; 
     return (
       <div className="confirm" role="region" aria-label="Check before you collect">
         <p className="eyebrow">Check it</p>
-        <p className="big"><Money>{method === "bank" && gets ? gets : amount}</Money></p>
+        <p className="big"><Money>{method === "bank" && gets ? gets : method === "wallet" ? usdc : amount}</Money></p>
         <ul className="facts">
           {method === "bank" ? (
             <>
               <li>To {form.provider}</li>
               <li>Account <span className="mono-inline">{form.account}</span></li>
               <li>Name {form.name}</li>
+            </>
+          ) : method === "wallet" ? (
+            <>
+              <li>As USDC to your Stellar wallet</li>
+              <li>Address <span className="mono-inline" style={{ wordBreak: "break-all" }}>{wallet.address}</span></li>
+              {wallet.memo ? <li>Memo <span className="mono-inline">{wallet.memo}</span></li> : null}
             </>
           ) : (
             <li>Kept as dollars in StarSends</li>
@@ -69,7 +76,7 @@ export function ClaimForm({ code, k, amount, gets }: { code: string; k: string; 
         <div className="btn-row">
           <button className="btn-ghost" disabled={busy} onClick={() => setConfirming(false)}>Back</button>
           <button className="cta" disabled={busy} aria-busy={busy} onClick={send}>
-            {busy ? <><span className="spin" aria-hidden /> Sending…</> : method === "bank" ? "Send to my account" : "Keep it"}
+            {busy ? <><span className="spin" aria-hidden /> Sending…</> : method === "bank" ? "Send to my account" : method === "wallet" ? "Send to my wallet" : "Keep it"}
           </button>
         </div>
       </div>
@@ -99,6 +106,10 @@ export function ClaimForm({ code, k, amount, gets }: { code: string; k: string; 
           <b>Bank or mobile money</b>
           {gets ? <small>About <Money>{gets}</Money></small> : null}
         </button>
+        <button type="button" role="radio" aria-checked={method === "wallet"} className={`choice-row ${method === "wallet" ? "on" : ""}`} onClick={() => { haptic(); setMethod("wallet"); }}>
+          <b>My own Stellar wallet</b>
+          <small><Money>{usdc}</Money> as USDC to LOBSTR, Vesseo, Beans, Varial, xBull or an exchange</small>
+        </button>
         <button type="button" role="radio" aria-checked={method === "keep"} className={`choice-row ${method === "keep" ? "on" : ""}`} onClick={() => { haptic(); setMethod("keep"); }}>
           <b>Keep as dollars</b>
           <small>Spend or send it later from WhatsApp</small>
@@ -117,6 +128,16 @@ export function ClaimForm({ code, k, amount, gets }: { code: string; k: string; 
               <label>Account or mobile money number<input value={form.account} onChange={(e) => setForm({ ...form, account: e.target.value })} required inputMode="numeric" autoComplete="off" /></label>
               <label>Bank or provider<input value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })} required /></label>
               <label>Name on the account<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required autoComplete="name" /></label>
+            </>
+          ) : method === "wallet" ? (
+            <>
+              <label>Stellar address
+                <input value={wallet.address} onChange={(e) => setWallet({ ...wallet, address: e.target.value.trim() })} required autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="G… or name*lobstr.co" />
+                <small className="field-hint">Your wallet needs USDC added. Copy the address from its Receive screen.</small>
+              </label>
+              <label>Memo, only if your wallet or exchange gave you one
+                <input value={wallet.memo} onChange={(e) => setWallet({ ...wallet, memo: e.target.value.trim() })} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+              </label>
             </>
           ) : null}
           <button className="cta" type="submit">Continue</button>

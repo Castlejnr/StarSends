@@ -12,10 +12,10 @@ function steps(t: TransferView) {
   const order = ["awaiting_payment", "funded", "claimed", "delivered"] as const;
   const at = order.indexOf(t.status as (typeof order)[number]);
   const list = [
-    { label: "Paid", done: at >= 1 },
+    { label: t.paidFromWallet ? `Paid from Stellar wallet ${t.paidFromWallet}` : "Paid", done: at >= 1 },
     { label: "Locked in guarantee contract", done: at >= 1 },
     { label: "Receiver collected", done: at >= 2 },
-    { label: t.payout?.method === "keep" ? "Kept as dollars" : "Delivered", done: at >= 3 },
+    { label: t.payout?.method === "keep" ? "Kept as dollars" : t.payout?.method === "wallet" ? `Sent to Stellar wallet ${t.payout.wallet ?? ""}`.trim() : "Delivered", done: at >= 3 },
   ];
   const current = list.findIndex((s) => !s.done);
   return list.map((s, i) => ({ ...s, active: i === current }));
@@ -72,7 +72,7 @@ export function LiveReceipt({ initial }: { initial: TransferView }) {
       {t.status === "delivered" ? <div className={`done-mark ${justDone ? "" : "still"}`} aria-hidden>{Icons.check}</div> : null}
       <p className={`status-line ${t.status === "delivered" ? "ok" : ""}`} aria-live="polite">{t.declined ? "Declined, back to the sender" : headline[t.status]}</p>
       <h1 className="big"><Money>{money(t.amountUsd)}</Money></h1>
-      {gets && t.payout?.method !== "keep" && !["cancelled", "refunded"].includes(t.status) ? <p>About <b><Money>{gets}</Money></b> to the receiver.</p> : null}
+      {gets && t.payout?.method !== "keep" && t.payout?.method !== "wallet" && !["cancelled", "refunded"].includes(t.status) ? <p>About <b><Money>{gets}</Money></b> to the receiver.</p> : null}
       {t.error ? <p className="error" role="alert">{t.error}</p> : null}
 
       {t.status === "refunded" || t.status === "cancelled" ? (
@@ -98,7 +98,7 @@ export function LiveReceipt({ initial }: { initial: TransferView }) {
             { label: "Sender paid", value: money(paid) },
             ...(t.partnerFeeUsd ? [{ label: "Card partner fee", value: money(t.partnerFeeUsd) }] : []),
             { label: ["cancelled", "refunded"].includes(t.status) ? "Returned to sender" : "Held in contract", value: money(t.amountUsd), strong: ["cancelled", "refunded"].includes(t.status) },
-            ...(gets && t.payout?.method !== "keep" && !["cancelled", "refunded"].includes(t.status) ? [{ label: "Receiver gets", value: `≈ ${gets}`, strong: true }] : []),
+            ...(t.payout?.method === "wallet" && t.status === "delivered" ? [{ label: "Receiver got (USDC)", value: money(t.amountUsd * 0.99), strong: true }] : gets && t.payout?.method !== "keep" && !["cancelled", "refunded"].includes(t.status) ? [{ label: "Receiver gets", value: `≈ ${gets}`, strong: true }] : []),
           ]}
         />
       ) : null}

@@ -4,6 +4,8 @@ import { decrypt, encrypt, normalisePhone, receiverHash } from "../src/crypto.js
 import { keypairFromPhrase, newPhrase } from "../src/wallet.js";
 import { incomingMessages, validSignature } from "../src/whatsapp.js";
 import { createHmac } from "node:crypto";
+import { Bot } from "../src/bot.js";
+import { FileStore } from "../src/store.js";
 
 describe("commands", () => {
   it("reads a send", () => {
@@ -100,5 +102,59 @@ describe("payout countries", () => {
   it("prices are about right (USD per unit, 14 decimals)", () => {
     const perUsd = Object.fromEntries(CURRENCIES.map((c) => [c.code, Math.round(1e14 / Number(c.mockPrice))]));
     expect(perUsd).toEqual({ NGN: 1515, MXN: 20, COP: 3480, ARS: 1629 });
+  });
+});
+
+describe("WhatsApp usernames", () => {
+  it("reads a send to a username, with or without a currency", () => {
+    expect(parse("send 5 to @Ada.Demo")).toEqual({ kind: "send", amount: 5, to: "@ada.demo" });
+    expect(parse("send 5 to @tunde_9 mxn")).toEqual({ kind: "send", amount: 5, to: "@tunde_9", currency: "MXN" });
+    expect(parse("my address").kind).toBe("address");
+    expect(parse("stellar address").kind).toBe("address");
+  });
+  it("reads Meta's username fields when the number is hidden", () => {
+    const payload = { entry: [{ changes: [{ value: {
+      contacts: [{ user_id: "NG.13491208655302741918", profile: { name: "Ada", username: "@Ada.Demo" } }],
+      messages: [{ from_user_id: "NG.13491208655302741918", id: "m1", type: "text", text: { body: "hi" } }],
+    } }] }] };
+    expect(incomingMessages(payload)).toEqual([{ from: "u:NG.13491208655302741918", text: "hi", messageId: "m1", username: "ada.demo", bsuid: "NG.13491208655302741918" }]);
+  });
+  it("picks the payout country from a business-scoped id", () => {
+    expect(currencyFor("u:MX.123", undefined, "NGN")).toBe("MXN");
+    expect(currencyFor("@someone", undefined, "NGN")).toBe("NGN");
+  });
+  it("holds money for a username until its owner claims it", async () => {
+    const store = new FileStore(null);
+    const sent: { to: string; text: string }[] = [];
+    const wa: any = { text: async (to: string, text: string) => sent.push({ to, text }), link: async (to: string, text: string) => sent.push({ to, text }), buttons: async () => undefined };
+    const ledger: any = { ensureAccount: async () => undefined, balanceUsd: async () => 0, quote: async () => 20 };
+    const cfg: any = { WEB_URL: "https://starsends.vercel.app", PAYOUT_CURRENCY: "NGN", BOT_NUMBER: "15550000000" };
+    const bot = new Bot(cfg, store, wa, ledger, "22".repeat(32));
+    await bot.handle("2348012345678", "send 5 to @newfriend mxn");
+    const [t] = await store.allTransfers();
+    expect(t.toPhone).toBe("@newfriend");
+    expect(t.currency).toBe("MXN");
+    expect(sent[0].text).toContain("@newfriend hasn't used StarSends yet");
+    t.status = "funded";
+    await store.putTransfer(t);
+    // Someone else can't collect it.
+    await bot.handle("u:MX.999", `claim ${t.code}`, { username: "other" });
+    expect((await store.getTransfer(t.code))!.toPhone).toBe("@newfriend");
+    // The owner of the username can.
+    await bot.handle("u:MX.111", `claim ${t.code}`, { username: "newfriend", bsuid: "MX.111" });
+    expect((await store.getTransfer(t.code))!.toPhone).toBe("u:MX.111");
+    expect(sent.at(-1)!.text).toContain("from +2348012345678");
+    // Now known, a send by username goes straight to them.
+    await bot.handle("2348012345678", "send 2 to @newfriend");
+    const second = (await store.allTransfers()).find((x) => x.code !== t.code)!;
+    expect(second.toPhone).toBe("u:MX.111");
+  });
+  it("answers Stellar federation names only for people who turned it on", async () => {
+    const store = new FileStore(null);
+    const cfg: any = { WEB_URL: "https://starsends.vercel.app" };
+    const bot = new Bot(cfg, store, { text: async () => undefined } as any, { ensureAccount: async () => undefined } as any, "22".repeat(32));
+    await bot.seen("2348012345678", "ada");
+    const u = (await store.getUser("2348012345678"))!;
+    expect(bot.stellarAddresses(u)).toEqual(["2348012345678*starsends.vercel.app", "ada*starsends.vercel.app"]);
   });
 });

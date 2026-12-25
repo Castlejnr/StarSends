@@ -14,19 +14,36 @@ export function validSignature(rawBody: string, header: string | undefined, appS
 }
 
 export interface Incoming {
-  from: string; // sender's WhatsApp number, digits
+  from: string; // sender's WhatsApp number (digits), or "u:<BSUID>" when WhatsApp hides the number behind a username
   text: string;
   messageId: string;
+  username?: string; // WhatsApp username, lower case, no @
+  bsuid?: string; // business-scoped user id, like "NG.1234..."
 }
 
-/** Pulls text messages out of a Cloud API webhook payload. */
+/** WhatsApp usernames: letters, digits, dots and underscores. Stored lower case without the @. */
+export const cleanUsername = (u: unknown): string | undefined => {
+  const s = typeof u === "string" ? u.trim().replace(/^@/, "").toLowerCase() : "";
+  return /^[a-z0-9._]{2,35}$/.test(s) ? s : undefined;
+};
+
+/**
+ * Pulls text messages out of a Cloud API webhook payload.
+ * With WhatsApp usernames, Meta adds the user's business-scoped id (from_user_id,
+ * contacts[].user_id) and username (contacts[].profile.username), and may leave out
+ * the phone number (from). StarSends keys such a user by "u:<BSUID>".
+ */
 export function incomingMessages(payload: any): Incoming[] {
   const out: Incoming[] = [];
   for (const entry of payload?.entry ?? []) {
     for (const change of entry?.changes ?? []) {
+      const contacts: any[] = change?.value?.contacts ?? [];
       for (const m of change?.value?.messages ?? []) {
         const text = m.type === "text" ? m.text?.body : m.type === "interactive" ? (m.interactive?.button_reply?.id ?? m.interactive?.list_reply?.id) : m.type === "button" ? m.button?.payload : undefined;
-        if (typeof text === "string" && m.from) out.push({ from: String(m.from), text, messageId: String(m.id) });
+        const bsuid = typeof m.from_user_id === "string" ? m.from_user_id : undefined;
+        const contact = contacts.find((c) => (m.from && c?.wa_id === m.from) || (bsuid && c?.user_id === bsuid)) ?? (contacts.length === 1 ? contacts[0] : undefined);
+        const from = m.from ? String(m.from).replace(/\D/g, "") : bsuid ? `u:${bsuid}` : "";
+        if (typeof text === "string" && from) out.push({ from, text, messageId: String(m.id), username: cleanUsername(contact?.profile?.username), bsuid });
       }
     }
   }
@@ -66,7 +83,8 @@ export class WhatsApp {
     const res = await fetch(`${GRAPH}/${this.cfg.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
       method: "POST",
       headers: { Authorization: `Bearer ${this.cfg.WHATSAPP_TOKEN}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ messaging_product: "whatsapp", ...(body as object) }),
+      // A user known only by username gets messages through their business-scoped id ("recipient"), not a number.
+      body: JSON.stringify(String(body.to).startsWith("u:") ? { messaging_product: "whatsapp", ...body, to: undefined, recipient: String(body.to).slice(2) } : { messaging_product: "whatsapp", ...(body as object) }),
     });
     if (!res.ok) console.error("[whatsapp] send failed", res.status, await res.text());
   }

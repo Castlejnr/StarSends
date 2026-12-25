@@ -1,4 +1,4 @@
-import { BASE_FEE, Keypair, Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { BASE_FEE, Federation, Keypair, Memo, Networks, Operation, StrKey, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { createHash, randomBytes } from "node:crypto";
 import { depositStatus, startDeposit } from "./anchor.js";
 import type { Bot, Ledger } from "./bot.js";
@@ -15,6 +15,15 @@ const money = (n: number) => `$${n.toFixed(2)}`;
 const local = (n: number, c: string) => `${new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(n)} ${c}`;
 const sha = (s: string) => createHash("sha256").update(s).digest();
 const toStroops = (usd: number) => BigInt(Math.round(usd * 100)) * BigInt(STROOPS / 100);
+const short = (g: string) => `${g.slice(0, 4)}…${g.slice(-4)}`;
+/** A memo as wallets and exchanges give it: digits are an id memo, anything else text (up to 28 bytes). */
+function memoOf(m?: string | null): Memo {
+  const v = (m ?? "").trim();
+  if (!v) return Memo.none();
+  if (/^\d{1,20}$/.test(v) && BigInt(v) < 2n ** 64n) return Memo.id(v);
+  if (Buffer.byteLength(v) > 28) throw new Error("That memo is too long. Wallets and exchanges use 28 characters at most.");
+  return Memo.text(v);
+}
 
 /**
  * The money side of a send:
@@ -104,7 +113,7 @@ export class Payments {
       const fee = t.partnerFeeUsd ? ` (the card payment partner kept a ${money(t.partnerFeeUsd)} fee)` : "";
       await this.wa.text(
         t.fromPhone,
-        `★ Paid${fee}. Your ${money(t.amountUsd)} is held safely for +${t.toPhone}. Forward the next message to them so they can collect it. If it isn't delivered in 3 days, it comes back to you. To take it back before they collect, type: cancel ${t.code}`,
+        `★ Paid${fee}. Your ${money(t.amountUsd)} is held safely for ${await this.bot.nameOf(t.toPhone, t.toName)}. Forward the next message to them so they can collect it. If it isn't delivered in 3 days, it comes back to you. To take it back before they collect, type: cancel ${t.code}`,
       );
       await this.wa.text(t.fromPhone, this.bot.forwardText(t));
     } catch (e: any) {
@@ -143,6 +152,15 @@ export class Payments {
         const h = await this.pay(partner, receiver.publicKey, paid, `StarSends ${t.code}`);
         await this.save(t, "Dollars added to the receiver's StarSends balance", h);
         done = `${money(paid)} is now in your StarSends balance. Type balance to see it.`;
+      } else if (payout.method === "wallet" && payout.account) {
+        // Straight to the receiver's own Stellar wallet (LOBSTR, Vesseo, Beans, Freighter, an exchange...).
+        proof = sha(`wallet|${t.code}|${payout.account}|${payout.memo ?? ""}`);
+        const c = await this.chain.guarantee.confirm(partner, id, proof);
+        await this.save(t, "Delivery confirmed, contract paid out", c.hash);
+        const h = await this.pay(partner, payout.account, paid, payout.memo);
+        await this.save(t, "Dollars sent to the receiver's own Stellar wallet", h);
+        payout.ref = h;
+        done = `${money(paid)} (USDC) is in your Stellar wallet ${short(payout.account)}.`;
       } else {
         // Testnet: the bank or mobile money payout is simulated. A real partner would pay it and put its own receipt here.
         payout.ref = `SIM-${randomBytes(4).toString("hex").toUpperCase()}`;
@@ -153,10 +171,10 @@ export class Payments {
         done = `${amt} is on its way to your ${payout.provider ?? "account"} (test network: payout simulated, reference ${payout.ref}).`;
       }
       t.status = "delivered";
-      t.payout = { ...payout, account: payout.account ? `••••${payout.account.slice(-4)}` : undefined };
+      t.payout = { ...payout, account: payout.account ? (payout.method === "wallet" ? short(payout.account) : `••••${payout.account.slice(-4)}`) : undefined };
       await this.save(t);
       await this.wa.text(phone, `★ Done. ${done}\nReceipt: ${this.cfg.WEB_URL}/r/${t.code}`);
-      await this.wa.text(t.fromPhone, `★ Delivered. +${t.toPhone} got your ${money(t.amountUsd)}. Receipt: ${this.cfg.WEB_URL}/r/${t.code}`);
+      await this.wa.text(t.fromPhone, `★ Delivered. ${await this.bot.nameOf(t.toPhone, t.toName)} got your ${money(t.amountUsd)}. Receipt: ${this.cfg.WEB_URL}/r/${t.code}`);
     } catch (e: any) {
       t.error = String(e?.message ?? e).slice(0, 300);
       await this.save(t);
@@ -194,24 +212,147 @@ export class Payments {
     t.status = "cancelled";
     t.declined = true;
     await this.save(t, "Declined by the receiver, money back to the sender", r.hash);
-    await this.wa.text(t.fromPhone, `★ +${t.toPhone} declined your ${money(t.amountUsd)}. It's back in your StarSends balance. Receipt: ${this.cfg.WEB_URL}/r/${t.code}`);
+    await this.wa.text(t.fromPhone, `★ ${await this.bot.nameOf(t.toPhone, t.toName)} declined your ${money(t.amountUsd)}. It's back in your StarSends balance. Receipt: ${this.cfg.WEB_URL}/r/${t.code}`);
   }
 
-  private async pay(from: Keypair, to: string, usd: number, memo: string): Promise<string> {
+  private async pay(from: Keypair, to: string, usd: number, memo?: string | null): Promise<string> {
     const acct = await this.chain.horizon.loadAccount(from.publicKey());
-    const tx = new TransactionBuilder(acct, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
+    const tx = new TransactionBuilder(acct, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET, memo: memoOf(memo) })
       .addOperation(Operation.payment({ destination: to, asset: this.chain.usdc, amount: usd.toFixed(7) }))
       .setTimeout(60)
       .build();
-    void memo;
     tx.sign(from);
     const r = await this.chain.horizon.submitTransaction(tx);
     return r.hash;
   }
 
+  // ---- Working with other Stellar wallets ----
+
+  private usdcHeld(acct: { balances: any[] }): number | null {
+    const b = acct.balances.find((x: any) => x.asset_code === this.chain.usdc.getCode() && x.asset_issuer === this.chain.usdc.getIssuer());
+    return b ? Number(b.balance) : null;
+  }
+
+  /**
+   * Checks a Stellar address a receiver typed (G... or a federation name like
+   * name*lobstr.co) before the guarantee contract pays out to it.
+   */
+  async resolveWallet(input: string, memo?: string | null): Promise<{ address: string; memo: string | null }> {
+    const v = input.trim();
+    let address = v;
+    let m = memo?.trim() || null;
+    if (v.includes("*")) {
+      const [name, domain] = [v.slice(0, v.lastIndexOf("*")), v.slice(v.lastIndexOf("*") + 1).toLowerCase()];
+      if (domain === new URL(this.cfg.WEB_URL).host) {
+        const u = await this.lookupName(name);
+        if (!u) throw new Error("No StarSends user has that Stellar address turned on.");
+        address = u.publicKey;
+      } else {
+        const r = await Federation.Server.resolve(v).catch(() => null);
+        if (!r?.account_id) throw new Error("That Stellar address didn't resolve. Check the spelling, or paste the account number (starts with G).");
+        address = r.account_id;
+        if (r.memo && !m) m = String(r.memo);
+      }
+    }
+    if (!StrKey.isValidEd25519PublicKey(address)) throw new Error("That doesn't look like a Stellar address. It starts with G and has 56 characters.");
+    memoOf(m); // throws on a bad memo
+    const acct = await this.chain.horizon.loadAccount(address).catch(() => null);
+    if (!acct) throw new Error("That Stellar account isn't open on the test network yet. Fund it first, then try again.");
+    if (this.usdcHeld(acct) == null) throw new Error("That wallet hasn't added USDC yet. In your wallet, add the USDC asset, then try again.");
+    return { address, memo: m };
+  }
+
+  /** SEP-2 federation names StarSends answers for: phone digits or a WhatsApp username. Only for users who turned it on. */
+  async lookupName(name: string): Promise<User | null> {
+    const n = name.trim().replace(/^\+/, "");
+    const u = /^\d{8,15}$/.test(n) ? await this.store.getUser(n) : await this.store.userByUsername(n);
+    return u?.shareAddress ? u : null;
+  }
+
+  /** Paying from someone's own Stellar wallet: StarSends builds the payment, the wallet signs it. */
+  async walletPayBuild(code: string, account: string): Promise<{ xdr: string; networkPassphrase: string }> {
+    const t = await this.store.getTransfer(code);
+    if (!t || t.status !== "awaiting_payment") throw new Error("This send isn't waiting for payment.");
+    if (!StrKey.isValidEd25519PublicKey(account)) throw new Error("The wallet gave an address StarSends can't use.");
+    const u = await this.bot.userFor(t.fromPhone);
+    if (u.phraseEnc) await this.ledger.ensureAccount(this.keyOf(u));
+    const src = await this.chain.horizon.loadAccount(account).catch(() => null);
+    if (!src) throw new Error("That wallet's account isn't open on the Stellar test network yet.");
+    const held = this.usdcHeld(src);
+    if (held == null) throw new Error("That wallet hasn't added USDC yet.");
+    if (held + 1e-7 < t.amountUsd) throw new Error(`That wallet holds ${money(held)} in USDC, less than ${money(t.amountUsd)}.`);
+    const tx = new TransactionBuilder(src, { fee: String(Number(BASE_FEE) * 10), networkPassphrase: Networks.TESTNET, memo: Memo.text(`StarSends ${t.code}`) })
+      .addOperation(Operation.payment({ destination: u.publicKey, asset: this.chain.usdc, amount: t.amountUsd.toFixed(7) }))
+      .setTimeout(600)
+      .build();
+    return { xdr: tx.toXDR(), networkPassphrase: Networks.TESTNET };
+  }
+
+  /** Takes the signed payment back, checks it is exactly the one we built, sends it, then locks the money. */
+  async walletPaySubmit(code: string, xdr: string): Promise<void> {
+    const t = await this.store.getTransfer(code);
+    if (!t || t.status !== "awaiting_payment") throw new Error("This send isn't waiting for payment.");
+    if (this.busy.has(code) || t.paidFrom) throw new Error("This send is already being paid.");
+    const u = await this.bot.userFor(t.fromPhone);
+    const tx = TransactionBuilder.fromXDR(xdr, Networks.TESTNET);
+    if (!(tx instanceof Transaction) || tx.operations.length !== 1) throw new Error("That isn't the payment StarSends asked for.");
+    const op: any = tx.operations[0];
+    const memoOk = tx.memo.type === "text" && String(tx.memo.value) === `StarSends ${t.code}`;
+    if (op.type !== "payment" || op.destination !== u.publicKey || !op.asset.equals(this.chain.usdc) || op.amount !== t.amountUsd.toFixed(7) || !memoOk || !tx.signatures.length)
+      throw new Error("That isn't the payment StarSends asked for.");
+    this.busy.add(code);
+    try {
+      const r = await this.chain.horizon.submitTransaction(tx);
+      t.paidFrom = tx.source;
+      await this.save(t, "Paid from a Stellar wallet", r.hash);
+    } catch (e: any) {
+      const codes = e?.response?.data?.extras?.result_codes;
+      throw new Error(codes ? `Stellar refused the payment (${JSON.stringify(codes)}).` : String(e?.message ?? e));
+    } finally {
+      this.busy.delete(code);
+    }
+    await this.lock(t);
+  }
+
+  /** Where to start watching an account for money from outside. */
+  async latestCursor(publicKey: string): Promise<string | undefined> {
+    const r = await this.chain.horizon.payments().forAccount(publicKey).order("desc").limit(1).call();
+    return r.records[0]?.paging_token;
+  }
+
+  private watchAt = 0;
+  /** Tells people on WhatsApp when dollars arrive from any Stellar wallet at their Stellar address. */
+  async watchIncoming(): Promise<void> {
+    if (Date.now() - this.watchAt < 30_000) return;
+    this.watchAt = Date.now();
+    const ours = new Set([this.chain.admin.publicKey(), this.chain.treasury.publicKey(), ...Object.values(this.chain.partners).map((k) => k.publicKey())]);
+    const all = await this.store.allTransfers();
+    const known = new Set(all.flatMap((t) => t.txHashes.map((h) => h.split("|")[1])));
+    // A card payment in flight lands from the payment partner; the card flow reports that one itself.
+    const depositing = new Set(all.filter((t) => t.status === "awaiting_payment" && t.depositId).map((t) => t.fromPhone));
+    for (const u of await this.store.allUsers()) {
+      if (!u.shareAddress || depositing.has(u.phone)) continue;
+      try {
+        const r = await this.chain.horizon.payments().forAccount(u.publicKey).cursor(u.paymentsCursor ?? "0").order("asc").limit(20).call();
+        if (!r.records.length) continue;
+        for (const p of r.records as any[]) {
+          const isUsdc = p.asset_code === this.chain.usdc.getCode() && p.asset_issuer === this.chain.usdc.getIssuer();
+          if (!["payment", "path_payment_strict_receive", "path_payment_strict_send"].includes(p.type) || p.to !== u.publicKey || !isUsdc) continue;
+          if (ours.has(p.from) || known.has(p.transaction_hash)) continue;
+          const bal = await this.ledger.balanceUsd(u.publicKey).catch(() => null);
+          await this.wa.text(u.phone, `★ You got ${money(Number(p.amount))} from a Stellar wallet (${short(p.from)}).${bal != null ? ` Your StarSends balance is ${money(bal)}.` : ""}`);
+        }
+        await this.store.putUser({ ...u, paymentsCursor: r.records[r.records.length - 1].paging_token });
+      } catch (e: any) {
+        console.error(`[watch ${u.publicKey}]`, e?.message ?? e);
+      }
+    }
+  }
+
   /** Runs every few seconds: finishes card payments and refunds anything past its deadline. */
   async tick(): Promise<void> {
     const now = Math.floor(Date.now() / 1000);
+    await this.watchIncoming().catch((e) => console.error("[watch]", e?.message ?? e));
     for (const t of await this.store.allTransfers()) {
       try {
         const arrived = t.txHashes.some((h) => h.startsWith("Card or bank payment arrived|"));
@@ -251,7 +392,7 @@ export class Payments {
           const r = await this.chain.guarantee.refund(this.chain.admin, t.contractTransferId);
           t.status = "refunded";
           await this.save(t, "Deadline passed, refunded in full", r.hash);
-          await this.wa.text(t.fromPhone, `Your ${money(t.amountUsd)} to +${t.toPhone} wasn't collected in time, so it's back in your StarSends balance.`);
+          await this.wa.text(t.fromPhone, `Your ${money(t.amountUsd)} to ${await this.bot.nameOf(t.toPhone, t.toName)} wasn't collected in time, so it's back in your StarSends balance.`);
         }
       } catch (e: any) {
         console.error(`[tick ${t.code}]`, e?.message ?? e);

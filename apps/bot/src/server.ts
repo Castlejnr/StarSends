@@ -48,7 +48,7 @@ app.post("/webhook", async (c) => {
   for (const m of incomingMessages(payload)) {
     if (seen.has(m.messageId)) continue; // Meta can deliver the same message twice
     seen.add(m.messageId);
-    bot.handle(m.from, m.text).catch((e) => console.error("[bot]", e));
+    bot.handle(m.from, m.text, { username: m.username, bsuid: m.bsuid }).catch((e) => console.error("[bot]", e));
   }
   return c.text("ok");
 });
@@ -70,6 +70,7 @@ async function start(attempt = 1): Promise<void> {
       payoutPartner: chain.partner.publicKey(),
       payoutPartners: Object.fromEntries(Object.entries(chain.partners).map(([k, v]) => [k, v.publicKey()])),
       treasury: chain.treasury.publicKey(),
+      usdc: { code: chain.usdc.getCode(), issuer: chain.usdc.getIssuer() },
       setup: (await store.getMeta<any>("chain"))?.txs ?? [],
       priceFeedIsMock: (await store.getMeta<any>("chain"))?.oracleMock ?? null,
     };

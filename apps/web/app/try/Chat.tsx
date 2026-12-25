@@ -8,7 +8,7 @@ interface Msg { at: number; text: string; buttons?: { id: string; title: string 
 const API = process.env.NEXT_PUBLIC_API_URL_PREVIEW || process.env.NEXT_PUBLIC_API_URL ? "/bot" : "";
 
 /** One phone. Talks to the real StarSends bot through its demo-number endpoint. */
-function Phone({ name, phone, other, onForward, inject }: { name: string; phone: string; other: string; onForward: (code: string) => void; inject: string | null }) {
+function Phone({ name, phone, username, other, onForward, inject }: { name: string; phone: string; username: string; other: string; onForward: (code: string) => void; inject: string | null }) {
   const [mine, setMine] = useState<Msg[]>([]);
   const [bot, setBot] = useState<Msg[]>([]);
   const [text, setText] = useState("");
@@ -25,7 +25,7 @@ function Phone({ name, phone, other, onForward, inject }: { name: string; phone:
     setBusy(true);
     setErr(null);
     try {
-      const r = await fetch(`${API}/api/sim/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone, text: t }) });
+      const r = await fetch(`${API}/api/sim/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone, text: t, username }) });
       const d = await r.json();
       if (d.messages) setBot(d.messages);
       if (!r.ok) setErr(d.error ?? "Something went wrong");
@@ -65,7 +65,7 @@ function Phone({ name, phone, other, onForward, inject }: { name: string; phone:
 
   return (
     <div className="phone">
-      <div className="phone-top"><b>{name}</b> <small>+{phone.slice(0, 1)} {phone.slice(1, 4)} {phone.slice(4, 7)} {phone.slice(7)}</small></div>
+      <div className="phone-top"><b>{name}</b> <small>+{phone.slice(0, 1)} {phone.slice(1, 4)} {phone.slice(4, 7)} {phone.slice(7)} · @demo.{username}</small></div>
       <div className="msgs">
         {!loaded && all.length === 0 ? <><div className="skel skel-card" style={{ width: "70%" }} /><div className="skel skel-card" style={{ width: "55%", alignSelf: "flex-end" }} /></> : null}
         {loaded && all.length === 0 ? <p className="hint">Say hi to StarSends.</p> : null}
@@ -127,11 +127,15 @@ export default function Chat() {
         <small style={{ flex: 1 }}>Try <span className="code-inline">send 5 to +{pair[1]} {cur.toLowerCase()}</span></small>
         <CopyButton value={`send 5 to +${pair[1]} ${cur.toLowerCase()}`} />
       </div>
-      <div className="phones">
-        <Phone name="You (sender)" phone={pair[0]} other="your friend" onForward={(c) => setInject(`claim ${c}#${Date.now()}`)} inject={null} />
-        <Phone name="Your friend (receiver)" phone={pair[1]} other="you" onForward={() => undefined} inject={inject ? inject.split("#")[0] : null} />
+      <div className="copyline">
+        <small style={{ flex: 1 }}>Or by WhatsApp username <span className="code-inline">send 5 to @demo.friend{pair[1].slice(1, 4)}{pair[1].slice(-2)} {cur.toLowerCase()}</span></small>
+        <CopyButton value={`send 5 to @demo.friend${pair[1].slice(1, 4)}${pair[1].slice(-2)} ${cur.toLowerCase()}`} />
       </div>
-      <p><small>Real numbers pick the money from their country code. Demo numbers name it at the end.</small></p>
+      <div className="phones">
+        <Phone name="You (sender)" phone={pair[0]} username={`you${pair[0].slice(1, 4)}${pair[0].slice(-2)}`} other="your friend" onForward={(c) => setInject(`claim ${c}#${Date.now()}`)} inject={null} />
+        <Phone name="Your friend (receiver)" phone={pair[1]} username={`friend${pair[1].slice(1, 4)}${pair[1].slice(-2)}`} other="you" onForward={() => undefined} inject={inject ? inject.split("#")[0] : null} />
+      </div>
+      <p><small>Real numbers pick the money from their country code. Demo numbers name it at the end. Demo usernames start with demo.</small></p>
       <p><small>Demo numbers and Stellar test network. No real money moves.</small></p>
     </>
   );

@@ -10,6 +10,7 @@ interface AccountView {
   publicKey: string;
   balanceUsd: number;
   selfCustody: boolean;
+  stellarAddresses?: string[];
 }
 
 export default function Account() {
@@ -89,6 +90,21 @@ export default function Account() {
             <CopyButton value={acct.publicKey} />
           </div>
           <p><small>A normal Stellar account. It works in any Stellar wallet.</small></p>
+
+          <p className="eyebrow">Easy Stellar address</p>
+          {acct.stellarAddresses?.length ? (
+            <>
+              {acct.stellarAddresses.map((a) => (
+                <div className="copyline" key={a}>
+                  <span className="mono-inline" style={{ flex: 1, wordBreak: "break-all" }}>{a}</span>
+                  <CopyButton value={a} />
+                </div>
+              ))}
+              <p><small>LOBSTR, Vesseo, Varial (formerly Freighter), xBull and other Stellar wallets can send you dollars here. The bot tells you on WhatsApp when it lands.</small></p>
+            </>
+          ) : (
+            <p><small>Get one made from your number or WhatsApp username: type <span className="code-inline">my address</span> to the bot.</small></p>
+          )}
 
           <h2>Use another wallet</h2>
           {secret ? (

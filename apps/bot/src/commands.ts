@@ -11,9 +11,10 @@ export type Command =
   | { kind: "decline"; code: string }
   | { kind: "account" }
   | { kind: "history" }
+  | { kind: "address" }
   | { kind: "unknown"; text: string };
 
-const SEND = /^\s*(?:send|pay)\s+\$?\s*(\d+(?:[.,]\d{1,2})?)\s*(?:usd|dollars?)?\s+(?:to\s+)?(\+?[\d\s()-]{8,20}?)(?:\s+(?:in\s+)?([a-z]{3}))?\s*$/i;
+const SEND = /^\s*(?:send|pay)\s+\$?\s*(\d+(?:[.,]\d{1,2})?)\s*(?:usd|dollars?)?\s+(?:to\s+)?(@[a-z0-9._]{2,35}|\+?[\d\s()-]{8,20}?)(?:\s+(?:in\s+)?([a-z]{3}))?\s*$/i;
 const CLAIM = /^\s*claim\s+([A-Z0-9]{6,12})\s*$/i;
 
 export function parse(text: string): Command {
@@ -22,10 +23,11 @@ export function parse(text: string): Command {
   if (/^(balance|bal)$/i.test(t)) return { kind: "balance" };
   if (/^(account|my account|keys?|wallet)$/i.test(t)) return { kind: "account" };
   if (/^(history|activity)$/i.test(t)) return { kind: "history" };
+  if (/^(my\s+)?(stellar\s+)?address$/i.test(t)) return { kind: "address" };
   const s = SEND.exec(t);
   if (s) {
     const amount = Number(s[1].replace(",", "."));
-    if (amount > 0) return s[3] ? { kind: "send", amount, to: s[2], currency: s[3].toUpperCase() } : { kind: "send", amount, to: s[2] };
+    if (amount > 0) return s[3] ? { kind: "send", amount, to: s[2].toLowerCase(), currency: s[3].toUpperCase() } : { kind: "send", amount, to: s[2].toLowerCase() };
   }
   const c = CLAIM.exec(t);
   if (c) return { kind: "claim", code: c[1].toUpperCase() };

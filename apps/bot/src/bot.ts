@@ -38,6 +38,36 @@ export class Bot {
     return createHmac("sha256", this.secret).update(`claim:${code}:${phone}`).digest("hex").slice(0, 24);
   }
 
+  /** How a person shows up in messages: their number, or their WhatsApp username when that's all we have. */
+  async nameOf(id: string, hint?: string | null): Promise<string> {
+    if (hint) return hint;
+    if (id.startsWith("@")) return id;
+    if (/^\d/.test(id)) return `+${id}`;
+    const u = await this.store.getUser(id);
+    return u?.username ? `@${u.username}` : "a WhatsApp user";
+  }
+
+  /** The Stellar address (SEP-2 federation) StarSends answers for, like 2348012345678*starsends.vercel.app. */
+  stellarAddresses(u: User): string[] {
+    const host = new URL(this.cfg.WEB_URL).host;
+    const out: string[] = [];
+    if (/^\d/.test(u.phone)) out.push(`${u.phone}*${host}`);
+    if (u.username) out.push(`${u.username}*${host}`);
+    return out;
+  }
+
+  /** Keeps the WhatsApp username Meta sent with a message. A username moves to whoever holds it now. */
+  async seen(id: string, username?: string, bsuid?: string): Promise<void> {
+    const u = await this.userFor(id);
+    if ((username && u.username !== username) || (bsuid && u.bsuid !== bsuid)) {
+      if (username) {
+        const prev = await this.store.userByUsername(username);
+        if (prev && prev.phone !== id) await this.store.putUser({ ...prev, username: undefined });
+      }
+      await this.store.putUser({ ...u, username: username ?? u.username, bsuid: bsuid ?? u.bsuid });
+    }
+  }
+
   /** Every WhatsApp number gets an account the first time it talks to the bot. */
   async userFor(phone: string): Promise<User> {
     const existing = await this.store.getUser(phone);
@@ -56,15 +86,16 @@ export class Bot {
     return user;
   }
 
-  async handle(from: string, text: string): Promise<void> {
+  async handle(from: string, text: string, meta: { username?: string; bsuid?: string } = {}): Promise<void> {
     const cmd = parse(text);
+    if (meta.username || meta.bsuid) await this.seen(from, meta.username, meta.bsuid);
     const user = await this.userFor(from);
     switch (cmd.kind) {
       case "help":
       case "unknown":
         return this.wa.buttons(
           from,
-          `★ Welcome to StarSends. Send money to anyone on WhatsApp. It arrives as promised, or it comes back to you.\n\nPays out in ${CURRENCIES.map((c) => c.country).join(", ")}.\n\nTo send, type: send 20 to +2348012345678`,
+          `★ Welcome to StarSends. Send money to anyone on WhatsApp. It arrives as promised, or it comes back to you.\n\nPays out in ${CURRENCIES.map((c) => c.country).join(", ")}.\n\nTo send, type: send 20 to +2348012345678 or send 20 to @username\nTo get money from any Stellar wallet, type: my address`,
           [
             { id: "balance", title: "My balance" },
             { id: "history", title: "History" },
@@ -82,6 +113,18 @@ export class Bot {
           "Open my account",
           `${this.cfg.WEB_URL}/account`,
         );
+      case "address": {
+        if (!user.shareAddress) {
+          // Start watching from now, so only new money from outside gets a message.
+          const cursor = await this.payments?.latestCursor(user.publicKey).catch(() => undefined);
+          await this.store.putUser({ ...user, shareAddress: true, paymentsCursor: cursor ?? user.paymentsCursor });
+        }
+        const names = this.stellarAddresses(user);
+        return this.wa.text(
+          from,
+          `★ Your Stellar address is ${names.join(" or ")}\n\nAnyone using LOBSTR, Vesseo, Freighter, xBull or any Stellar wallet can send you dollars (USDC) there. I'll tell you here when it lands.\n\nYour account number, if a wallet asks for it: ${user.publicKey}`,
+        );
+      }
       case "history": {
         const list = (await this.store.transfersFor(from)).slice(0, 5);
         if (!list.length) return this.wa.text(from, "No transfers yet. To send, type: send 20 to +2348012345678");
@@ -92,9 +135,22 @@ export class Bot {
         return this.wa.text(from, lines.join("\n"));
       }
       case "send": {
-        const to = normalisePhone(cmd.to);
+        // By number, or by WhatsApp username. A username StarSends hasn't seen yet still works:
+        // the money waits for whoever holds that username when they claim it.
+        let to: string | null;
+        let toName: string | null = null;
+        let pendingName = false;
+        if (cmd.to.startsWith("@")) {
+          const name = cmd.to.slice(1);
+          const known = await this.store.userByUsername(name);
+          toName = `@${name}`;
+          to = known ? known.phone : toName;
+          pendingName = !known;
+        } else {
+          to = normalisePhone(cmd.to);
+        }
         if (!to) return this.wa.text(from, "That number doesn't look right. Use the full number with country code, like +2348012345678.");
-        if (to === from) return this.wa.text(from, "You can't send to yourself.");
+        if (to === from || (user.username && toName === `@${user.username}`)) return this.wa.text(from, "You can't send to yourself.");
         if (cmd.currency && !byCode(cmd.currency))
           return this.wa.text(from, `StarSends pays out in ${CURRENCIES.map((c) => `${c.country} (${c.code})`).join(", ")}.`);
         const currency = currencyFor(to, cmd.currency, this.cfg.PAYOUT_CURRENCY);
@@ -103,6 +159,8 @@ export class Bot {
           code: randomCode(),
           fromPhone: from,
           toPhone: to,
+          toName,
+          fromName: user.username ? `@${user.username}` : null,
           amountUsd: cmd.amount,
           currency,
           quotedRate: rate,
@@ -113,9 +171,10 @@ export class Bot {
         };
         await this.store.putTransfer(t);
         const gets = rate ? ` They get about ${local(cmd.amount * rate * 0.99, t.currency)} after a 1% fee.` : "";
+        const newName = pendingName ? `\n\n${toName} hasn't used StarSends yet. After you pay, forward my next message to them. Only ${toName} can collect it.` : "";
         await this.wa.link(
           from,
-          `Send ${money(cmd.amount)} to +${to}.${gets}\n\nYour money is held safely until it's delivered. If it isn't delivered in time, it comes back to you.`,
+          `Send ${money(cmd.amount)} to ${await this.nameOf(to, toName)}.${gets}${newName}\n\nYour money is held safely until it's delivered. If it isn't delivered in time, it comes back to you.`,
           `Pay ${money(cmd.amount)}`,
           `${this.cfg.WEB_URL}/pay/${t.code}`,
         );
@@ -127,11 +186,16 @@ export class Bot {
       }
       case "claim": {
         const t = await this.store.getTransfer(cmd.code);
+        // Sent to a username before its owner used StarSends: it's theirs once they write from that username.
+        if (t && t.toPhone.startsWith("@") && user.username && t.toPhone === `@${user.username}` && t.fromPhone !== from) {
+          t.toPhone = from;
+          await this.store.putTransfer(t);
+        }
         if (!t || t.toPhone !== from) return this.wa.text(from, "I couldn't find money waiting for you with that code.");
         if (t.status !== "funded") return this.wa.text(from, `That transfer is ${t.status.replace("_", " ")}.`);
         return this.wa.link(
           from,
-          `★ You've got ${money(t.amountUsd)} from +${t.fromPhone}. Choose where it goes: your bank, your mobile money, or keep it here as dollars. Not for you? Type: decline ${t.code}`,
+          `★ You've got ${money(t.amountUsd)} from ${await this.nameOf(t.fromPhone, t.fromName)}. Choose where it goes: your bank, your mobile money, your own Stellar wallet, or keep it here as dollars. Not for you? Type: decline ${t.code}`,
           "Get my money",
           `${this.cfg.WEB_URL}/claim/${t.code}?k=${this.claimKey(t.code, from)}`,
         );

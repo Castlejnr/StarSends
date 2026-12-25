@@ -9,15 +9,16 @@ export interface Currency {
   code: string;
   country: string;
   dial: string; // country calling code, no +
+  iso: string; // ISO 3166 country code, the prefix of a WhatsApp business-scoped user id
   flag: string;
   mockPrice: bigint;
 }
 
 export const CURRENCIES: Currency[] = [
-  { code: "NGN", country: "Nigeria", dial: "234", flag: "🇳🇬", mockPrice: 66000000000n }, // about 1,515 per USD
-  { code: "MXN", country: "Mexico", dial: "52", flag: "🇲🇽", mockPrice: 5017561465128n }, // about 19.93
-  { code: "COP", country: "Colombia", dial: "57", flag: "🇨🇴", mockPrice: 28735632184n }, // about 3,480
-  { code: "ARS", country: "Argentina", dial: "54", flag: "🇦🇷", mockPrice: 61387354205n }, // about 1,629
+  { code: "NGN", country: "Nigeria", dial: "234", iso: "NG", flag: "🇳🇬", mockPrice: 66000000000n }, // about 1,515 per USD
+  { code: "MXN", country: "Mexico", dial: "52", iso: "MX", flag: "🇲🇽", mockPrice: 5017561465128n }, // about 19.93
+  { code: "COP", country: "Colombia", dial: "57", iso: "CO", flag: "🇨🇴", mockPrice: 28735632184n }, // about 3,480
+  { code: "ARS", country: "Argentina", dial: "54", iso: "AR", flag: "🇦🇷", mockPrice: 61387354205n }, // about 1,629
 ];
 
 export const byCode = (code: string) => CURRENCIES.find((c) => c.code === code.toUpperCase());
@@ -25,6 +26,8 @@ export const byCode = (code: string) => CURRENCIES.find((c) => c.code === code.t
 /** The receiver's money: named in the command if given, else from their country code, else the default. */
 export function currencyFor(phone: string, named: string | undefined, fallback: string): string {
   if (named && byCode(named)) return named.toUpperCase();
-  const c = CURRENCIES.find((c) => phone.startsWith(c.dial));
+  // A WhatsApp user who hides their number is known by an id that starts with their country, like "NG.1234".
+  const iso = /^u:([A-Z]{2})\./.exec(phone)?.[1];
+  const c = iso ? CURRENCIES.find((c) => c.iso === iso) : /^\d/.test(phone) ? CURRENCIES.find((c) => phone.startsWith(c.dial)) : undefined;
   return c?.code ?? fallback;
 }

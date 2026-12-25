@@ -3,6 +3,7 @@ import { getTransfer, local, money, rateText } from "../../../lib/api";
 import { Money } from "../../../components/ui";
 import { Breakdown, Person } from "../../../components/money";
 import { PayButton } from "../../../components/PayButton";
+import { WalletPay } from "../../../components/WalletPay";
 
 export const dynamic = "force-dynamic";
 
@@ -43,9 +44,10 @@ export default async function Pay({ params }: { params: Promise<{ code: string }
       <ul className="facts">
         <li>Held in a Stellar contract until they collect.</li>
         <li>Back to you automatically if they don&apos;t collect in 3 days.</li>
-        <li>The card partner shows its own fee before you confirm.</li>
+        <li>By card, the payment partner shows its own fee before you confirm.</li>
       </ul>
-      <PayButton code={t.code} label={`Pay ${money(t.amountUsd)}`} />
+      <PayButton code={t.code} label={`Pay ${money(t.amountUsd)} by card or bank`} />
+      <WalletPay code={t.code} amount={money(t.amountUsd)} />
       <p><small>Test network. Stellar&apos;s test partner stands in for the card. No real money moves.</small></p>
     </main>
   );

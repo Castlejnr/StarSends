@@ -43,7 +43,7 @@ export default async function Claim({ params, searchParams }: { params: Promise<
       <p className="status-line">You&apos;ve got money waiting</p>
       <h1 className="big"><Money>{amount}</Money></h1>
       {gets ? <p>That&apos;s about <b><Money>{gets}</Money></b> to your bank or mobile money.</p> : null}
-      <ClaimForm code={t.code} k={k} amount={amount} gets={gets} />
+      <ClaimForm code={t.code} k={k} amount={amount} gets={gets} usdc={money(t.amountUsd * 0.99)} />
       <p><small>Test network. The bank payout is simulated. No real money moves.</small></p>
     </main>
   );

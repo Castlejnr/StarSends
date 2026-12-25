@@ -7,10 +7,10 @@ import { decrypt, normalisePhone } from "./crypto.js";
 import type { PendingTransfer, Store } from "./store.js";
 import { keypairFromPhrase } from "./wallet.js";
 import type { WhatsApp } from "./whatsapp.js";
-import { isSimPhone } from "./whatsapp.js";
+import { cleanUsername, isSimPhone } from "./whatsapp.js";
 import type { Payments } from "./flows.js";
 
-const mask = (p: string) => `+${p.slice(0, 3)}••••${p.slice(-3)}`;
+const mask = (p: string, name?: string | null) => (name ? name : p.startsWith("@") ? p : /^\d/.test(p) ? `+${p.slice(0, 3)}••••${p.slice(-3)}` : "WhatsApp user");
 
 export function transferView(t: PendingTransfer, contractId: string) {
   return {
@@ -19,8 +19,9 @@ export function transferView(t: PendingTransfer, contractId: string) {
     currency: t.currency,
     quotedRate: t.quotedRate,
     status: t.status,
-    fromMasked: mask(t.fromPhone),
-    toMasked: mask(t.toPhone),
+    fromMasked: mask(t.fromPhone, t.fromName),
+    toMasked: mask(t.toPhone, t.toName),
+    paidFromWallet: t.paidFrom ? `${t.paidFrom.slice(0, 4)}…${t.paidFrom.slice(-4)}` : null,
     contractId: t.contractTransferId != null && contractId ? contractId : null,
     contractTransferId: t.contractTransferId,
     txHashes: t.txHashes.map((h) => {
@@ -30,7 +31,7 @@ export function transferView(t: PendingTransfer, contractId: string) {
     deadline: t.deadline ?? null,
     partnerFeeUsd: t.partnerFeeUsd ?? null,
     declined: !!t.declined,
-    payout: t.payout ? { method: t.payout.method, provider: t.payout.provider ?? null, ref: t.payout.ref ?? null } : null,
+    payout: t.payout ? { method: t.payout.method, provider: t.payout.provider ?? null, ref: t.payout.method === "wallet" ? null : (t.payout.ref ?? null), wallet: t.payout.method === "wallet" ? (t.payout.account ?? null) : null } : null,
     error: t.status === "awaiting_payment" ? (t.error ?? null) : null,
   };
 }
@@ -118,12 +119,58 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     const t = await store.getTransfer(code);
     if (!t || !f.k || f.k !== bot.claimKey(code, t.toPhone)) return c.json({ error: "This claim link isn't valid. Ask the bot for a new one." }, 403);
     if (!live.payments) return c.json({ error: "StarSends is still starting. Try again in a minute." }, 503);
-    const method = f.method === "bank" ? "bank" : "keep";
+    const method = f.method === "bank" ? "bank" : f.method === "wallet" ? "wallet" : "keep";
     if (method === "bank" && (!f.account || !f.provider || !f.name)) return c.json({ error: "Fill in the account, provider and name." }, 400);
-    live.payments
-      .claim(code, t.toPhone, method === "bank" ? { method, account: f.account, provider: f.provider, name: f.name } : { method })
-      .catch(() => undefined);
+    if (t.status !== "funded") return c.json({ error: `This money is ${t.status.replace("_", " ")}.` }, 409);
+    let payout: NonNullable<PendingTransfer["payout"]> = { method: "keep" };
+    if (method === "bank") payout = { method, account: f.account, provider: f.provider, name: f.name };
+    if (method === "wallet") {
+      if (!f.address) return c.json({ error: "Paste your Stellar address." }, 400);
+      try {
+        const w = await live.payments.resolveWallet(f.address, f.memo);
+        payout = { method, account: w.address, memo: w.memo ?? undefined, provider: "Stellar wallet" };
+      } catch (e: any) {
+        return c.json({ error: String(e?.message ?? e) }, 400);
+      }
+    }
+    live.payments.claim(code, t.toPhone, payout).catch(() => undefined);
     return isForm(c) ? c.redirect(`${cfg.WEB_URL}/r/${code}`, 303) : c.json({ ok: true });
+  });
+
+  // Pay from any Stellar wallet (Freighter, xBull, LOBSTR, Albedo... through Stellar Wallets Kit on the web).
+  // Step 1: StarSends builds the exact payment. Step 2: the wallet signs it and the page hands it back.
+  app.post("/api/transfers/:code/wallet/build", async (c) => {
+    if (!live.payments) return c.json({ error: "StarSends is still starting. Try again in a minute." }, 503);
+    const f = await body(c);
+    try {
+      return c.json(await live.payments.walletPayBuild(c.req.param("code").toUpperCase(), String(f.account ?? "")));
+    } catch (e: any) {
+      return c.json({ error: String(e?.message ?? e).slice(0, 200) }, 400);
+    }
+  });
+  app.post("/api/transfers/:code/wallet/submit", async (c) => {
+    if (!live.payments) return c.json({ error: "StarSends is still starting. Try again in a minute." }, 503);
+    const f = await body(c);
+    try {
+      await live.payments.walletPaySubmit(c.req.param("code").toUpperCase(), String(f.xdr ?? ""));
+      return c.json({ ok: true });
+    } catch (e: any) {
+      return c.json({ error: String(e?.message ?? e).slice(0, 240) }, 400);
+    }
+  });
+
+  // SEP-2 federation: turns 2348012345678*starsends.vercel.app or username*starsends.vercel.app
+  // into the person's Stellar account, so LOBSTR, Vesseo, Freighter and other wallets can pay them.
+  // Answers only for people who turned it on (type "my address" to the bot).
+  app.get("/federation", async (c) => {
+    c.header("Access-Control-Allow-Origin", "*");
+    const q = String(c.req.query("q") ?? "");
+    if (c.req.query("type") !== "name") return c.json({ detail: "Only name lookups are supported." }, 501);
+    const at = q.lastIndexOf("*");
+    const host = new URL(cfg.WEB_URL).host;
+    if (at < 1 || q.slice(at + 1).toLowerCase() !== host || !live.payments) return c.json({ detail: "not found" }, 404);
+    const u = await live.payments.lookupName(q.slice(0, at));
+    return u ? c.json({ stellar_address: q, account_id: u.publicKey }) : c.json({ detail: "not found" }, 404);
   });
 
   // The receiver can send it back. Same key check as claiming.
@@ -174,12 +221,14 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
   // A WhatsApp stand-in for trying StarSends from the web without Meta's test number.
   // Only works for fictional 555-01xx numbers, which can never be real WhatsApp users.
   app.post("/api/sim/chat", async (c) => {
-    const { phone, text } = await c.req.json<{ phone?: string; text?: string }>();
+    const { phone, text, username } = await c.req.json<{ phone?: string; text?: string; username?: string }>();
     const p = phone ? normalisePhone(phone) : null;
     if (!p || !isSimPhone(p) || !text) return c.json({ error: "Use a demo number like +1 202 555 0101." }, 400);
     if (!live.payments) return c.json({ error: "StarSends is still starting. Try again in a minute." }, 503);
     try {
-      await bot.handle(p, text.slice(0, 200));
+      // Demo phones can carry a demo WhatsApp username, the way Meta's webhook carries a real one.
+      const name = cleanUsername(username);
+      await bot.handle(p, text.slice(0, 200), name ? { username: `demo.${name.replace(/^demo\./, "")}` } : {});
     } catch (e: any) {
       console.error("[sim]", e);
       return c.json({ error: String(e?.message ?? e).slice(0, 200), messages: wa.simInbox(p) }, 500);
@@ -216,7 +265,7 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     if (!u) return c.json({ error: "No account for this number yet. Say hi to the bot on WhatsApp first." }, 404);
     return c.json({
       token: sessions.token(p),
-      account: { publicKey: u.publicKey, balanceUsd: await ledger.balanceUsd(u.publicKey), selfCustody: u.selfCustody },
+      account: { publicKey: u.publicKey, balanceUsd: await ledger.balanceUsd(u.publicKey), selfCustody: u.selfCustody, stellarAddresses: u.shareAddress ? bot.stellarAddresses(u) : [] },
     });
   });
 
