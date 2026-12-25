@@ -18,4 +18,4 @@ jobs:
         env:
           BOT_URL: https://bot-production-878945ae.up.railway.app
           E2E_LABEL: e2e/w1225a
-          TOPUP_USD: "3"
+          TOPUP_USD: "5"
