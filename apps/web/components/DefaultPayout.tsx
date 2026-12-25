@@ -13,7 +13,7 @@ export function DefaultPayout({ current, save }: { current: { method: string; la
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const opts: [M, string, string][] = [
-    ["ask", "Ask me each time", "StarSends asks you on WhatsApp"],
+    ["ask", "Ask me each time", "Money waits until you pick where it goes"],
     ["keep", "Keep as dollars", "Stays in your StarSends balance"],
     ["bank", "Bank or mobile money", "Paid out in your local money"],
     ["wallet", "My own Stellar wallet", "USDC to LOBSTR, Vesseo, Beans, Varial, xBull"],
@@ -21,6 +21,7 @@ export function DefaultPayout({ current, save }: { current: { method: string; la
   return (
     <section aria-label="Where money sent to you goes">
       <p className="eyebrow">Where money sent to you goes</p>
+      <p className="hint" style={{ textAlign: "left" }}>Optional. With a usual place, money goes there on its own. Without one, it waits until you choose.</p>
       {!editing ? (
         <div className="copyline">
           <span style={{ flex: 1 }}><b>{current ? current.label : "Ask me each time"}</b></span>

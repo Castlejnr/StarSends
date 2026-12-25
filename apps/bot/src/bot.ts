@@ -103,7 +103,7 @@ export class Bot {
         }
         return this.wa.buttons(
           from,
-          `★ Welcome to StarSends. Send money to anyone on WhatsApp. It arrives as promised, or it comes back to you.\n\nPays out in ${CURRENCIES.map((c) => c.country).join(", ")}.\n\nTo send, type: send 20 to +2348012345678 or send 20 to @username\nTo get money from any Stellar wallet, type: my address\nTo pick where money sent to you goes, type: my default`,
+          `★ Welcome to StarSends. Send money to anyone on WhatsApp. It arrives as promised, or it comes back to you.\n\nPays out in ${CURRENCIES.map((c) => c.country).join(", ")}.\n\nTo send, type: send 20 to +2348012345678 or send 20 to @username\nTo get money from any Stellar wallet, type: my address\nOptional: to have money sent to you go to one place on its own, type: my default`,
           [
             { id: "balance", title: "My balance" },
             { id: "history", title: "History" },
@@ -142,7 +142,7 @@ export class Bot {
         const d = user.defaultPayout;
         return this.wa.buttons(
           from,
-          d ? `Money sent to you goes to ${this.payoutLabel(d)}, on its own. You can change it anytime on the web, or here.` : "Right now I ask you each time where money sent to you goes. Pick a usual place and it'll go there on its own.",
+          d ? `Money sent to you goes to ${this.payoutLabel(d)}, on its own, because you chose that. You can change it anytime on the web or here, or pick Ask me each time.` : "Right now you pick where each payment goes, and money waits for you to choose. If you like, pick a usual place and money will go there on its own. It's optional.",
           [
             { id: "default keep", title: "Keep as dollars" },
             { id: "default ask", title: "Ask me each time" },

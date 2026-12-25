@@ -249,7 +249,7 @@ describe("a usual place for money sent to you", () => {
     const cfg: any = { WEB_URL: "https://starsends.vercel.app", PAYOUT_CURRENCY: "NGN", BOT_NUMBER: "15550000000" };
     const bot = new Bot(cfg, store, wa, ledger, "22".repeat(32));
     await bot.handle("2348099990000", "my default");
-    expect(sent.at(-1)!.text).toContain("I ask you each time");
+    expect(sent.at(-1)!.text).toContain("money waits for you to choose");
     await bot.handle("2348099990000", "default keep");
     expect((await store.getUser("2348099990000"))!.defaultPayout).toEqual({ method: "keep" });
     await bot.handle("2348099990000", "my default");

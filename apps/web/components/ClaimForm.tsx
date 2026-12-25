@@ -15,7 +15,7 @@ export function ClaimForm({ code, k, amount, gets, usdc }: { code: string; k: st
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [declining, setDeclining] = useState(false);
-  const [remember, setRemember] = useState(true);
+  const [remember, setRemember] = useState(false);
 
   async function decline() {
     haptic();
@@ -144,7 +144,7 @@ export function ClaimForm({ code, k, amount, gets, usdc }: { code: string; k: st
           ) : null}
           <label className="check-row">
             <input type="checkbox" checked={remember} onChange={(e) => { haptic(); setRemember(e.target.checked); }} />
-            <span>Send money to here from now on<small>You can change it anytime in your account or by typing <span className="code-inline">my default</span>.</small></span>
+            <span>Optional: send money here from now on<small>Leave it unticked and you pick where each payment goes. You can change this anytime in your account or by typing <span className="code-inline">my default</span>.</small></span>
           </label>
           <button className="cta" type="submit">Continue</button>
         </form>
