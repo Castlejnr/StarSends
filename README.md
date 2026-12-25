@@ -21,11 +21,11 @@ People who send money home: a worker in Lagos paying family in Kano, a student a
 
 ## How it works
 
-1. **Chat the bot.** The sender types `send 50 to +234…`. The bot answers with what the receiver gets in local money, using a rate the contract will accept.
+1. **Chat the bot.** The sender types `send 50 to +234…`. The bot answers with what the receiver gets in local money, using a rate the contract will accept. The home page shows the same quote live, read from the contract's `oracle_rate` (`GET /api/quote?usd=50`).
 2. **Pay.** By card or bank through a Stellar anchor (SEP-10 + SEP-24), or from the dollars already in their StarSends balance (`pay CODE`).
 3. **Locked in the guarantee contract.** The dollars (USDC) move from the sender's own Stellar account into the contract. The quoted rate is checked on chain against a SEP-40 price feed (max deviation and max age). The receiver is stored only as a hash of their phone number.
 4. **The receiver taps the forwarded message.** It opens WhatsApp with `claim CODE`; the bot replies with a collect link that only works for that number. They choose bank or mobile money, or keep the dollars in StarSends.
-5. **The payout partner accepts, pays, and confirms on chain.** Only then does the contract pay the partner (minus a 1% fee to the treasury). If the deadline (3 days) passes first, anyone can trigger a full refund; the server does it itself. The sender can `cancel CODE` until a partner accepts.
+5. **The payout partner accepts, pays, and confirms on chain.** Only then does the contract pay the partner (minus a 1% fee to the treasury). If the deadline (3 days) passes first, anyone can trigger a full refund; the server does it itself. The sender can `cancel CODE` until a partner accepts, and the receiver can say no (`decline CODE`, or "Not for me, send it back" on the collect page): the contract returns the money to the sender at once.
 
 Every step leaves a transaction hash on the receipt page.
 
@@ -79,7 +79,7 @@ Bot settings (environment variables, see `apps/bot/src/config.ts`): `WEB_URL`, `
 
 ## The guarantee contract
 
-States: `Funded -> Accepted -> Delivered`, or `Refunded` (after the deadline, anyone can call), or `Cancelled` (sender, before a partner accepts).
+States: `Funded -> Accepted -> Delivered`, or `Refunded` (after the deadline, anyone can call), or `Cancelled` (sender, before a partner accepts; StarSends also uses this when the receiver declines).
 
 - `create`: locks USDC, checks the quoted rate against the oracle, records the promised local amount and a hash of the receiver.
 - `accept` / `confirm(proof)`: only the registered partner for that currency; `confirm` pays the partner minus the fee, which goes to the treasury, and stores the 32-byte delivery proof.
