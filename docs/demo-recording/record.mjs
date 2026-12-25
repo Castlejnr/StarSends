@@ -95,8 +95,13 @@ try {
     await pay.waitForLoadState("networkidle"); await sleep(2500);
     await dump(pay, "pay");
     ev("P:tapCard");
-    await pay.getByRole("button", { name: /by card or bank/ }).first().click();
-    await pay.waitForURL((u) => !u.href.startsWith(SITE), { timeout: 30000 });
+    for (let k = 0; ; k++) {
+      await pay.getByRole("button", { name: /by card or bank/ }).first().click();
+      const left = await pay.waitForURL((u) => !u.href.startsWith(SITE), { timeout: 45000 }).then(() => true, () => false);
+      if (left) break;
+      ev("P:retry", { alert: await pay.locator("[role=alert]").first().innerText().catch(() => "") });
+      if (k >= 2) throw new Error("the payment page didn't open");
+    }
     await pay.waitForLoadState("networkidle").catch(() => {}); await sleep(2000);
     ev("A:open", { url: pay.url().split("?")[0] });
     await dump(pay, "anchor1");

@@ -15,7 +15,7 @@ jobs:
         with: { node-version: 22 }
       - name: Install the recorder
         working-directory: docs/demo-recording
-        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium && sudo apt-get install -y -q ffmpeg
       - name: Build the website against the test bot (refund recording only)
         if: contains(github.ref_name, 'refund')
         working-directory: apps/web
