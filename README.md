@@ -26,7 +26,12 @@ StarSends pays out in **7 countries: Nigeria (NGN), Mexico (MXN), Colombia (COP)
 1. **Chat the bot.** The sender types `send 50 to +234…`. The bot answers with what the receiver gets in local money, using a rate the contract will accept. The home page shows the same quote live, read from the contract's `oracle_rate` (`GET /api/quote?usd=50`).
 2. **Pay.** By card or bank through a Stellar anchor (SEP-10 + SEP-24), or from the dollars already in their StarSends balance (`pay CODE`).
 3. **Locked in the guarantee contract.** The dollars (USDC) move from the sender's own Stellar account into the contract. The quoted rate is checked on chain against a SEP-40 price feed (max deviation and max age). The receiver is stored only as a hash of their phone number.
-4. **The receiver taps the forwarded message.** It opens WhatsApp with `claim CODE`; the bot replies with a collect link that only works for that number. They choose bank or mobile money, or keep the dollars in StarSends.
+4. **The receiver hears about it, with no forwarding.** WhatsApp only lets a business message people who wrote to it first (freely for 24 hours, then with an approved template), so:
+   - a receiver who has used StarSends gets the bot's message straight away, with a **Get my money** button;
+   - any receiver who says "hi" to StarSends sees the money waiting for their number or username, with no code to type;
+   - for a first-time receiver, the sender's "Paid" message has one **Tell on WhatsApp** button that opens their chat with the friend, the note already written. After that first collect, later sends reach the friend on their own.
+
+   The button opens a collect page that only works for the receiver. They choose bank or mobile money, their own Stellar wallet, or keep the dollars in StarSends. Optional: set `WHATSAPP_TEMPLATE_MONEY` (and `WHATSAPP_TEMPLATE_LANG`) to an approved utility template (body `{{1}}` amount, `{{2}}` sender, one URL button with the claim path as its suffix) to reach past receivers after 24 hours.
 5. **The payout partner accepts, pays, and confirms on chain.** Only then does the contract pay the partner (minus a 1% fee to the treasury). If the deadline (3 days) passes first, anyone can trigger a full refund; the server does it itself. The sender can `cancel CODE` until a partner accepts, and the receiver can say no (`decline CODE`, or "Not for me, send it back" on the collect page): the contract returns the money to the sender at once.
 
 Every step leaves a transaction hash on the receipt page.

@@ -32,7 +32,7 @@ export default async function Claim({ params, searchParams }: { params: Promise<
       <main>
         <Person label="Money from" who={t.fromMasked} />
         <h1 className="big"><Money>{amount}</Money></h1>
-        <p>Tap the link in the message the sender forwarded you. StarSends then sends you your own collect link in WhatsApp.</p>
+        <p>Say hi to StarSends on WhatsApp, or tap the note the sender sent you. StarSends then sends you your own collect link.</p>
       </main>
     );
   }

@@ -111,11 +111,22 @@ export class Payments {
       t.error = null;
       await this.save(t, "Money locked in the guarantee contract", r.hash);
       const fee = t.partnerFeeUsd ? ` (the card payment partner kept a ${money(t.partnerFeeUsd)} fee)` : "";
-      await this.wa.text(
-        t.fromPhone,
-        `★ Paid${fee}. Your ${money(t.amountUsd)} is held safely for ${await this.bot.nameOf(t.toPhone, t.toName)}. Forward the next message to them so they can collect it. If it isn't delivered in 3 days, it comes back to you. To take it back before they collect, type: cancel ${t.code}`,
-      );
-      await this.wa.text(t.fromPhone, this.bot.forwardText(t));
+      const name = await this.bot.nameOf(t.toPhone, t.toName);
+      const told = await this.bot.notifyReceiver(t).catch((e) => {
+        console.error(`[notify ${t.code}]`, e);
+        return false;
+      });
+      const after = `If it isn't delivered in 3 days, it comes back to you. To take it back before they collect, type: cancel ${t.code}`;
+      if (told) {
+        await this.wa.text(t.fromPhone, `★ Paid${fee}. Your ${money(t.amountUsd)} is held safely for ${name}, and I've told them on WhatsApp. ${after}`);
+      } else {
+        await this.wa.link(
+          t.fromPhone,
+          `★ Paid${fee}. Your ${money(t.amountUsd)} is held safely for ${name}. They haven't used StarSends yet, so let them know in one tap. ${after}`,
+          "Tell on WhatsApp",
+          this.bot.tellLink(t),
+        );
+      }
     } catch (e: any) {
       t.error = String(e?.message ?? e).slice(0, 300);
       await this.save(t);

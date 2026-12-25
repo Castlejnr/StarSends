@@ -4,7 +4,7 @@ import { parse } from "./commands.js";
 import { encrypt, normalisePhone, randomCode } from "./crypto.js";
 import type { PendingTransfer, Store, User } from "./store.js";
 import { keypairFromPhrase, newPhrase } from "./wallet.js";
-import type { WhatsApp } from "./whatsapp.js";
+import { isSimPhone, type WhatsApp } from "./whatsapp.js";
 import type { Keypair } from "@stellar/stellar-sdk";
 import { createHmac } from "node:crypto";
 import type { Payments } from "./flows.js";
@@ -89,10 +89,18 @@ export class Bot {
   async handle(from: string, text: string, meta: { username?: string; bsuid?: string } = {}): Promise<void> {
     const cmd = parse(text);
     if (meta.username || meta.bsuid) await this.seen(from, meta.username, meta.bsuid);
-    const user = await this.userFor(from);
+    let user = await this.userFor(from);
+    user = { ...user, lastMessageAt: Date.now() };
+    await this.store.putUser(user);
     switch (cmd.kind) {
       case "help":
-      case "unknown":
+      case "unknown": {
+        // Money waiting for this number or username shows up first, with no code to type.
+        const waiting = await this.waitingFor(user);
+        if (waiting.length) {
+          for (const t of waiting.slice(0, 3)) await this.sendClaim(t, from);
+          return;
+        }
         return this.wa.buttons(
           from,
           `★ Welcome to StarSends. Send money to anyone on WhatsApp. It arrives as promised, or it comes back to you.\n\nPays out in ${CURRENCIES.map((c) => c.country).join(", ")}.\n\nTo send, type: send 20 to +2348012345678 or send 20 to @username\nTo get money from any Stellar wallet, type: my address`,
@@ -102,6 +110,7 @@ export class Bot {
             { id: "account", title: "My account" },
           ],
         );
+      }
       case "balance": {
         const usd = await this.ledger.balanceUsd(user.publicKey);
         return this.wa.text(from, `Your StarSends balance is ${money(usd)}.`);
@@ -171,7 +180,9 @@ export class Bot {
         };
         await this.store.putTransfer(t);
         const gets = rate ? ` They get about ${local(cmd.amount * rate * 0.99, t.currency)} after a 1% fee.` : "";
-        const newName = pendingName ? `\n\n${toName} hasn't used StarSends yet. After you pay, forward my next message to them. Only ${toName} can collect it.` : "";
+        const newName = (await this.reach(to))
+          ? `\n\nI'll tell ${await this.nameOf(to, toName)} on WhatsApp as soon as you pay.`
+          : `\n\n${await this.nameOf(to, toName)} hasn't used StarSends yet. After you pay, you can tell them in one tap.${pendingName ? ` Only ${toName} can collect it.` : ""}`;
         await this.wa.link(
           from,
           `Send ${money(cmd.amount)} to ${await this.nameOf(to, toName)}.${gets}${newName}\n\nYour money is held safely until it's delivered. If it isn't delivered in time, it comes back to you.`,
@@ -193,12 +204,7 @@ export class Bot {
         }
         if (!t || t.toPhone !== from) return this.wa.text(from, "I couldn't find money waiting for you with that code.");
         if (t.status !== "funded") return this.wa.text(from, `That transfer is ${t.status.replace("_", " ")}.`);
-        return this.wa.link(
-          from,
-          `★ You've got ${money(t.amountUsd)} from ${await this.nameOf(t.fromPhone, t.fromName)}. Choose where it goes: your bank, your mobile money, your own Stellar wallet, or keep it here as dollars. Not for you? Type: decline ${t.code}`,
-          "Get my money",
-          `${this.cfg.WEB_URL}/claim/${t.code}?k=${this.claimKey(t.code, from)}`,
-        );
+        return this.sendClaim(t, from);
       }
       case "pay": {
         if (!this.payments) return this.wa.text(from, "Payments are starting up. Try again in a minute.");
@@ -231,9 +237,74 @@ export class Bot {
     }
   }
 
-  /** The message the sender forwards to the receiver once they've paid. */
-  forwardText(t: PendingTransfer): string {
+  /** The receiver's own message: who sent it, how much, and the button to their private collect page. */
+  async sendClaim(t: PendingTransfer, to: string): Promise<void> {
+    return this.wa.link(
+      to,
+      `★ You've got ${money(t.amountUsd)} from ${await this.nameOf(t.fromPhone, t.fromName)}. Choose where it goes: your bank, your mobile money, your own Stellar wallet, or keep it here as dollars. Not for you? Type: decline ${t.code}`,
+      "Get my money",
+      `${this.cfg.WEB_URL}/claim/${t.code}?k=${this.claimKey(t.code, to)}`,
+    );
+  }
+
+  /** Funded money waiting for this person, by number or by a username they now hold. Username sends move to them. */
+  async waitingFor(user: User): Promise<PendingTransfer[]> {
+    const tag = user.username ? `@${user.username}` : null;
+    const out: PendingTransfer[] = [];
+    for (const t of await this.store.allTransfers()) {
+      if (t.status !== "funded" || t.fromPhone === user.phone) continue;
+      if (t.toPhone === user.phone) out.push(t);
+      else if (tag && t.toPhone === tag) {
+        t.toPhone = user.phone;
+        await this.store.putTransfer(t);
+        out.push(t);
+      }
+    }
+    return out.sort((a, b) => a.createdAt - b.createdAt);
+  }
+
+  /**
+   * Can StarSends reach this person on WhatsApp without the sender's help? WhatsApp only lets a business
+   * message people who wrote to it: freely for 24 hours, then only with an approved template.
+   */
+  async reach(id: string): Promise<"chat" | "template" | null> {
+    if (id.startsWith("@")) return null;
+    const u = await this.store.getUser(id);
+    if (!u) return null;
+    const last = u.lastMessageAt ?? u.createdAt;
+    if (isSimPhone(id) || Date.now() - last < 23.5 * 3600_000) return "chat";
+    return this.cfg.WHATSAPP_TEMPLATE_MONEY ? "template" : null;
+  }
+
+  /** Tells the receiver about money that has just been locked for them. Returns false when only the sender can. */
+  async notifyReceiver(t: PendingTransfer): Promise<boolean> {
+    const how = await this.reach(t.toPhone);
+    if (how === "chat") {
+      await this.sendClaim(t, t.toPhone);
+      return true;
+    }
+    if (how === "template") {
+      await this.wa.template(
+        t.toPhone,
+        this.cfg.WHATSAPP_TEMPLATE_MONEY,
+        this.cfg.WHATSAPP_TEMPLATE_LANG,
+        [money(t.amountUsd), await this.nameOf(t.fromPhone, t.fromName)],
+        `claim/${t.code}?k=${this.claimKey(t.code, t.toPhone)}`,
+      );
+      return true;
+    }
+    return false;
+  }
+
+  /** What the sender's one tap sends their friend: a note in their own chat, with a link that opens StarSends. */
+  tellText(t: PendingTransfer): string {
     const link = `https://wa.me/${this.cfg.BOT_NUMBER}?text=${encodeURIComponent(`claim ${t.code}`)}`;
     return `★ I sent you ${money(t.amountUsd)} with StarSends. Tap to get it: ${link}`;
+  }
+
+  /** Opens WhatsApp on the sender's chat with their friend, the note already written. */
+  tellLink(t: PendingTransfer): string {
+    const to = /^\d+$/.test(t.toPhone) ? t.toPhone : "";
+    return `https://wa.me/${to}?text=${encodeURIComponent(this.tellText(t))}`;
   }
 }

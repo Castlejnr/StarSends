@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { CopyButton, haptic } from "../../components/ui";
 import { COUNTRIES } from "../../lib/api";
 
-interface Msg { at: number; text: string; buttons?: { id: string; title: string }[]; link?: { label: string; url: string }; mine?: boolean }
+interface Msg { at: number; text: string; buttons?: { id: string; title: string }[]; link?: { label: string; url: string }; mine?: boolean; note?: string }
 
 const API = process.env.NEXT_PUBLIC_API_URL_PREVIEW || process.env.NEXT_PUBLIC_API_URL ? "/bot" : "";
 
 /** One phone. Talks to the real StarSends bot through its demo-number endpoint. */
-function Phone({ name, phone, username, other, onForward, inject }: { name: string; phone: string; username: string; other: string; onForward: (code: string) => void; inject: string | null }) {
+function Phone({ name, phone, username, other, onTell, inject, note }: { name: string; phone: string; username: string; other: string; onTell: (code: string, text: string) => void; inject: string | null; note?: { at: number; code: string; text: string } | null }) {
   const [mine, setMine] = useState<Msg[]>([]);
   const [bot, setBot] = useState<Msg[]>([]);
   const [text, setText] = useState("");
@@ -55,7 +55,8 @@ function Phone({ name, phone, username, other, onForward, inject }: { name: stri
     return () => clearInterval(id);
   }, [phone]);
 
-  const all = [...mine, ...bot.map((m) => ({ ...m, mine: false }))].sort((a, b) => a.at - b.at);
+  const notes: Msg[] = note ? [{ at: note.at, text: note.text, mine: false, note: note.code } as Msg] : [];
+  const all = [...mine, ...notes, ...bot.map((m) => ({ ...m, mine: false }))].sort((a, b) => a.at - b.at);
   useEffect(() => {
     // Braces matter: newer browsers return a promise from scrollIntoView, which React would treat as a cleanup function.
     // Scroll only the chat, never the page.
@@ -70,20 +71,30 @@ function Phone({ name, phone, username, other, onForward, inject }: { name: stri
         {!loaded && all.length === 0 ? <><div className="skel skel-card" style={{ width: "70%" }} /><div className="skel skel-card" style={{ width: "55%", alignSelf: "flex-end" }} /></> : null}
         {loaded && all.length === 0 ? <p className="hint">Say hi to StarSends.</p> : null}
         {all.map((m, i) => {
-          const claim = /claim%20([A-Z0-9]{6,12})|claim ([A-Z0-9]{6,12})/.exec(m.text);
-          const isForward = !m.mine && m.text.startsWith("★ I sent you") && claim;
+          // The sender's one tap: WhatsApp would open their chat with the friend, the note already written.
+          const tell = m.link && m.link.url.startsWith("https://wa.me/") ? decodeURIComponent(m.link.url.split("?text=")[1] ?? "") : null;
+          const tellCode = tell ? /claim%20([A-Z0-9]{6,12})|claim ([A-Z0-9]{6,12})/.exec(tell) : null;
+          if (m.note) {
+            return (
+              <div key={i} className="bubble note">
+                <small className="note-from">From {other}</small>
+                <span style={{ whiteSpace: "pre-wrap" }}>{m.text.replace(/Tap to get it:.*$/, "").trim()}</span>
+                <button className="chip" onClick={() => send(`claim ${m.note}`)} disabled={busy}>Tap to get it</button>
+              </div>
+            );
+          }
           return (
             <div key={i} className={m.mine ? "bubble me" : "bubble"}>
-              <span style={{ whiteSpace: "pre-wrap" }}>{(isForward ? m.text.replace(/https:\/\/wa\.me\S+/, "") : m.text).replace(/https?:\/\/\S+/g, "").trim()}</span>
-              {m.link ? <a className="chip" href={m.link.url} target="_blank" rel="noreferrer">{m.link.label}</a> : null}
-              {!m.mine && !isForward && /https?:\/\/\S+/.test(m.text) ? (() => {
+              <span style={{ whiteSpace: "pre-wrap" }}>{m.text.replace(/https?:\/\/\S+/g, "").trim()}</span>
+              {m.link && !tell ? <a className="chip" href={m.link.url} target="_blank" rel="noreferrer">{m.link.label}</a> : null}
+              {tell && tellCode ? <button className="chip" onClick={() => onTell(tellCode[1] ?? tellCode[2], tell)}>{m.link!.label}</button> : null}
+              {!m.mine && /https?:\/\/\S+/.test(m.text) ? (() => {
                 const url = m.text.match(/https?:\/\/\S+/)![0];
                 return <span className="btn-row"><a className="chip" style={{ flex: 1 }} href={url} target="_blank" rel="noreferrer">Open receipt</a><CopyButton value={url} /></span>;
               })() : null}
               {m.buttons?.map((b) => (
                 <button key={b.id} className="chip" onClick={() => send(b.id)} disabled={busy}>{b.title}</button>
               ))}
-              {isForward ? <button className="chip" onClick={() => onForward(claim![1] ?? claim![2])}>Forward to {other}</button> : null}
             </div>
           );
         })}
@@ -101,7 +112,7 @@ function Phone({ name, phone, username, other, onForward, inject }: { name: stri
 export default function Chat() {
   // Each visitor gets their own pair of fictional 555-01xx numbers.
   const [pair, setPair] = useState<[string, string] | null>(null);
-  const [inject, setInject] = useState<string | null>(null);
+  const [note, setNote] = useState<{ at: number; code: string; text: string } | null>(null);
   const [country, setCountry] = useState<string>("MX");
   const cur = COUNTRIES.find((c) => c.iso === country)?.code ?? "MXN";
   useEffect(() => {
@@ -133,9 +144,10 @@ export default function Chat() {
         <CopyButton value={`send 5 to @demo.friend${pair[1].slice(1, 4)}${pair[1].slice(-2)} ${cur.toLowerCase()}`} />
       </div>
       <div className="phones">
-        <Phone name="You (sender)" phone={pair[0]} username={`you${pair[0].slice(1, 4)}${pair[0].slice(-2)}`} other="your friend" onForward={(c) => setInject(`claim ${c}#${Date.now()}`)} inject={null} />
-        <Phone name="Your friend (receiver)" phone={pair[1]} username={`friend${pair[1].slice(1, 4)}${pair[1].slice(-2)}`} other="you" onForward={() => undefined} inject={inject ? inject.split("#")[0] : null} />
+        <Phone name="You (sender)" phone={pair[0]} username={`you${pair[0].slice(1, 4)}${pair[0].slice(-2)}`} other="your friend" onTell={(code, text) => { haptic(); setNote({ at: Date.now(), code, text }); }} inject={null} />
+        <Phone name="Your friend (receiver)" phone={pair[1]} username={`friend${pair[1].slice(1, 4)}${pair[1].slice(-2)}`} other={`+${pair[0]}`} onTell={() => undefined} inject={null} note={note} />
       </div>
+      <p><small>Has your friend said hi to StarSends? Then StarSends tells them itself. If not, you tell them in one tap.</small></p>
       <p><small>Real numbers pick the money from their country code. Demo numbers name it at the end. Demo usernames start with demo.</small></p>
       <p><small>Demo numbers and Stellar test network. No real money moves.</small></p>
     </>

@@ -12,6 +12,11 @@ const schema = z.object({
   WHATSAPP_APP_SECRET: z.string().default(""),
   // The bot's own WhatsApp number in international format, used for claim links.
   BOT_NUMBER: z.string().default(""),
+  // Name and language of an approved WhatsApp utility template, used to tell a past receiver about money
+  // when they haven't written in the last 24 hours. Body: {{1}} amount, {{2}} sender. One URL button whose
+  // suffix is the claim path. Without it, the sender gets the one-tap "Tell on WhatsApp" button instead.
+  WHATSAPP_TEMPLATE_MONEY: z.string().default(""),
+  WHATSAPP_TEMPLATE_LANG: z.string().default("en"),
   // 32-byte hex key used to encrypt each user's recovery phrase at rest.
   MASTER_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/).optional(),
   DATABASE_URL: z.string().optional(),

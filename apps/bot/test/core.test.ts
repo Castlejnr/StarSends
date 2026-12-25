@@ -163,3 +163,73 @@ describe("WhatsApp usernames", () => {
     expect(bot.stellarAddresses(u)).toEqual(["2348012345678*starsends.vercel.app", "ada*starsends.vercel.app"]);
   });
 });
+
+describe("telling the receiver, with no forwarding", () => {
+  const setup = (template = "") => {
+    const store = new FileStore(null);
+    const sent: { kind: string; to: string; text: string; url?: string }[] = [];
+    const wa: any = {
+      text: async (to: string, text: string) => sent.push({ kind: "text", to, text }),
+      link: async (to: string, text: string, _l: string, url: string) => sent.push({ kind: "link", to, text, url }),
+      buttons: async (to: string, text: string) => sent.push({ kind: "buttons", to, text }),
+      template: async (to: string, name: string, _lang: string, params: string[]) => sent.push({ kind: "template", to, text: `${name}:${params.join("|")}` }),
+    };
+    const ledger: any = { ensureAccount: async () => undefined, balanceUsd: async () => 0, quote: async () => 20 };
+    const cfg: any = { WEB_URL: "https://starsends.vercel.app", PAYOUT_CURRENCY: "NGN", BOT_NUMBER: "15550000000", WHATSAPP_TEMPLATE_MONEY: template, WHATSAPP_TEMPLATE_LANG: "en" };
+    return { store, sent, bot: new Bot(cfg, store, wa, ledger, "22".repeat(32)) };
+  };
+  const fund = async (store: FileStore) => {
+    const [t] = await store.allTransfers();
+    t.status = "funded";
+    await store.putTransfer(t);
+    return t;
+  };
+
+  it("messages a receiver who wrote in the last day, so the sender does nothing", async () => {
+    const { store, sent, bot } = setup();
+    await bot.handle("2348099990000", "hi");
+    await bot.handle("2348012345678", "send 5 to +2348099990000");
+    expect(sent.at(-1)!.text).toContain("I'll tell +2348099990000 on WhatsApp as soon as you pay");
+    const t = await fund(store);
+    expect(await bot.notifyReceiver(t)).toBe(true);
+    expect(sent.at(-1)).toMatchObject({ kind: "link", to: "2348099990000" });
+    expect(sent.at(-1)!.text).toContain("You've got $5.00 from +2348012345678");
+  });
+
+  it("uses the approved template after 24 hours, and gives the sender one tap without one", async () => {
+    for (const tpl of ["money_waiting", ""]) {
+      const { store, sent, bot } = setup(tpl);
+      await bot.handle("2348099990000", "hi");
+      const u = (await store.getUser("2348099990000"))!;
+      await store.putUser({ ...u, lastMessageAt: Date.now() - 2 * 86400_000 });
+      await bot.handle("2348012345678", "send 5 to +2348099990000");
+      const t = await fund(store);
+      expect(await bot.notifyReceiver(t)).toBe(tpl !== "");
+      if (tpl) expect(sent.at(-1)!.text).toBe("money_waiting:$5.00|+2348012345678");
+    }
+  });
+
+  it("gives a first-time receiver's sender one tap into their chat, note already written", async () => {
+    const { store, sent, bot } = setup();
+    await bot.handle("2348012345678", "send 5 to +2348099990000");
+    expect(sent.at(-1)!.text).toContain("you can tell them in one tap");
+    const t = await fund(store);
+    expect(await bot.notifyReceiver(t)).toBe(false);
+    const link = bot.tellLink(t);
+    expect(link.startsWith("https://wa.me/2348099990000?text=")).toBe(true);
+    expect(decodeURIComponent(link.split("?text=")[1])).toContain(`claim%20${t.code}`);
+  });
+
+  it("shows money waiting when the receiver just says hi, by number or username", async () => {
+    const { store, sent, bot } = setup();
+    await bot.handle("2348012345678", "send 5 to @newfriend");
+    const t = await fund(store);
+    await bot.handle("u:MX.111", "hi", { username: "newfriend", bsuid: "MX.111" });
+    expect(sent.at(-1)).toMatchObject({ kind: "link", to: "u:MX.111" });
+    expect(sent.at(-1)!.text).toContain("You've got $5.00");
+    expect((await store.getTransfer(t.code))!.toPhone).toBe("u:MX.111");
+    // Nothing waiting: the usual welcome.
+    await bot.handle("2348077770000", "hi");
+    expect(sent.at(-1)!.kind).toBe("buttons");
+  });
+});

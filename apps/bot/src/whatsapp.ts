@@ -69,7 +69,7 @@ export class WhatsApp {
       const i = body.interactive;
       list.push({
         at: Date.now(),
-        text: body.text?.body ?? i?.body?.text ?? "",
+        text: body.text?.body ?? i?.body?.text ?? (body.template ? `[${body.template.name}] ${body.template.components[0].parameters.map((p: any) => p.text).join(" · ")}` : ""),
         buttons: i?.type === "button" ? i.action.buttons.map((b: any) => b.reply) : undefined,
         link: i?.type === "cta_url" ? { label: i.action.parameters.display_text, url: i.action.parameters.url } : undefined,
       });
@@ -100,6 +100,13 @@ export class WhatsApp {
       type: "interactive",
       interactive: { type: "cta_url", body: { text: body }, action: { name: "cta_url", parameters: { display_text: label.slice(0, 20), url } } },
     });
+  }
+
+  /** An approved template, the only kind of message WhatsApp lets a business start outside the 24-hour window. */
+  template(to: string, name: string, lang: string, params: string[], urlSuffix?: string) {
+    const components: any[] = [{ type: "body", parameters: params.map((text) => ({ type: "text", text })) }];
+    if (urlSuffix) components.push({ type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: urlSuffix }] });
+    return this.post({ to, type: "template", template: { name, language: { code: lang }, components } });
   }
 
   /** Up to three quick-reply buttons. Each id comes back as the user's message. */

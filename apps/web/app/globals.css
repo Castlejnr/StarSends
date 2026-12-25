@@ -204,3 +204,6 @@ details.proof > summary:active { background: var(--card-press); }
 .btn-ghost.wide { width: 100%; gap: .4rem; }
 .wallet-pay p { margin: .4rem 0 0; text-align: center; }
 .field-hint { display: block; margin-top: .25rem; color: var(--muted); font-weight: 400; }
+
+.bubble.note { border-left: 3px solid var(--star); }
+.note-from { display: block; color: var(--muted); font-size: .72rem; margin-bottom: .2rem; }

@@ -14,6 +14,7 @@ export interface User {
   bsuid?: string; // WhatsApp business-scoped user id, e.g. "NG.1234..."
   shareAddress?: boolean; // answers Stellar federation lookups for <phone or username>*<our domain>
   paymentsCursor?: string; // last Horizon payment seen, for "money arrived from a Stellar wallet"
+  lastMessageAt?: number; // when they last wrote to StarSends (WhatsApp lets a business answer freely for 24 hours)
 }
 
 export type TransferStatus = "awaiting_payment" | "funded" | "claimed" | "delivered" | "refunded" | "cancelled";
