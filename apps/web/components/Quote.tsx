@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { CLIENT_API as API, COUNTRIES } from "../lib/api";
+import { CLIENT_API as API, COUNTRIES, rateText } from "../lib/api";
 import { haptic } from "./ui";
 import { Money } from "./ui";
 
@@ -52,7 +52,7 @@ export function Quote() {
         <b className="quote-out">{q && q.currency === cur ? <Money>{`${fmt(q.gets)} ${q.currency}`}</Money> : <span className="skel" style={{ display: "inline-block", width: "7rem", height: "1.6rem" }} />}</b>
       </div>
       <p className="quote-note">
-        {err ? "Couldn't read the rate just now." : q ? <>1% fee · 1 USD = {fmt(q.rate)} {q.currency}, read live from the{" "}
+        {err ? "Couldn't read the rate just now." : q && q.currency === cur ? <>1% fee · {rateText(q.rate, q.currency)}, read live from the{" "}
           <a href={`https://stellar.expert/explorer/testnet/contract/${q.contractId}`} target="_blank" rel="noreferrer">guarantee contract</a></> : "Reading the rate…"}
       </p>
     </div>

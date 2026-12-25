@@ -115,10 +115,6 @@ export default function Chat() {
   if (!pair) return null;
   return (
     <>
-      <div className="phones">
-        <Phone name="You (sender)" phone={pair[0]} other="your friend" onForward={(c) => setInject(`claim ${c}#${Date.now()}`)} inject={null} />
-        <Phone name="Your friend (receiver)" phone={pair[1]} other="you" onForward={() => undefined} inject={inject ? inject.split("#")[0] : null} />
-      </div>
       <div className="chips" role="radiogroup" aria-label="Your friend gets paid in">
         {COUNTRIES.map((c) => (
           <button key={c.code} type="button" role="radio" aria-checked={cur === c.code} className={`chip-pick ${cur === c.code ? "on" : ""}`}
@@ -130,6 +126,10 @@ export default function Chat() {
       <div className="copyline">
         <small style={{ flex: 1 }}>Try <span className="code-inline">send 5 to +{pair[1]} {cur.toLowerCase()}</span></small>
         <CopyButton value={`send 5 to +${pair[1]} ${cur.toLowerCase()}`} />
+      </div>
+      <div className="phones">
+        <Phone name="You (sender)" phone={pair[0]} other="your friend" onForward={(c) => setInject(`claim ${c}#${Date.now()}`)} inject={null} />
+        <Phone name="Your friend (receiver)" phone={pair[1]} other="you" onForward={() => undefined} inject={inject ? inject.split("#")[0] : null} />
       </div>
       <p><small>Real numbers pick the money from their country code. Demo numbers name it at the end.</small></p>
       <p><small>Demo numbers and Stellar test network. No real money moves.</small></p>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getTransfer, local, money } from "../../../lib/api";
+import { getTransfer, local, money, rateText } from "../../../lib/api";
 import { Money } from "../../../components/ui";
 import { Breakdown, Person } from "../../../components/money";
 import { PayButton } from "../../../components/PayButton";
@@ -36,7 +36,7 @@ export default async function Pay({ params }: { params: Promise<{ code: string }
         rows={[
           { label: "You send", value: money(t.amountUsd) },
           { label: "StarSends fee (1%)", value: money(fee) },
-          ...(t.quotedRate ? [{ label: "Rate", value: `1 USD = ${local(t.quotedRate, t.currency)}`, money: false }] : []),
+          ...(t.quotedRate ? [{ label: "Rate", value: rateText(t.quotedRate, t.currency), money: false }] : []),
           ...(gets ? [{ label: "They get", value: `≈ ${gets}`, strong: true }] : []),
         ]}
       />

@@ -33,6 +33,8 @@ export async function getTransfer(code: string): Promise<TransferView | null> {
   }
 }
 
+// A rate reads best with 2 decimals when it is small (19.93 MXN), none when large (1,515 NGN).
+export const rateText = (rate: number, c: string) => `1 USD = ${new Intl.NumberFormat("en", { maximumFractionDigits: rate < 100 ? 2 : 0 }).format(rate)} ${c}`;
 export const money = (n: number) => `$${n.toFixed(2)}`;
 export const local = (n: number, c: string) => `${new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(n)} ${c}`;
 export const statusText: Record<TransferView["status"], string> = {
