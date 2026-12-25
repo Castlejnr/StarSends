@@ -1,0 +1,334 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  :root { --navy:#0b1020; --card:#141b33; --star:#ffd65a; --gold:#b98500; --ink:#0e1426; --muted:#4a5578; --cta:#1faa53;
+          --chat:#efeae2; --bubble:#fff; --me:#d9fdd3; --line:#d9deea; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { width:1080px; height:1920px; overflow:hidden; background:var(--navy); font-family:Inter, sans-serif; }
+  #stage { position:absolute; inset:0; overflow:hidden; background:radial-gradient(1200px 900px at 50% 38%, #1a2550 0%, #0b1020 62%); }
+  .stars { position:absolute; inset:0; }
+  .abs { position:absolute; }
+  /* captions */
+  #cap { position:absolute; left:80px; right:80px; top:120px; height:300px; display:flex; flex-direction:column; justify-content:flex-end; }
+  #cap .k { color:var(--star); font:600 34px Inter; letter-spacing:.06em; text-transform:uppercase; margin-bottom:14px; }
+  #cap .t { color:#fff; font:800 66px/1.12 Inter; letter-spacing:-.01em; }
+  #cap .t em { font-style:normal; color:var(--star); }
+  /* phone */
+  #phone { position:absolute; left:130px; top:440px; width:820px; height:1440px; border-radius:96px; background:#05070f;
+           box-shadow:0 0 0 3px #2a3560, 0 60px 160px rgba(0,0,0,.6), 0 0 120px rgba(255,214,90,.10); transform-origin:50% 40%; }
+  #screen { position:absolute; inset:22px; border-radius:76px; overflow:hidden; background:#000; }
+  .scr { position:absolute; inset:0; opacity:0; }
+  .island { position:absolute; left:50%; top:22px; width:200px; height:54px; margin-left:-100px; border-radius:30px; background:#000; z-index:50; }
+  /* wallpaper */
+  .wall { position:absolute; inset:0; background:radial-gradient(700px 700px at 50% 30%, #2b3a7a 0%, #121a3a 45%, #0b1020 75%); }
+  .bigstar { position:absolute; left:50%; top:330px; width:420px; height:420px; margin-left:-210px; color:var(--star); font:400 420px/420px Inter; text-align:center;
+             filter:drop-shadow(0 0 60px rgba(255,214,90,.55)); opacity:.9; }
+  .clock { position:absolute; left:0; right:0; top:120px; text-align:center; color:#fff; font:300 190px/1 Inter; letter-spacing:-.02em; }
+  .date { position:absolute; left:0; right:0; top:96px; text-align:center; color:#d9def2; font:500 38px Inter; }
+  .notif { position:absolute; left:34px; right:34px; top:900px; border-radius:44px; padding:30px 34px; background:rgba(245,247,255,.88); backdrop-filter:blur(20px);
+           box-shadow:0 20px 60px rgba(0,0,0,.35); }
+  .notif .app { display:flex; align-items:center; gap:16px; font:600 30px Inter; color:#4a5578; }
+  .notif .ic { width:56px; height:56px; border-radius:14px; background:var(--navy); color:var(--star); font:700 36px/56px Inter; text-align:center; }
+  .notif .h { margin-top:16px; font:700 40px/1.2 Inter; color:var(--ink); }
+  .notif .b { margin-top:6px; font:400 36px/1.3 Inter; color:#26304f; }
+  /* chat */
+  .chat { position:absolute; inset:0; background:var(--chat); }
+  .chead { position:absolute; left:0; right:0; top:0; height:200px; background:#f0f2f5; border-bottom:2px solid #d9dcd3; display:flex; align-items:flex-end; padding:0 40px 28px; gap:22px; }
+  .chead .av { width:84px; height:84px; border-radius:50%; background:var(--navy); color:var(--star); font:700 50px/84px Inter; text-align:center; }
+  .chead .nm { font:700 42px Inter; color:var(--ink); }
+  .chead .sub { font:400 30px Inter; color:#667085; margin-top:4px; }
+  .msgs { position:absolute; left:0; right:0; top:200px; bottom:150px; padding:30px 34px; display:flex; flex-direction:column; gap:22px; justify-content:flex-end; }
+  .bub { max-width:88%; padding:24px 28px; border-radius:30px; background:var(--bubble); color:var(--ink); font:400 37px/1.32 Inter; box-shadow:0 2px 2px rgba(0,0,0,.06); transform-origin:0 100%; }
+  .bub.me { align-self:flex-end; background:var(--me); transform-origin:100% 100%; }
+  .bub b { font-weight:700; }
+  .bub .btn { margin-top:18px; border:2px solid #d9dcd3; border-radius:22px; padding:18px; text-align:center; color:#b98500; font:600 36px Inter; background:#fff; }
+  .bub .from { font:600 28px Inter; color:#667085; margin-bottom:8px; }
+  .compose { position:absolute; left:24px; right:24px; bottom:34px; height:96px; display:flex; gap:16px; }
+  .compose .in { flex:1; border-radius:48px; background:#fff; padding:0 34px; font:400 37px/96px Inter; color:var(--ink); white-space:nowrap; overflow:hidden; }
+  .compose .in .ph { color:#98a2b3; }
+  .compose .send { width:96px; height:96px; border-radius:50%; background:var(--cta); color:#fff; font:700 44px/96px Inter; text-align:center; }
+  .caret { display:inline-block; width:3px; height:40px; background:var(--cta); vertical-align:-6px; margin-left:3px; }
+  /* web pages */
+  .page { position:absolute; left:0; right:0; top:0; height:2600px; background:#f6f7fb; padding:150px 50px 0; color:var(--ink); }
+  .who { display:flex; align-items:center; gap:22px; }
+  .who .av { width:88px; height:88px; border-radius:50%; background:#2fae66; color:#fff; font:700 44px/88px Inter; text-align:center; }
+  .who .l { font:400 30px Inter; color:#4a5578; }
+  .who .n { font:600 38px monospace; }
+  .big { margin-top:26px; font:800 124px/1 Inter; color:var(--gold); letter-spacing:-.02em; }
+  .sub2 { margin-top:16px; font:400 38px/1.3 Inter; color:#4a5578; }
+  .sub2 b { color:var(--ink); }
+  .box { margin-top:34px; background:#fff; border-radius:30px; padding:8px 34px; }
+  .row { display:flex; justify-content:space-between; padding:24px 0; font:400 36px Inter; color:#4a5578; border-bottom:2px solid #eef0f5; }
+  .row:last-child { border:0; } .row b { color:var(--ink); }
+  .cta { margin-top:40px; border-radius:60px; background:var(--cta); color:#fff; text-align:center; font:700 40px/116px Inter; height:116px; }
+  .ghost { margin-top:22px; border-radius:60px; border:2px solid #d9deea; background:#fff; color:var(--ink); text-align:center; font:600 38px/112px Inter; height:116px; }
+  .opt { margin-top:22px; background:#fff; border-radius:30px; padding:30px 34px; border:3px solid transparent; }
+  .opt .a { font:700 40px Inter; } .opt .c { margin-top:8px; font:400 32px/1.3 Inter; color:#4a5578; }
+  .opt.on { border-color:var(--cta); }
+  .note { margin-top:30px; font:400 30px/1.4 Inter; color:#4a5578; }
+  .check { width:150px; height:150px; border-radius:50%; background:#15803d; display:flex; align-items:center; justify-content:center; margin-top:30px; }
+  .ok { margin-top:18px; color:#15803d; font:700 44px Inter; }
+  .steps { margin-top:24px; }
+  .step { display:flex; align-items:center; gap:22px; font:400 38px Inter; padding:12px 0; }
+  .step i { width:46px; height:46px; border-radius:50%; background:#15803d; color:#fff; font:700 28px/46px Inter; text-align:center; font-style:normal; }
+  .proof { margin-top:14px; background:#fff; border-radius:26px; padding:24px 30px; }
+  .proof .a { font:600 36px Inter; } .proof .h { margin-top:6px; font:400 30px monospace; color:#4a5578; }
+  /* tap */
+  #tap { position:absolute; width:120px; height:120px; margin:-60px 0 0 -60px; border-radius:50%; border:6px solid rgba(255,214,90,.95); background:rgba(255,214,90,.25); opacity:0; z-index:60; }
+  /* contract */
+  #vault { position:absolute; left:0; right:0; top:560px; height:1100px; opacity:0; }
+  .vring { position:absolute; left:50%; top:300px; width:520px; height:520px; margin-left:-260px; border-radius:50%; border:6px solid rgba(255,214,90,.6);
+           box-shadow:0 0 120px rgba(255,214,90,.25), inset 0 0 80px rgba(255,214,90,.15); }
+  .vlock { position:absolute; left:50%; top:430px; width:260px; height:260px; margin-left:-130px; }
+  .coin { position:absolute; width:150px; height:150px; margin:-75px 0 0 -75px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #fff3c4, #ffd65a 45%, #b98500 100%);
+          color:#5a4100; font:800 64px/150px Inter; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,.4); }
+  .vlabel { position:absolute; left:0; right:0; top:900px; text-align:center; color:#fff; font:700 48px Inter; }
+  .vlabel small { display:block; margin-top:12px; color:#b8c0e0; font:400 34px monospace; }
+  /* end */
+  #end { position:absolute; inset:0; opacity:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  #end .s { color:var(--star); font:400 260px/1 Inter; filter:drop-shadow(0 0 50px rgba(255,214,90,.6)); }
+  #end .w { color:#fff; font:800 120px Inter; letter-spacing:-.02em; margin-top:10px; }
+  #end .tg { color:#d9def2; font:500 46px/1.35 Inter; margin-top:30px; }
+  #end .fl { font:64px/1 sans-serif; margin-top:60px; letter-spacing:14px; }
+  #end .ct { color:#d9def2; font:500 40px Inter; margin-top:26px; }
+  #end .u { color:var(--star); font:600 44px Inter; margin-top:70px; }
+  #end .tn { color:#8e97b8; font:400 32px Inter; margin-top:16px; }
+  #title { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; opacity:0; }
+  #title .s { color:var(--star); font:400 300px/1 Inter; filter:drop-shadow(0 0 60px rgba(255,214,90,.6)); }
+  #title .w { color:#fff; font:800 132px Inter; letter-spacing:-.02em; margin-top:20px; }
+  #title .tg { color:#d9def2; font:500 50px/1.35 Inter; margin-top:28px; text-align:center; }
+</style></head>
+<body><div id="stage">
+<div class="stars" id="sky"></div>
+
+<div id="title"><div class="s">★</div><div class="w">StarSends</div><div class="tg">Send money on WhatsApp.<br>It arrives, or it comes back.</div></div>
+
+<div id="cap"><div class="k" id="capk"></div><div class="t" id="capt"></div></div>
+
+<div id="phone"><div id="screen">
+  <div class="island"></div>
+
+  <!-- sender chat -->
+  <div class="scr" id="sA"><div class="chat">
+    <div class="chead"><div class="av">★</div><div><div class="nm">StarSends</div><div class="sub">You · @tom</div></div></div>
+    <div class="msgs">
+      <div class="bub me" id="a1">send 5 to @ana brl</div>
+      <div class="bub" id="a2">Send <b>$5.00</b> to @ana. They get about <b>28 BRL</b> after a 1% fee.<br><br>I'll tell @ana on WhatsApp as soon as you pay.<div class="btn" id="a2b">Pay $5.00</div></div>
+      <div class="bub" id="a3">★ Paid. Your <b>$4.50</b> is held safely for @ana, and <b>I've told them on WhatsApp.</b> If it isn't delivered in 3 days, it comes back to you.</div>
+    </div>
+    <div class="compose"><div class="in" id="ain"><span class="ph">Message</span></div><div class="send">➤</div></div>
+  </div></div>
+
+  <!-- pay page -->
+  <div class="scr" id="sP"><div class="page">
+    <div class="who"><div class="av">A</div><div><div class="l">Sending to</div><div class="n">@ana</div></div></div>
+    <div class="big">$5.00</div>
+    <div class="sub2">They get about <b>28 BRL</b>.</div>
+    <div class="box">
+      <div class="row"><span>You send</span><b>$5.00</b></div>
+      <div class="row"><span>StarSends fee (1%)</span><b>$0.05</b></div>
+      <div class="row"><span>Rate</span><b>1 USD = 5.65 BRL</b></div>
+      <div class="row"><b>They get</b><b>≈ 28 BRL</b></div>
+    </div>
+    <div class="cta" id="pcard">Pay $5.00 by card or bank</div>
+    <div class="ghost">Pay from a Stellar wallet</div>
+    <div class="note">Held in a Stellar contract until they collect. Back to you if they don't in 3 days.</div>
+  </div></div>
+
+  <!-- receiver lock screen -->
+  <div class="scr" id="sL"><div class="wall"></div><div class="bigstar">★</div>
+    <div class="date">Friday, December 25</div><div class="clock">9:41</div>
+    <div class="notif" id="lnot"><div class="app"><div class="ic">★</div>StarSends · now</div>
+      <div class="h">You've got $4.50 from @tom</div><div class="b">Choose where it goes: your bank, mobile money or your own Stellar wallet.</div></div>
+  </div>
+
+  <!-- receiver chat -->
+  <div class="scr" id="sB"><div class="chat">
+    <div class="chead"><div class="av">★</div><div><div class="nm">StarSends</div><div class="sub">You · @ana</div></div></div>
+    <div class="msgs">
+      <div class="bub" id="b1">★ You've got <b>$4.50</b> from @tom. Choose where it goes: your bank, your mobile money, your own Stellar wallet, or keep it here as dollars.<div class="btn" id="b1b">Get my money</div></div>
+      <div class="bub" id="b2">★ Done. <b>About 25 BRL</b> is on its way to your bank. Receipt: starsends.vercel.app/r/…</div>
+    </div>
+    <div class="compose"><div class="in"><span class="ph">Message</span></div><div class="send">➤</div></div>
+  </div></div>
+
+  <!-- collect page -->
+  <div class="scr" id="sC"><div class="page">
+    <div class="who"><div class="av" style="background:#2b6fd6">T</div><div><div class="l">Money from</div><div class="n">@tom</div></div></div>
+    <div class="sub2" style="margin-top:30px"><b>You've got money waiting</b></div>
+    <div class="big" style="margin-top:8px">$4.50</div>
+    <div class="opt" id="c1"><div class="a">Bank or mobile money</div><div class="c">About 25 BRL</div></div>
+    <div class="opt" id="c2"><div class="a">My own Stellar wallet</div><div class="c">$4.46 as USDC to LOBSTR, Vesseo, Beans, Varial or xBull</div></div>
+    <div class="opt" id="c3"><div class="a">Keep as dollars</div><div class="c">Spend or send it later from WhatsApp</div></div>
+    <div class="note" style="text-decoration:underline">Not for me, send it back</div>
+  </div></div>
+
+  <!-- receipt -->
+  <div class="scr" id="sR"><div class="page">
+    <div class="who"><div class="av" style="background:#2fae66">A</div><div><div class="l">From @tom to</div><div class="n">@ana</div></div></div>
+    <div class="check" id="rchk"><svg width="90" height="90" viewBox="0 0 24 24"><path id="rpath" d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="24" stroke-dashoffset="24"/></svg></div>
+    <div class="ok">Delivered</div>
+    <div class="big" style="margin-top:6px">$4.50</div>
+    <div class="steps">
+      <div class="step" id="st1"><i>✓</i>Paid</div>
+      <div class="step" id="st2"><i>✓</i>Locked in guarantee contract</div>
+      <div class="step" id="st3"><i>✓</i>Receiver collected</div>
+      <div class="step" id="st4"><i>✓</i>Payout partner confirmed delivery</div>
+    </div>
+    <div class="sub2" style="margin-top:34px"><b>Proof on Stellar · 6</b></div>
+    <div class="proof" id="pr1"><div class="a">Money locked in the guarantee contract</div><div class="h">b4c798…bc2f10</div></div>
+    <div class="proof" id="pr2"><div class="a">Delivery confirmed, contract paid out</div><div class="h">05520b…72f1de</div></div>
+  </div></div>
+
+  <div id="tap"></div>
+</div></div>
+
+<div id="vault"><div class="vring"></div>
+  <svg class="vlock" viewBox="0 0 100 100"><rect x="18" y="44" width="64" height="48" rx="10" fill="#ffd65a"/><path id="shackle" d="M32 46 V32 a18 18 0 0 1 36 0 V46" fill="none" stroke="#ffd65a" stroke-width="9" stroke-linecap="round"/><circle cx="50" cy="66" r="7" fill="#0b1020"/></svg>
+  <div class="coin" id="coin">$</div>
+  <div class="vlabel">Locked in the guarantee contract<small>Soroban · CDQSRL…SOP5ZI</small></div>
+</div>
+
+<div id="end"><div class="s">★</div><div class="w">StarSends</div>
+  <div class="tg">No crypto words. Nothing to forward.<br>Paid out only when delivered.</div>
+  <div class="fl">🇳🇬🇲🇽🇨🇴🇦🇷🇧🇷🇪🇨🇸🇻</div>
+  <div class="ct">Pays out in 7 countries</div>
+  <div class="u">starsends.vercel.app/try</div>
+  <div class="tn">Built on Stellar · Shown on the Stellar test network</div>
+</div>
+</div>
+
+<script>
+// ---- timeline (seconds). 124 BPM: beat 0.4839 s ----
+const B = 60 / 124;
+const T = {
+  title: 0, titleOut: 2.9,
+  chatIn: 3.2, type0: 3.9, type1: 5.6, sent: 5.9, reply: 6.9, tapPay: 9.6,
+  payIn: 10.0, tapCard: 12.9,
+  vaultIn: 13.4, coinIn: 13.6, latch: 15.2, vaultOut: 16.6,
+  paidIn: 16.9, paidBub: 17.5,
+  drop: 20.85,            // music drops out
+  lockIn: 21.2, ping: 22.0, lockTap: 24.2,
+  chatBIn: 24.6, tapGet: 26.3,
+  claimIn: 26.7, tapBank: 28.4,
+  hit: 29.03,             // music back in, delivered (bar 15)
+  receipt: 29.03, proof: 32.4, chatDone: 34.6,
+  end: 36.77, dur: 41.6,
+};
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const p = (t, a, b) => clamp((t - a) / (b - a));
+const eo = (x) => 1 - Math.pow(1 - x, 3);
+const eio = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const back = (x) => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const $ = (id) => document.getElementById(id);
+const show = (el, o) => { el.style.opacity = o; };
+
+// star field
+(() => { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; let h = '';
+  for (let i = 0; i < 140; i++) { const z = r() * 3 + 1; h += `<div class="abs" style="left:${r()*1080}px;top:${r()*1920}px;width:${z}px;height:${z}px;border-radius:50%;background:#fff;opacity:${.15+r()*.5}"></div>`; }
+  $('sky').innerHTML = h; })();
+
+const CAPS = [
+  [T.chatIn, T.payIn, 'The sender, on WhatsApp', 'Type one line. To a <em>number</em> or a <em>@username</em>.'],
+  [T.payIn, T.vaultIn, 'Pay', 'Every number up front. <em>Card, bank</em> or any <em>Stellar wallet</em>.'],
+  [T.vaultIn, T.paidIn, 'On Stellar', 'The dollars are <em>locked in a contract</em>, not in anyone\'s pocket.'],
+  [T.paidIn, T.lockIn, 'Nothing to forward', 'StarSends <em>tells them itself.</em>'],
+  [T.lockIn, T.claimIn, 'The receiver', 'It just <em>arrives.</em>'],
+  [T.claimIn, T.receipt, 'Their choice', 'Bank, mobile money, their own <em>Stellar wallet</em>, or keep dollars.'],
+  [T.receipt, T.end, 'Guaranteed', 'Paid out only when <em>delivered</em>. Or it comes back in 3 days.'],
+];
+function caption(t) {
+  const c = CAPS.find((c) => t >= c[0] && t < c[1]);
+  if (!c) { $('cap').style.opacity = 0; return; }
+  const k = Math.min(p(t, c[0], c[0] + .35), 1 - p(t, c[1] - .3, c[1]));
+  $('cap').style.opacity = k; $('cap').style.transform = `translateY(${(1 - eo(p(t, c[0], c[0] + .4))) * 30}px)`;
+  if ($('capk').dataset.v !== c[2]) { $('capk').textContent = c[2]; $('capt').innerHTML = c[3]; $('capk').dataset.v = c[2]; }
+}
+function pop(el, t, at) { const k = p(t, at, at + .32); el.style.opacity = t < at ? 0 : 1; el.style.transform = `scale(${.86 + .14 * back(k)}) translateY(${(1 - eo(k)) * 24}px)`; el.style.display = t < at ? 'none' : ''; }
+function tap(t, at, x, y) { // x,y inside the screen
+  const k = p(t, at - .15, at + .35); if (k <= 0 || k >= 1) return false;
+  const el = $('tap'); el.style.left = x + 'px'; el.style.top = y + 'px';
+  el.style.opacity = k < .3 ? k / .3 : 1 - (k - .3) / .7; el.style.transform = `scale(${.6 + .8 * k})`; return true;
+}
+function scr(id, a, b, t) { const o = Math.min(p(t, a, a + .3), 1 - p(t, b - .3, b)); show($(id), t >= a && t < b ? o : 0); return o; }
+
+function render(t) {
+  // title
+  const ti = Math.min(p(t, 0, .35), 1 - p(t, T.titleOut - .4, T.titleOut));
+  show($('title'), ti); $('title').style.transform = `scale(${1.08 - .08 * eo(p(t, 0, 2))})`;
+  document.querySelector('#title .s').style.transform = `rotate(${-20 + 20 * back(p(t, .05, .9))}deg) scale(${.4 + .6 * back(p(t, .05, .9))})`;
+  // phone visibility + camera
+  const ph = Math.min(p(t, T.chatIn - .3, T.chatIn + .2), 1 - p(t, T.end - .4, T.end));
+  const inVault = t >= T.vaultIn && t < T.vaultOut;
+  const vo = Math.min(p(t, T.vaultIn, T.vaultIn + .3), 1 - p(t, T.vaultOut - .3, T.vaultOut));
+  show($('phone'), inVault ? ph * (1 - vo) : ph);
+  $('phone').style.transform = `translateY(${(1 - eo(p(t, T.chatIn - .3, T.chatIn + .5))) * 260}px)`;
+  caption(t);
+
+  // tap ripple off by default
+  $('tap').style.opacity = 0;
+
+  // sender chat (first visit and paid visit)
+  scr('sA', T.chatIn - .3, T.payIn, t);
+  if (t >= T.paidIn && t < T.lockIn) scr('sA', T.paidIn, T.lockIn, t);
+  // typing
+  const msg = 'send 5 to @ana brl'; const n = Math.round(msg.length * p(t, T.type0, T.type1));
+  $('ain').innerHTML = t < T.type0 ? '<span class="ph">Message</span>' : (t < T.sent ? msg.slice(0, n) + '<span class="caret"></span>' : '<span class="ph">Message</span>');
+  pop($('a1'), t, T.sent); pop($('a2'), t, T.reply); pop($('a3'), t, T.paidBub);
+  if (t > T.paidIn) { $('a1').style.display = 'none'; }
+  tap(t, T.tapPay, 390, 1150);
+  $('a2b').style.background = (t > T.tapPay - .1 && t < T.tapPay + .3) ? '#fff6d6' : '#fff';
+
+  // pay page
+  scr('sP', T.payIn, T.vaultIn + .1, t);
+  $('sP').firstElementChild.style.transform = `translateY(${(1 - eo(p(t, T.payIn, T.payIn + .5))) * 200}px)`;
+  tap(t, T.tapCard, 390, 970);
+  $('pcard').style.filter = (t > T.tapCard - .1 && t < T.tapCard + .3) ? 'brightness(1.15)' : '';
+
+  // vault
+  show($('vault'), inVault ? vo : 0);
+  const ck = eio(p(t, T.coinIn, T.latch - .15));
+  $('coin').style.left = (540) + 'px'; $('coin').style.top = (-120 + ck * 680) + 'px';
+  $('coin').style.transform = `scale(${1 - .45 * ck})`; $('coin').style.opacity = t < T.latch - .05 ? 1 : 0;
+  const lk = back(p(t, T.latch - .05, T.latch + .25));
+  $('shackle').setAttribute('transform', `translate(0 ${-12 + 12 * lk})`);
+  document.querySelector('.vring').style.transform = `scale(${1 + .06 * Math.sin(p(t, T.latch, T.latch + .5) * Math.PI)})`;
+
+  // receiver lock screen
+  scr('sL', T.lockIn, T.chatBIn, t);
+  const nk = p(t, T.ping - .05, T.ping + .45);
+  $('lnot').style.opacity = t < T.ping - .05 ? 0 : 1;
+  $('lnot').style.transform = `translateY(${(1 - back(nk)) * -260}px) scale(${.92 + .08 * eo(nk)})`;
+  // camera push on the notification
+  const push = eio(p(t, T.ping + .3, T.ping + 1.6)) * (1 - p(t, T.lockTap, T.chatBIn));
+  if (t >= T.lockIn && t < T.chatBIn) $('phone').style.transform = `scale(${1 + .1 * push}) translateY(${-60 * push}px)`;
+  tap(t, T.lockTap, 390, 1010);
+
+  // receiver chat
+  scr('sB', T.chatBIn, T.claimIn, t); if (t >= T.chatDone && t < T.end) scr('sB', T.chatDone, T.end, t);
+  pop($('b1'), t, T.chatBIn + .1); pop($('b2'), t, T.chatDone + .35);
+  tap(t, T.tapGet, 390, 1150);
+
+  // collect
+  scr('sC', T.claimIn, T.receipt, t);
+  $('sC').firstElementChild.style.transform = `translateY(${(1 - eo(p(t, T.claimIn, T.claimIn + .5))) * 200}px)`;
+  $('c1').className = 'opt' + (t > T.tapBank ? ' on' : '');
+  tap(t, T.tapBank, 390, 530);
+
+  // receipt
+  const ro = scr('sR', T.receipt, T.chatDone, t);
+  $('rpath').setAttribute('stroke-dashoffset', 24 * (1 - eo(p(t, T.receipt + .2, T.receipt + .7))));
+  $('rchk').style.transform = `scale(${.5 + .5 * back(p(t, T.receipt, T.receipt + .45))})`;
+  ['st1', 'st2', 'st3', 'st4'].forEach((id, i) => { const k = p(t, T.receipt + .7 + i * .35, T.receipt + 1.0 + i * .35); $(id).style.opacity = k; $(id).style.transform = `translateX(${(1 - eo(k)) * -30}px)`; });
+  ['pr1', 'pr2'].forEach((id, i) => { const k = p(t, T.proof + i * .4, T.proof + .35 + i * .4); $(id).style.opacity = k; $(id).style.transform = `translateY(${(1 - eo(k)) * 30}px)`; });
+  const scroll = eio(p(t, T.proof - .3, T.proof + .5));
+  $('sR').firstElementChild.style.transform = `translateY(${-240 * scroll}px)`;
+
+  // end card
+  const eo2 = p(t, T.end, T.end + .5); show($('end'), eo2);
+  document.querySelector('#end .s').style.transform = `scale(${.5 + .5 * back(p(t, T.end, T.end + .6))}) rotate(${-15 + 15 * eo(p(t, T.end, T.end + .7))}deg)`;
+  $('stage').style.filter = `brightness(${1 - .5 * p(t, T.dur - .6, T.dur)})`;
+}
+render(0);
+</script>
+</body></html>
