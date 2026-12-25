@@ -2,8 +2,8 @@
 // StarSends bot (BOT_URL), with demo numbers and the test wallet W (testnet only):
 //   1. "send" on its own asks who to
 //   2. sharing a contact asks "How much to <name>?" with $5 / $10 / $20 buttons
-//   3. tapping $5 starts the send; paid from W, collected back to W
-//   4. "send <name> 1" works by the name from the contact, and "send" lists recent people
+//   3. tapping $5 starts the send
+//   4. "send <name> 1" works by the name from the contact (paid from W, collected back to W), and "send" lists recent people
 // It also tops up the test bot's treasury from W, which pays the card partner's fee on small card sends.
 import { Asset, Horizon, Keypair, Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { createHash } from "node:crypto";
@@ -58,16 +58,18 @@ const code = /\/pay\/([A-Z0-9]+)/.exec(pay.link.url)[1];
 log(`- Tapped $5: "${pay.text.split(".").slice(0, 2).join(".")}." (${code})`);
 const t0 = await api(`/api/transfers/${code}`);
 assert(t0.amountUsd === 5 && t0.currency === "MXN", "transfer is $5 to Ana in MXN");
-const { xdr } = await api(`/api/transfers/${code}/wallet/build`, { account: W.publicKey() });
-const tx = TransactionBuilder.fromXDR(xdr, Networks.TESTNET); tx.sign(W);
-await api(`/api/transfers/${code}/wallet/submit`, { xdr: tx.toXDR() });
-const msg = await waitFor("receiver's message", async () => last(await inbox(R), new RegExp(`claim/${code}`)), 90);
-await api(`/api/transfers/${code}/claim`, { k: new URL(msg.link.url).searchParams.get("k"), method: "wallet", address: W.publicKey() });
-const t1 = await waitFor(`${code} delivered`, async () => { const t = await api(`/api/transfers/${code}`); return t.status === "delivered" ? t : null; }, 150);
-log(`- Paid from W and collected back to W: ${t1.txHashes.at(-1).hash}`);
+// Pay a smaller one, by the contact's name, so W keeps enough test dollars for the other checks.
 const byName = await chat(S, "send ana 1");
-assert(/Send \$1\.00 to Ana\./.test(byName.text), "send by the contact's name");
-log(`- "send ana 1": "${byName.text.split(".").slice(0, 2).join(".")}."`);
+assert(/Send \$1\.00 to Ana\./.test(byName.text) && byName.link, "send by the contact's name");
+const code2 = /\/pay\/([A-Z0-9]+)/.exec(byName.link.url)[1];
+log(`- "send ana 1": "${byName.text.split(".").slice(0, 2).join(".")}." (${code2})`);
+const { xdr } = await api(`/api/transfers/${code2}/wallet/build`, { account: W.publicKey() });
+const tx = TransactionBuilder.fromXDR(xdr, Networks.TESTNET); tx.sign(W);
+await api(`/api/transfers/${code2}/wallet/submit`, { xdr: tx.toXDR() });
+const msg = await waitFor("receiver's message", async () => last(await inbox(R), new RegExp(`claim/${code2}`)), 90);
+await api(`/api/transfers/${code2}/claim`, { k: new URL(msg.link.url).searchParams.get("k"), method: "wallet", address: W.publicKey() });
+const t1 = await waitFor(`${code2} delivered`, async () => { const t = await api(`/api/transfers/${code2}`); return t.status === "delivered" ? t : null; }, 150);
+log(`- Paid from W and collected back to W: ${t1.txHashes.at(-1).hash}`);
 const list = await chat(S, "send");
 assert(list.buttons?.some((b) => b.title === "Ana") && list.buttons?.some((b) => b.title === "Someone new"), "recent people list");
 log(`- "send" again: a list with [${list.buttons.map((b) => b.title).join("] [")}]`);
