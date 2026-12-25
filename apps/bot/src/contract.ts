@@ -14,6 +14,15 @@ import {
   type Transaction,
 } from "@stellar/stellar-sdk";
 import { randomBytes } from "node:crypto";
+import { serial } from "./serial.js";
+
+/** The result code of a rejected transaction, like txBadSeq. */
+export function resultCode(er: unknown): string | undefined {
+  const r: any = er;
+  const rr = typeof r?.result === "function" ? r.result() : r?.result;
+  if (typeof rr?.type === "string") return rr.type; // newer SDK: { type: "txBadSeq" }
+  return typeof rr?.switch === "function" ? rr.switch()?.name : rr?.switch?.name;
+}
 
 export const RATE_SCALE = 10_000_000n;
 export const STROOPS = 10_000_000; // 7 decimals, like every Stellar asset
@@ -25,7 +34,12 @@ export class Soroban {
     this.server = new rpc.Server(rpcUrl);
   }
 
-  async submit(signer: Keypair, op: xdr.Operation, label = "tx"): Promise<{ result: unknown; hash: string }> {
+  /** One signer's transactions go one at a time, so two never share a sequence number. */
+  submit(signer: Keypair, op: xdr.Operation, label = "tx"): Promise<{ result: unknown; hash: string }> {
+    return serial(signer.publicKey(), () => this.submitNow(signer, op, label));
+  }
+
+  private async submitNow(signer: Keypair, op: xdr.Operation, label: string, attempt = 0): Promise<{ result: unknown; hash: string }> {
     const source = await this.server.getAccount(signer.publicKey());
     const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
       .addOperation(op)
@@ -34,7 +48,13 @@ export class Soroban {
     const prepared = (await this.server.prepareTransaction(tx)) as Transaction;
     prepared.sign(signer);
     const sent = await this.server.sendTransaction(prepared);
+    if ((sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") && attempt < 2) {
+      // A sequence number taken by another process, or a busy node: wait a moment and build it again.
+      const bad = sent.status === "TRY_AGAIN_LATER" || resultCode(sent.errorResult) === "txBadSeq";
+      if (bad) { await new Promise((r) => setTimeout(r, 1500)); return this.submitNow(signer, op, label, attempt + 1); }
+    }
     if (sent.status === "ERROR") throw new Error(`${label} rejected: ${JSON.stringify(sent.errorResult?.toXDR("base64"))}`);
+    if (sent.status === "TRY_AGAIN_LATER") throw new Error(`${label} not accepted by the network, try again`);
     for (let i = 0; i < 40; i++) {
       const got = await this.server.getTransaction(sent.hash);
       if (got.status === rpc.Api.GetTransactionStatus.SUCCESS) {

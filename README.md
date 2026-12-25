@@ -12,7 +12,7 @@ Built for **Stellar Hacks: Full Orbit**. Everything runs on Stellar **testnet**;
 | Website | https://starsends.vercel.app |
 | Bot server (status and contract ids) | https://bot-production-878945ae.up.railway.app/api/status |
 | Guarantee contract (testnet) | [`CDQSRLVL7XQT35NNGCIRFAHFN3USIUSPRWXO2H2D4XBGRFJ4CNSOP5ZI`](https://stellar.expert/explorer/testnet/contract/CDQSRLVL7XQT35NNGCIRFAHFN3USIUSPRWXO2H2D4XBGRFJ4CNSOP5ZI) |
-| Full transfers, card in to payout | [keep as dollars](https://starsends.vercel.app/r/3A24BCM8) · [bank payout](https://starsends.vercel.app/r/YPTSJZC5) · [Brazil, sent by username, collected to a Stellar wallet](https://starsends.vercel.app/r/HVR7JB7H) · [receiver told by the bot, no forwarding](https://starsends.vercel.app/r/8H698G9P) |
+| Full transfers, card in to payout | [keep as dollars](https://starsends.vercel.app/r/3A24BCM8) · [bank payout](https://starsends.vercel.app/r/YPTSJZC5) · [Brazil, sent by username, collected to a Stellar wallet](https://starsends.vercel.app/r/HVR7JB7H) · [receiver told by the bot, no forwarding](https://starsends.vercel.app/r/8H698G9P) · [started by sharing a contact, no card fee, to a wallet](https://starsends.vercel.app/r/44VEGXFE) · [same, to a bank account in reais](https://starsends.vercel.app/r/8583YZJX) |
 | Demo video (84 s) | [docs/demo.mp4](docs/demo.mp4) |
 | Motion film for X (45 s, vertical) | [docs/motion-film.mp4](docs/motion-film.mp4) |
 
@@ -84,12 +84,12 @@ WhatsApp's rules don't allow currency bots to talk crypto, so the bot only speak
 | Part | On testnet |
 | --- | --- |
 | Accounts | Real Stellar accounts, one per phone number (SEP-5 key, encrypted at rest with AES-256-GCM). Funded by friendbot; on mainnet StarSends would sponsor the reserve. |
-| Card or bank payment | Real SEP-10 + SEP-24 flow with **Stellar's test anchor** (testanchor.stellar.org). It sends real testnet USDC; the card itself is simulated by the anchor. The test anchor keeps a 10% fee, so a $10 payment locks $9, and the bot tells the sender. |
+| Card or bank payment | Real SEP-10 + SEP-24 flow with **Stellar's test anchor** (testanchor.stellar.org). It sends real testnet USDC; the card itself is simulated by the anchor. The test anchor keeps a 10% fee. On sends under $20 StarSends pays that fee from its treasury, so the full amount is locked (the receipt shows "Card partner fee: Paid by StarSends"); on bigger sends what arrived is locked and the bot tells the sender. |
 | Dollars | Circle's testnet USDC (the anchor's asset), through its Stellar Asset Contract. |
 | Guarantee contract | Real Soroban contract, deployed by the server on first start. |
 | Exchange rate | **Simulated.** Reflector's testnet FX feed has none of these currencies, so the server deploys a labelled mock SEP-40 feed (`contracts/mock-oracle`) with mid-market rates from Dec 24-25, 2026 (about 1,515 NGN, 19.93 MXN, 3,480 COP, 1,629 ARS, 5.65 BRL per USD, and 1 for the US dollar; `apps/bot/src/currencies.ts`) and refreshes it every 6 hours. Point it at Reflector for a currency it covers. |
 | Payout partner | **Simulated by StarSends' own key.** "Keep as dollars" is a real on-chain payment to the receiver. Bank or mobile money payout is a simulated reference (`SIM-…`) recorded as the delivery proof; a licensed partner (SEP-31 receiving anchor) would pay it and put its own receipt there. |
-| WhatsApp | Real WhatsApp Cloud API client and webhook (signature-checked). The `/try` page talks to the same bot through fictional 555-01xx numbers, so anyone can try it without being added to a Meta test number. |
+| WhatsApp | Real WhatsApp Cloud API client and webhook (signature-checked). For judging, the bot's own WhatsApp number is not connected: the `/try` page talks to the same live bot through fictional 555-01xx numbers and demo usernames, so anyone can try every flow without being added to a Meta test number. |
 
 ## Repository layout
 
@@ -99,6 +99,7 @@ WhatsApp's rules don't allow currency bots to talk crypto, so the bot only speak
 | `contracts/mock-oracle` | Labelled stand-in SEP-40 price feed for currencies Reflector lacks |
 | `apps/bot` | Bot server (Node, Hono): WhatsApp webhook, accounts, payments, payouts, refunds, self-setup on testnet |
 | `apps/web` | Next.js site on Vercel: try page, pay, claim, receipt, account and key export |
+| `apps/bot/scripts` | End-to-end checks against a running bot on testnet (sending, wallets, countries, notifications, the usual place, three payouts through one partner at once), each also a GitHub Actions workflow |
 | `scripts/testnet-smoke.sh` | Standalone testnet run of the contract with the Stellar CLI (CI job "Testnet run") |
 
 ## Run it
@@ -133,7 +134,7 @@ States: `Funded -> Accepted -> Delivered`, or `Refunded` (after the deadline, an
 
 ## Not done yet
 
-- Real payout partners per country (SEP-31) and a live NGN price feed.
+- Real payout partners per country (SEP-31) and live price feeds for the 7 currencies.
 - Muxed (`M…`) addresses and SEP-7 pay links for wallets that open them.
 - Sponsored account reserves instead of friendbot.
 - Postgres instead of a JSON file for the bot's store.

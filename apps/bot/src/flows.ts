@@ -7,6 +7,7 @@ import { RATE_SCALE, STROOPS } from "./contract.js";
 import { decrypt, receiverHash } from "./crypto.js";
 import type { Chain } from "./setup.js";
 import type { PendingTransfer, Store, User } from "./store.js";
+import { serial } from "./serial.js";
 import { keypairFromPhrase } from "./wallet.js";
 
 /** On card sends below this, StarSends pays the card partner's fee. */
@@ -159,55 +160,85 @@ export class Payments {
       await this.store.putUser({ ...u, defaultPayout: { method: payout.method, account: payout.account, provider: payout.provider, name: payout.name, memo: payout.memo } });
     }
     if (t.status !== "funded" || t.contractTransferId == null) throw new Error(`transfer is ${t.status}`);
+    if (this.busy.has(code)) throw new Error("already collecting");
     t.status = "claimed";
     t.payout = payout;
+    if (payout.method !== "keep" && payout.method !== "wallet") {
+      // Testnet: the bank or mobile money payout is simulated. A real partner would pay it and put its own receipt here.
+      payout.ref = `SIM-${randomBytes(4).toString("hex").toUpperCase()}`;
+    }
+    t.error = undefined;
     await this.save(t);
-    const id = t.contractTransferId;
+    await this.deliver(t);
+  }
+
+  /**
+   * Accept, confirm and pay out, picking up where an earlier try stopped: each step that already
+   * has its transaction on the receipt is skipped, and the contract's own state is checked before
+   * accepting or confirming again. A failed try is picked up again by tick().
+   */
+  private async deliver(t: PendingTransfer): Promise<void> {
+    const payout = t.payout!;
+    const phone = t.toPhone;
+    const id = t.contractTransferId!;
+    const did = (label: string) => t.txHashes.some((h) => h.startsWith(`${label}|`));
+    const onChain = async (): Promise<string> => JSON.stringify((await this.chain.guarantee.get(id).catch(() => null))?.status ?? "");
+    this.busy.add(t.code);
     try {
       const partner = this.chain.partnerFor(t.currency);
-      const a = await this.chain.guarantee.accept(partner, id);
-      await this.save(t, "Payout partner accepted", a.hash);
+      if (!did("Payout partner accepted")) {
+        const st = await onChain();
+        if (st.includes("Funded") || st === "") {
+          const a = await this.chain.guarantee.accept(partner, id);
+          await this.save(t, "Payout partner accepted", a.hash);
+        }
+      }
       const paid = t.amountUsd * 0.99;
-      let proof: Buffer;
+      const confirm = async (proof: Buffer) => {
+        if (did("Delivery confirmed, contract paid out")) return;
+        if ((await onChain()).includes("Delivered")) return;
+        const c = await this.chain.guarantee.confirm(partner, id, proof);
+        await this.save(t, "Delivery confirmed, contract paid out", c.hash);
+      };
       let done: string;
       if (payout.method === "keep") {
         // Confirm first (the partner receives the dollars), then pass them straight on to the receiver.
         const receiver = await this.bot.userFor(phone);
         if (receiver.phraseEnc) await this.ledger.ensureAccount(this.keyOf(receiver));
-        proof = sha(`keep|${t.code}|${receiver.publicKey}`);
-        const c = await this.chain.guarantee.confirm(partner, id, proof);
-        await this.save(t, "Delivery confirmed, contract paid out", c.hash);
-        const h = await this.pay(partner, receiver.publicKey, paid, `StarSends ${t.code}`);
-        await this.save(t, "Dollars added to the receiver's StarSends balance", h);
+        await confirm(sha(`keep|${t.code}|${receiver.publicKey}`));
+        const label = "Dollars added to the receiver's StarSends balance";
+        if (!did(label)) await this.save(t, label, await this.pay(partner, receiver.publicKey, paid, `StarSends ${t.code}`));
         done = `${money(paid)} is now in your StarSends balance. Type balance to see it.`;
       } else if (payout.method === "wallet" && payout.account) {
         // Straight to the receiver's own Stellar wallet (LOBSTR, Vesseo, Beans, Freighter, an exchange...).
-        proof = sha(`wallet|${t.code}|${payout.account}|${payout.memo ?? ""}`);
-        const c = await this.chain.guarantee.confirm(partner, id, proof);
-        await this.save(t, "Delivery confirmed, contract paid out", c.hash);
-        const h = await this.pay(partner, payout.account, paid, payout.memo);
-        await this.save(t, "Dollars sent to the receiver's own Stellar wallet", h);
-        payout.ref = h;
+        await confirm(sha(`wallet|${t.code}|${payout.account}|${payout.memo ?? ""}`));
+        const label = "Dollars sent to the receiver's own Stellar wallet";
+        if (!did(label)) {
+          const h = await this.pay(partner, payout.account, paid, payout.memo);
+          payout.ref = h;
+          await this.save(t, label, h);
+        }
         done = `${money(paid)} (USDC) is in your Stellar wallet ${short(payout.account)}.`;
       } else {
-        // Testnet: the bank or mobile money payout is simulated. A real partner would pay it and put its own receipt here.
-        payout.ref = `SIM-${randomBytes(4).toString("hex").toUpperCase()}`;
-        proof = sha(`bank|${t.code}|${payout.ref}`);
-        const c = await this.chain.guarantee.confirm(partner, id, proof);
-        await this.save(t, "Delivery confirmed, contract paid out", c.hash);
+        if (!payout.ref) payout.ref = `SIM-${randomBytes(4).toString("hex").toUpperCase()}`;
+        await confirm(sha(`bank|${t.code}|${payout.ref}`));
         const amt = t.quotedRate ? local(paid * t.quotedRate, t.currency) : money(paid);
         done = `${amt} is on its way to your ${payout.provider ?? "account"} (test network: payout simulated, reference ${payout.ref}).`;
       }
       t.status = "delivered";
+      t.error = undefined;
       t.payout = { ...payout, account: payout.account ? (payout.method === "wallet" ? short(payout.account) : `••••${payout.account.slice(-4)}`) : undefined };
       await this.save(t);
       await this.wa.text(phone, `★ Done. ${done}\nReceipt: ${this.cfg.WEB_URL}/r/${t.code}`);
       await this.wa.text(t.fromPhone, `★ Delivered. ${await this.bot.senderLabel(t)} got your ${money(t.amountUsd)}. Receipt: ${this.cfg.WEB_URL}/r/${t.code}`);
     } catch (e: any) {
       t.error = String(e?.message ?? e).slice(0, 300);
+      t.deliverTries = (t.deliverTries ?? 0) + 1;
       await this.save(t);
-      console.error(`[claim ${t.code}]`, e);
+      console.error(`[deliver ${t.code}]`, e);
       throw e;
+    } finally {
+      this.busy.delete(t.code);
     }
   }
 
@@ -265,7 +296,12 @@ export class Payments {
     }
   }
 
-  private async pay(from: Keypair, to: string, usd: number, memo?: string | null): Promise<string> {
+  private pay(from: Keypair, to: string, usd: number, memo?: string | null): Promise<string> {
+    // Same queue as the contract calls: a partner's payout never races its own accept or confirm.
+    return serial(from.publicKey(), () => this.payNow(from, to, usd, memo));
+  }
+
+  private async payNow(from: Keypair, to: string, usd: number, memo?: string | null): Promise<string> {
     const acct = await this.chain.horizon.loadAccount(from.publicKey());
     const tx = new TransactionBuilder(acct, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET, memo: memoOf(memo) })
       .addOperation(Operation.payment({ destination: to, asset: this.chain.usdc, amount: usd.toFixed(7) }))
@@ -443,6 +479,9 @@ export class Payments {
             t.error = `payment ${s.status}`;
             await this.save(t);
           }
+        } else if (t.status === "claimed" && t.error && t.payout && t.contractTransferId != null && !this.busy.has(t.code) && (t.deliverTries ?? 0) < 5 && !(t.deadline && now > t.deadline - 60)) {
+          // A payout that stopped part way (for example the network was busy): finish it.
+          await this.deliver(t);
         } else if ((t.status === "funded" || t.status === "claimed") && t.deadline && now > t.deadline + 5 && t.contractTransferId != null) {
           const r = await this.chain.guarantee.refund(this.chain.admin, t.contractTransferId);
           t.status = "refunded";

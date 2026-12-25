@@ -45,6 +45,7 @@ export interface PendingTransfer {
   error?: string | null;
   partnerFeeUsd?: number | null; // kept by the card/bank payment partner
   feeCoveredUsd?: number | null; // the partner fee StarSends paid for the sender (small card sends)
+  deliverTries?: number; // failed payout tries, picked up again by tick()
   declined?: boolean; // the receiver sent it back
 }
 
