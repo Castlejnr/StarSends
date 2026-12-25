@@ -6,3 +6,8 @@ node_modules/
 *.wasm
 .vercel
 .DS_Store
+*.tsbuildinfo
+# film render output (rebuilt by docs/motion-film: audio.py, master.py, capture.mjs)
+docs/motion-film/frames/
+docs/motion-film/mix.wav
+docs/motion-film/mix_raw.wav

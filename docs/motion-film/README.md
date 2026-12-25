@@ -14,3 +14,5 @@ ffmpeg -framerate 30 -i frames/f%05d.jpg -i mix.wav -c:v libx264 -crf 18 -pix_fm
 ```
 
 The names (@tom, Ana Souza and the other contacts, Banco Azul) are illustrations. The rate, fees, receipt code, payout reference and the two proof hashes come from a live testnet send on Dec 25, 2026 (receipt 8583YZJX, collected to a test bank account; StarSends paid the card partner's fee). The film is labelled as shown on the Stellar test network.
+
+The rendered frames and the sound mix aren't kept in the repo: `python3 audio.py && python3 master.py 13.7` rebuilds `mix.wav`, and `capture.mjs` rebuilds the frames.

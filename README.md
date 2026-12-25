@@ -4,7 +4,7 @@
 
 StarSends is a WhatsApp money bot built on [Stellar](https://stellar.org). Your phone number is your account, like Telegram's built-in wallet but for WhatsApp, where most of Stellar's real users already chat. Every transfer is held by a Soroban smart contract that only pays out once delivery is confirmed, and refunds the sender if it isn't delivered in time.
 
-Built for **Stellar Hacks: Full Orbit**. Everything runs on Stellar **testnet**; no real money moves.
+Built for **Stellar Hacks: Full Orbit**. Everything runs on Stellar **testnet**; no real money moves. Two parts are simulated, and said so wherever they appear: the exchange rates come from a labelled mock price feed, and bank and mobile money payouts are a recorded reference rather than a real bank transfer (see [What is real and what is simulated](#what-is-real-and-what-is-simulated)).
 
 | | |
 | --- | --- |
@@ -15,6 +15,20 @@ Built for **Stellar Hacks: Full Orbit**. Everything runs on Stellar **testnet**;
 | Full transfers, card in to payout | [keep as dollars](https://starsends.vercel.app/r/3A24BCM8) · [bank payout](https://starsends.vercel.app/r/YPTSJZC5) · [Brazil, sent by username, collected to a Stellar wallet](https://starsends.vercel.app/r/HVR7JB7H) · [receiver told by the bot, no forwarding](https://starsends.vercel.app/r/8H698G9P) · [started by sharing a contact, no card fee, to a wallet](https://starsends.vercel.app/r/44VEGXFE) · [same, to a bank account in reais](https://starsends.vercel.app/r/8583YZJX) |
 | Demo video (84 s) | [docs/demo.mp4](docs/demo.mp4) |
 | Motion film for X (45 s, vertical) | [docs/motion-film.mp4](docs/motion-film.mp4) |
+
+### One full transfer on testnet, step by step
+
+Receipt [8583YZJX](https://starsends.vercel.app/r/8583YZJX): $5 to Brazil, started by sharing a contact, paid by card through Stellar's test anchor, collected to a bank account (simulated payout, reference SIM-4658FB56). Every step is a testnet transaction:
+
+| Step | Transaction |
+| --- | --- |
+| Card or bank payment arrived (test anchor, SEP-24) | [`e16d1fd74932ab8e314e4be9d0346707d0fb02f01c2aec90ada704fd015b3cb7`](https://stellar.expert/explorer/testnet/tx/e16d1fd74932ab8e314e4be9d0346707d0fb02f01c2aec90ada704fd015b3cb7) |
+| StarSends paid the card partner's fee | [`3d9d7c5e3b24ff683ab78dacc3324e5bb5fc6f759a98b53334e354ca3e82d902`](https://stellar.expert/explorer/testnet/tx/3d9d7c5e3b24ff683ab78dacc3324e5bb5fc6f759a98b53334e354ca3e82d902) |
+| Money locked in the guarantee contract | [`ec1f33dd5373a6928f1ae682373503df55476f0ccf66466711b8fe972b704c16`](https://stellar.expert/explorer/testnet/tx/ec1f33dd5373a6928f1ae682373503df55476f0ccf66466711b8fe972b704c16) |
+| Payout partner accepted | [`3499eb3437888d08b8e40164fb1ceeb1e673129d22789fce3bad2b4fd30d87bf`](https://stellar.expert/explorer/testnet/tx/3499eb3437888d08b8e40164fb1ceeb1e673129d22789fce3bad2b4fd30d87bf) |
+| Delivery confirmed, contract paid out | [`2d6a9ce7a965ab6511b26968e2b6cc4cd0d06c3cdd226bf48b7fa7b7f13e7362`](https://stellar.expert/explorer/testnet/tx/2d6a9ce7a965ab6511b26968e2b6cc4cd0d06c3cdd226bf48b7fa7b7f13e7362) |
+
+A second one, collected to a Stellar wallet: receipt [AV7FKAR6](https://starsends.vercel.app/r/AV7FKAR6), locked in [`8035da5e8f65160fa7025d0c8c9ae367e83d2fa8435b5c5860813d277d0749ac`](https://stellar.expert/explorer/testnet/tx/8035da5e8f65160fa7025d0c8c9ae367e83d2fa8435b5c5860813d277d0749ac), paid out in [`8324e559b3540d29bd0db4d90b0e6c65debb5b9dbd9cf2639472d1af6e48d810`](https://stellar.expert/explorer/testnet/tx/8324e559b3540d29bd0db4d90b0e6c65debb5b9dbd9cf2639472d1af6e48d810), USDC to the wallet in [`f259c2068c006f1fab90dacf0d03bdcc64085d9f0f8e42ace9409a3a3fcae26a`](https://stellar.expert/explorer/testnet/tx/f259c2068c006f1fab90dacf0d03bdcc64085d9f0f8e42ace9409a3a3fcae26a).
 
 ## Who it's for
 
@@ -100,9 +114,19 @@ WhatsApp's rules don't allow currency bots to talk crypto, so the bot only speak
 | `apps/bot` | Bot server (Node, Hono): WhatsApp webhook, accounts, payments, payouts, refunds, self-setup on testnet |
 | `apps/web` | Next.js site on Vercel: try page, pay, claim, receipt, account and key export |
 | `apps/bot/scripts` | End-to-end checks against a running bot on testnet (sending, wallets, countries, notifications, the usual place, three payouts through one partner at once), each also a GitHub Actions workflow |
+| `AGENTS.md` | Short notes for AI agents and reviewers: layout, commands, what is simulated |
 | `scripts/testnet-smoke.sh` | Standalone testnet run of the contract with the Stellar CLI (CI job "Testnet run") |
 
 ## Run it
+
+**Quickest check (about 5 minutes, nothing to install):**
+
+1. Open https://starsends.vercel.app/try and pick a country. Type `hi` in the receiver chat, then tap **+** in the sender chat, share the contact and tap **$5**.
+2. Tap **Pay $5.00**, then **Pay $5.00 by card or bank**, and fill Stellar's test anchor form with any test details (amount 5).
+3. After about a minute the receiver chat gets its own message. Tap **Get my money** and pick bank, a Stellar wallet or dollars.
+4. Open the receipt and tap any step: each one opens its transaction on stellar.expert.
+
+**Build and test it yourself.** You need Node 22 or later, Rust 1.91 or later with the `wasm32v1-none` target (`rustup target add wasm32v1-none`), stellar-cli 30 or later to build the wasm, and Docker to run the bot server. The two test commands need no network access to Stellar:
 
 ```bash
 # contract tests and wasm
