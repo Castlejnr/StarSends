@@ -2,7 +2,7 @@
 
 A vertical film for X and phones, made the same way as the LiveBags films: one idea per beat, big readable phone screens in StarSends' own look, and sound made in code, where every sound has a cause on screen.
 
-- `film.html`: the film. `render(t)` draws any moment. The screens use the live product's wording, rates and flow (send by username, pay, locked in the guarantee contract, the bot tells the receiver itself, collect, delivered, proof on Stellar).
+- `film.html`: the film. `render(t)` draws any moment. The screens use the live product's wording, rates and flow (send by username, pay, locked in the guarantee contract, the bot tells the receiver itself, the money goes to the receiver's usual place on its own, delivered, proof on Stellar). The phone is drawn as an iPhone on iOS 26 with the current WhatsApp design: glass header, floating glass chat bar, rounder bubbles, link buttons inside the bubble. It uses no WhatsApp logo or wallpaper art.
 - `capture.mjs`: steps the clock and saves frames with headless Chromium (Playwright).
 - `audio.py` + `master.py`: the score and sound design (124 BPM, F major, the LiveBags palette). The music drops out before the receiver's notification so the ping lands alone, then the full track comes back on "Delivered". Mastered to about -14 LUFS for social feeds.
 

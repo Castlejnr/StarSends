@@ -286,7 +286,7 @@ def sparkle(t0, g=1.0):
 # Film beats (s), the same numbers as film.html
 F = dict(title=0, star=0.6, chatIn=3.2, type0=3.9, type1=5.6, sent=5.9, reply=6.9, tapPay=9.6, payIn=10.0, tapCard=12.9,
          vaultIn=13.4, coinIn=13.6, latch=15.2, paidIn=16.9, paidBub=17.5, drop=20.85, ping=22.0, lockTap=24.2,
-         chatBIn=24.6, tapGet=26.3, claimIn=26.7, tapBank=28.4, hit=15 * BAR, proof=32.4, chatDone=34.6, end=19 * BAR, fin=41.6)
+         chatBIn=24.6, autoBub=24.8, doneBub=27.4, tapRcpt=28.6, hit=15 * BAR, proof=32.4, chatDone=34.6, end=19 * BAR, fin=41.6)
 CH = [([65, 69, 72], 41), ([64, 67, 72], 36), ([62, 65, 69], 38), ([62, 65, 70], 34)]
 HOOK = [77, 76, 72, 74, 72, 69, 72, 81]
 for b in range(1, 19):
@@ -351,9 +351,11 @@ riser(18.4, F['drop'], 0.55)
 # ...silence, then the hero: the receiver's phone lights up, alone and close
 ping(F['ping'], 1.25)
 put(sfx, F['ping'] + 0.6, whoosh(1.0, 200, 900), 0.12)
-put(sfx, F['lockTap'], tap(), 1.0); put(sfx, F['chatBIn'], whoosh(0.35, 400, 4000), 0.4); pop_in(F['chatBIn'] + 0.1)
-put(sfx, F['tapGet'], tap(), 1.0); put(sfx, F['claimIn'], whoosh(0.42, 250, 2200), 0.5)
-put(sfx, F['tapBank'], tap(), 1.1); put(sfx, F['tapBank'] + 0.05, haptic(0.14, 180), 0.7)
+put(sfx, F['lockTap'], tap(), 1.0); put(sfx, F['chatBIn'], whoosh(0.35, 400, 4000), 0.4); pop_in(F['autoBub'])
+# the money goes to their usual place on its own: a soft coin, then the "Done" bubble
+put(sfx, F['autoBub'] + 0.1, coin_clink(0.7), 0.22)
+pop_in(F['doneBub'], 1.0, True); put(sfx, F['doneBub'] + 0.05, coin_clink(0.8), 0.28)
+put(sfx, F['tapRcpt'], tap(), 1.1); put(sfx, F['tapRcpt'] + 0.05, haptic(0.14, 180), 0.7)
 riser(27.0, F['hit'], 0.6)
 # DELIVERED: the drop
 impact(F['hit'], 1.2); sparkle(F['hit'] + 0.05, 0.9); put(sfx, F['hit'] + 0.2, bell([note_hz(84), note_hz(88), note_hz(91)], 1.4, 0.5), 0.55)
