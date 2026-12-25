@@ -28,8 +28,8 @@ jobs:
           # Only main moves "latest"; other branches get their commit tag alone,
           # so a preview build can never change what production runs.
           tags: |
-            ${{ github.ref == 'refs/heads/main' && 'ghcr.io/castlejnr2-droid/starsends-bot:latest' || '' }}
-            ghcr.io/castlejnr2-droid/starsends-bot:${{ github.sha }}
+            ${{ github.ref == 'refs/heads/main' && 'ghcr.io/castlejnr/starsends-bot:latest' || '' }}
+            ghcr.io/castlejnr/starsends-bot:${{ github.sha }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.description=StarSends WhatsApp bot server (Stellar testnet)
