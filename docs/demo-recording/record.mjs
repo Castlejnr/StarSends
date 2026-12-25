@@ -187,7 +187,7 @@ try {
     ev("X:scroll");
     await rc.mouse.wheel(0, 450); await sleep(2500);
     ev("X:proof");
-    await rc.getByRole("button", { name: /^Show/ }).first().click().catch(() => {}); await sleep(1500);
+    await rc.locator("summary", { hasText: "Proof on Stellar" }).first().click().catch(() => {}); await sleep(1500);
     await rc.mouse.wheel(0, 500); await sleep(4000);
     await dump(rc, "receipt");
     ev("X:end");
@@ -216,7 +216,7 @@ try {
     ev("X:scroll");
     await rc.mouse.wheel(0, 450); await sleep(2500);
     ev("X:proof");
-    await rc.getByRole("button", { name: /^Show/ }).first().click().catch(() => {}); await sleep(1500);
+    await rc.locator("summary", { hasText: "Proof on Stellar" }).first().click().catch(() => {}); await sleep(1500);
     await rc.mouse.wheel(0, 500); await sleep(4000);
     await dump(rc, "receipt");
     ev("X:end");
