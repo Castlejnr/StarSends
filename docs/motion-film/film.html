@@ -61,6 +61,29 @@
   .field .tx { flex:1; overflow:hidden; }
   .mic { width:84px; height:84px; border-radius:42px; background:#25d366; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,.15); }
   .caret { display:inline-block; width:3px; height:34px; background:#25d366; vertical-align:-6px; margin-left:2px; }
+  /* attach sheet, contact picker, contact card, reply buttons */
+  .sheetA { position:absolute; left:16px; right:16px; bottom:150px; border-radius:44px; padding:14px 0; z-index:66; opacity:0; }
+  .srow { display:flex; align-items:center; gap:26px; height:84px; padding:0 34px; font:400 31px Inter; color:var(--ink); }
+  .srow + .srow { border-top:1.5px solid rgba(0,0,0,.06); }
+  .srow.hl { background:rgba(0,0,0,.06); }
+  .sic { width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; }
+  .pick { position:absolute; left:0; right:0; top:110px; bottom:0; background:#f2f2f7; border-radius:40px 40px 0 0; z-index:67; transform:translateY(1500px); box-shadow:0 -10px 40px rgba(0,0,0,.18); }
+  .pick .hd { display:flex; justify-content:space-between; align-items:center; padding:34px 36px 18px; font:600 32px Inter; color:#000; }
+  .pick .hd span { font:400 30px Inter; color:#007aff; }
+  .pick .srch { margin:0 28px 18px; height:70px; border-radius:20px; background:#e3e3e8; display:flex; align-items:center; padding:0 22px; gap:14px; font:400 30px Inter; color:#8e8e93; }
+  .pick .lt { margin:0 28px; padding:6px 0 10px; font:600 24px Inter; color:#8e8e93; }
+  .pick .grp { margin:0 28px; background:#fff; border-radius:24px; overflow:hidden; }
+  .prow2 { display:flex; align-items:center; gap:22px; height:104px; padding:0 26px; font:400 31px Inter; color:#000; }
+  .prow2 + .prow2 { border-top:1.5px solid #e5e5ea; }
+  .prow2.hl { background:#e5e5ea; }
+  .pav { width:68px; height:68px; border-radius:34px; color:#fff; font:600 30px/68px Inter; text-align:center; }
+  .ccard { display:flex; align-items:center; gap:20px; padding:6px 0 14px; font:600 30px Inter; color:var(--ink); }
+  .ccard .pav { width:76px; height:76px; border-radius:38px; line-height:76px; }
+  .ccta { margin:4px -22px -10px; border-top:1.5px solid rgba(0,0,0,.08); height:70px; display:flex; align-items:center; justify-content:center; color:var(--wa-link); font:500 28px Inter; }
+  .rbtns { display:flex; flex-direction:column; gap:6px; max-width:80%; margin-top:-4px; transform-origin:0 0; }
+  .rbtn { height:76px; border-radius:24px; background:#fff; display:flex; align-items:center; justify-content:center; gap:12px; color:var(--wa-link); font:500 30px Inter; box-shadow:0 1.5px 1px rgba(11,20,26,.10); }
+  .rbtn.on { background:#e9edef; }
+  .nofee { margin-top:22px; display:flex; gap:16px; align-items:center; padding:20px 24px; border-radius:22px; background:#e7f7ec; color:#15603a; font:600 28px/1.3 Inter; }
   /* iOS keyboard */
   .kb { position:absolute; left:0; right:0; bottom:0; height:560px; background:rgba(214,217,224,.96); backdrop-filter:blur(20px); z-index:65; border-radius:46px 46px 0 0; padding:24px 10px 0; }
   .sug { display:flex; justify-content:space-around; font:400 28px Inter; color:#111; height:64px; align-items:center; border-bottom:0; margin-bottom:8px; }
@@ -146,11 +169,14 @@
       </div>
       <div class="log" id="logA">
         <div class="date glass">Today</div>
-        <div class="b o" id="a1">send 5 to @ana brl<span class="tm">11:46 <svg width="30" height="18" viewBox="0 0 30 18"><path d="M2 10l5 5L17 3M12 15l1 1L25 3" fill="none" stroke="#53bdeb" stroke-width="2.6" stroke-linecap="round"/></svg></span></div>
-        <div class="b" id="a2">Send $5.00 to @ana. They get about 28 BRL after a 1% fee.<br><br>I'll tell @ana on WhatsApp as soon as you pay.<br><br>Your money is held safely until it's delivered. If it isn't delivered in time, it comes back to you.<span class="tm">11:46</span>
+        <div class="b o" id="a0"><div class="ccard"><div class="pav" style="background:#5b8def">A</div>Ana Souza</div><span class="tm" style="margin-top:-6px">11:46 <svg width="30" height="18" viewBox="0 0 30 18"><path d="M2 10l5 5L17 3M12 15l1 1L25 3" fill="none" stroke="#53bdeb" stroke-width="2.6" stroke-linecap="round"/></svg></span><div class="ccta">Message</div></div>
+        <div class="b" id="a1">How much to Ana? Tap one, or type any amount, like 15.<span class="tm">11:46</span></div>
+        <div class="rbtns" id="a1b"><div class="rbtn" id="r5"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M11 6L4 13l7 7M4 13h12a6 6 0 0 1 6 6v1" fill="none" stroke="#00796b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>$5</div><div class="rbtn"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M11 6L4 13l7 7M4 13h12a6 6 0 0 1 6 6v1" fill="none" stroke="#00796b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>$10</div><div class="rbtn"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M11 6L4 13l7 7M4 13h12a6 6 0 0 1 6 6v1" fill="none" stroke="#00796b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>$20</div></div>
+        <div class="b o" id="a1c">$5<span class="tm">11:46 <svg width="30" height="18" viewBox="0 0 30 18"><path d="M2 10l5 5L17 3M12 15l1 1L25 3" fill="none" stroke="#53bdeb" stroke-width="2.6" stroke-linecap="round"/></svg></span></div>
+        <div class="b" id="a2">Send $5.00 to Ana. They get about 28 BRL after a 1% fee.<br><br>I'll tell Ana on WhatsApp as soon as you pay.<span class="tm">11:46</span>
           <div class="cta" id="a2b"><svg width="28" height="28" viewBox="0 0 28 28"><path d="M11 5H5v18h18v-6M15 3h10v10M25 3L12 16" fill="none" stroke="#00796b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Pay $5.00</div></div>
-        <div class="b" id="a3">★ Paid (the card payment partner kept a $0.50 fee). Your $4.50 is on its way to @ana, straight to the place they picked. If it isn't delivered in 3 days, it comes back to you.<span class="tm">11:47</span></div>
-        <div class="b" id="a4">★ Delivered. @ana got your $4.50. Receipt: <span class="ln">starsends.vercel.app/r/8H698G9P</span><span class="tm">11:47</span></div>
+        <div class="b" id="a3">★ Paid. No card fee: StarSends paid it for you. Your $5.00 is on its way to Ana, straight to the place they picked. If it isn't delivered in 3 days, it comes back to you.<span class="tm">11:47</span></div>
+        <div class="b" id="a4">★ Delivered. Ana got your $5.00. Receipt: <span class="ln">starsends.vercel.app/r/44VEGXFE</span><span class="tm">11:47</span></div>
       </div>
       <div class="bar" id="barA">
         <div class="circ glass" style="width:84px"><svg width="34" height="34" viewBox="0 0 34 34"><path d="M17 4v26M4 17h26" stroke="#111" stroke-width="3.4" stroke-linecap="round"/></svg></div>
@@ -160,6 +186,10 @@
         <div class="mic" id="micA"><svg width="30" height="40" viewBox="0 0 30 40" id="micI"><rect x="9" y="2" width="12" height="22" rx="6" fill="#fff"/><path d="M3 18a12 12 0 0 0 24 0M15 30v7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
           <svg width="36" height="36" viewBox="0 0 36 36" id="sendI" style="display:none"><path d="M4 18l28-13-9 28-5-11z" fill="#fff"/></svg></div>
       </div>
+      <div class="sheetA glass" id="att" style="background:rgba(255,255,255,.82)"><div class="srow" id="attPhotos"><div class="sic" style="background:#007aff"><svg width="40" height="40" viewBox="0 0 40 40"><rect x="6" y="8" width="28" height="24" rx="5" fill="none" stroke="#fff" stroke-width="3"/><circle cx="14" cy="16" r="3" fill="#fff"/><path d="M8 30l9-9 6 6 4-4 7 7" fill="none" stroke="#fff" stroke-width="3"/></svg></div>Photos</div><div class="srow" id="attCamera"><div class="sic" style="background:#8e8e93"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M6 13h6l3-5h10l3 5h6v19H6z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="21" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg></div>Camera</div><div class="srow" id="attLocation"><div class="sic" style="background:#34c759"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M20 34s-10-10-10-17a10 10 0 0 1 20 0c0 7-10 17-10 17z" fill="none" stroke="#fff" stroke-width="3"/><circle cx="20" cy="17" r="3.5" fill="#fff"/></svg></div>Location</div><div class="srow" id="attContact"><div class="sic" style="background:#8e8e93"><svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="14" r="6" fill="none" stroke="#fff" stroke-width="3"/><path d="M8 33c1-7 6-10 12-10s11 3 12 10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div>Contact</div><div class="srow" id="attDocument"><div class="sic" style="background:#007aff"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M11 5h13l7 7v23H11z M24 5v7h7" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>Document</div><div class="srow" id="attPoll"><div class="sic" style="background:#ffcc00"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M10 30V18M18 30V10M26 30V22M33 30H7" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg></div>Poll</div><div class="srow" id="attEvent"><div class="sic" style="background:#ff3b30"><svg width="40" height="40" viewBox="0 0 40 40"><rect x="7" y="9" width="26" height="24" rx="5" fill="none" stroke="#fff" stroke-width="3"/><path d="M7 16h26M14 5v7M26 5v7" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div>Event</div></div>
+      <div class="pick" id="pick"><div class="hd"><span>Cancel</span>Share Contact<span style="opacity:0">x</span></div>
+        <div class="srch"><svg width="28" height="28" viewBox="0 0 28 28"><circle cx="12" cy="12" r="8" fill="none" stroke="#8e8e93" stroke-width="3"/><path d="M18 18l7 7" stroke="#8e8e93" stroke-width="3" stroke-linecap="round"/></svg>Search</div>
+        <div class="lt">CONTACTS</div><div class="grp"><div class="prow2" id="pp0"><div class="pav" style="background:#5b8def">A</div>Ana Souza</div><div class="prow2" id="pp1"><div class="pav" style="background:#ff9f0a">B</div>Ben Okafor</div><div class="prow2" id="pp2"><div class="pav" style="background:#bf5af2">C</div>Carla Ruiz</div><div class="prow2" id="pp3"><div class="pav" style="background:#30b0c7">D</div>Daniel Lee</div><div class="prow2" id="pp4"><div class="pav" style="background:#ff375f">E</div>Efe Adeyemi</div></div></div>
       <div class="kb" id="kb">
         <div class="sug"><span>"send"</span><span>so</span><span>see</span></div>
         <div class="row" id="r1"></div><div class="row" id="r2"></div><div class="row" id="r3"></div>
@@ -169,7 +199,7 @@
 
     <!-- SENDER: Safari, the pay page -->
     <div class="scr" id="sP"><div class="web"><div class="pg">
-      <div class="pwho"><div class="a">A</div><div><div class="l">Sending to</div><div class="n">@ana</div></div></div>
+      <div class="pwho"><div class="a" style="background:#5b8def">A</div><div><div class="l">Sending to</div><div class="n">+55••••4321</div></div></div>
       <div class="pbig">$5.00</div>
       <div class="psub">They get about <b>28 BRL</b>.</div>
       <div class="pbox">
@@ -178,6 +208,7 @@
         <div class="prow"><span>Rate</span><b>1 USD = 5.65 BRL</b></div>
         <div class="prow"><b>They get</b><b>≈ 28 BRL</b></div>
       </div>
+      <div class="nofee"><svg width="40" height="40" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#15803d"/><path d="M6.5 12.5l3.5 3.5 7.5-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>No card fee: on sends under $20, StarSends pays the card partner's fee for you.</div>
       <div class="pnote">• Held in a Stellar contract until they collect.<br>• Back to you automatically if they don't collect in 3 days.</div>
       <div class="pcta" id="pcard">Pay $5.00 by card or bank</div>
       <div class="pghost">Pay $5.00 from a Stellar wallet</div>
@@ -190,7 +221,7 @@
       <div class="dt">Friday, December 25</div><div class="cl">9:47</div><div class="st">★</div>
       <div class="ntf" id="ntf"><div class="av">★</div><div style="flex:1">
         <div class="tt">StarSends<span>now</span></div>
-        <div class="bd">★ @tom sent you $4.50. It's going to Banco Azul ••••4821, as you set. To change where money goes, type: my default</div></div></div>
+        <div class="bd">★ @tom sent you $5.00. It's going to Banco Azul ••••4821, as you set. To change where money goes, type: my default</div></div></div>
       <div class="lbtn" style="left:76px"><svg width="34" height="46" viewBox="0 0 34 46"><path d="M8 2h18l-3 12v28H11V14z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>
       <div class="lbtn" style="right:76px"><svg width="44" height="36" viewBox="0 0 38 32"><path d="M4 9h7l3-5h10l3 5h7v19H4z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="19" cy="17" r="6" fill="none" stroke="#fff" stroke-width="3"/></svg></div>
     </div></div>
@@ -204,8 +235,8 @@
       </div>
       <div class="log">
         <div class="date glass">Today</div>
-        <div class="b" id="b1">★ @tom sent you $4.50. It's going to Banco Azul ••••4821, as you set. To change where money goes, type: my default<span class="tm">11:47</span></div>
-        <div class="b" id="b2">★ Done. 25 BRL is on its way to your Banco Azul (test network: payout simulated, reference SIM-4F2A91C0).<br>Receipt: <span class="ln" id="b2l">starsends.vercel.app/r/8H698G9P</span><span class="tm">11:47</span></div>
+        <div class="b" id="b1">★ @tom sent you $5.00. It's going to Banco Azul ••••4821, as you set. To change where money goes, type: my default<span class="tm">11:47</span></div>
+        <div class="b" id="b2">★ Done. 28 BRL is on its way to your Banco Azul (test network: payout simulated, reference SIM-4F2A91C0).<br>Receipt: <span class="ln" id="b2l">starsends.vercel.app/r/44VEGXFE</span><span class="tm">11:47</span></div>
       </div>
       <div class="bar">
         <div class="circ glass" style="width:84px"><svg width="34" height="34" viewBox="0 0 34 34"><path d="M17 4v26M4 17h26" stroke="#111" stroke-width="3.4" stroke-linecap="round"/></svg></div>
@@ -217,19 +248,20 @@
 
     <!-- RECEIVER: Safari, the receipt -->
     <div class="scr" id="sR"><div class="web"><div class="pg" id="rpg">
-      <div class="pwho"><div class="a">A</div><div><div class="l">From @tom to</div><div class="n">@ana</div></div></div>
+      <div class="pwho"><div class="a" style="background:#5b8def">A</div><div><div class="l">From @tom to</div><div class="n">+55 ••••4321</div></div></div>
       <div class="chk" id="rchk"><svg width="72" height="72" viewBox="0 0 24 24"><path id="rpath" d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="24" stroke-dashoffset="24"/></svg></div>
       <div class="okl">Delivered</div>
-      <div class="pbig" style="margin-top:6px">$4.50</div>
+      <div class="pbig" style="margin-top:6px">$5.00</div>
       <div style="margin-top:18px">
         <div class="stp" id="st1"><i>✓</i>Paid</div>
         <div class="stp" id="st2"><i>✓</i>Locked in guarantee contract</div>
         <div class="stp" id="st3"><i>✓</i>Went to their usual place</div>
         <div class="stp" id="st4"><i>✓</i>Delivered</div>
       </div>
-      <div class="psub" style="margin-top:28px"><b>Proof on Stellar · 6</b></div>
-      <div class="prf" id="pr1"><div class="a">Money locked in the guarantee contract</div><div class="h">b4c798…bc2f10</div></div>
-      <div class="prf" id="pr2"><div class="a">Delivery confirmed, contract paid out</div><div class="h">05520b…72f1de</div></div>
+      <div class="prow" id="rfee" style="margin-top:18px;background:#fff;border-radius:22px;padding:20px 26px;border:0"><span>Card partner fee</span><b>Paid by StarSends</b></div>
+      <div class="psub" style="margin-top:24px"><b>Proof on Stellar · 7</b></div>
+      <div class="prf" id="pr1"><div class="a">Money locked in the guarantee contract</div><div class="h">48698b…7d97f3</div></div>
+      <div class="prf" id="pr2"><div class="a">Delivery confirmed, contract paid out</div><div class="h">e15aec…e5baff</div></div>
     </div>
     <div class="urlbar glass"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M17 3L7 13l10 10" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/></svg><span>🔒 starsends.vercel.app</span><svg width="28" height="28" viewBox="0 0 28 28"><path d="M14 3v15M8 9l6-6 6 6M5 13v12h18V13" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     </div></div>
@@ -257,12 +289,15 @@
 
 <script>
 const T = {
-  titleOut: 2.9, chatIn: 3.0, type0: 3.8, type1: 5.4, tapSend: 5.7, sent: 5.85, kbDown: 6.1, reply: 6.9, tapPay: 9.6,
+  titleOut: 2.9, chatIn: 3.0, tapPlus: 3.8, attUp: 3.95, tapContact: 4.75, pickUp: 4.9, tapAna: 5.9, pickDown: 6.05, sent: 6.25,
+  reply: 6.9, tapFive: 8.0, five: 8.15, payBub: 8.7, tapPay: 9.6,
   payIn: 10.0, tapCard: 12.9, vaultIn: 13.4, coinIn: 13.6, latch: 15.2, vaultOut: 16.6,
   paidIn: 16.9, paidBub: 17.5, drop: 20.85, lockIn: 21.2, ping: 22.0, lockTap: 24.2,
   chatBIn: 24.6, autoBub: 24.8, doneBub: 27.4, tapRcpt: 28.6, receipt: 29.03, proof: 32.4,
   sDone: 34.6, sDoneBub: 34.95, end: 36.77, dur: 41.6,
 };
+// Tap spots on the phone screen (screen px)
+const TAP = { plus: [60, 1436], contact: [300, 1069], ana: [300, 386], five: [278, 1176], pay: [278, 1339] };
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const p = (t, a, b) => clamp((t - a) / (b - a));
 const eo = (x) => 1 - Math.pow(1 - x, 3);
@@ -283,8 +318,8 @@ const $ = (id) => document.getElementById(id);
 })();
 
 const CAPS = [
-  [T.chatIn, T.payIn, 'The sender, on WhatsApp', 'Type one line. To a <em>number</em> or a <em>@username</em>.'],
-  [T.payIn, T.vaultIn, 'Pay', 'Every number up front. <em>Card, bank</em> or any <em>Stellar wallet</em>.'],
+  [T.chatIn, T.payIn, 'The sender, on WhatsApp', 'Tap <em>+</em>, pick a contact, tap an amount. <em>No typing.</em>'],
+  [T.payIn, T.vaultIn, 'Pay', '<em>No card fee</em> on small sends. Card, bank or any <em>Stellar wallet</em>.'],
   [T.vaultIn, T.paidIn, 'On Stellar', 'The dollars are <em>locked in a contract</em>, not in anyone\'s pocket.'],
   [T.paidIn, T.lockIn, 'Nothing to forward', 'StarSends <em>tells them itself.</em>'],
   [T.lockIn, T.chatBIn, 'The receiver', 'It just <em>arrives.</em>'],
@@ -339,21 +374,24 @@ function render(t) {
 
   // sender chat
   scr('sA', T.chatIn - .3, T.payIn, t); if (t >= T.paidIn && t < T.lockIn) scr('sA', T.paidIn, T.lockIn, t); if (t >= T.sDone && t < T.end) scr('sA', T.sDone, T.end, t);
-  const msg = 'send 5 to @ana brl'; const n = Math.round(msg.length * p(t, T.type0, T.type1));
-  const typing = t >= T.chatIn - .3 && t < T.sent;
-  $('fieldA').firstElementChild.outerHTML = typing && n > 0 ? `<span class="tx">${msg.slice(0, n)}<span class="caret"></span></span>` : '<span class="ph">&nbsp;</span>';
-  $('micI').style.display = typing && n > 0 ? 'none' : ''; $('sendI').style.display = typing && n > 0 ? '' : 'none';
-  $('camA').style.display = typing && n > 0 ? 'none' : '';
-  document.querySelectorAll('.key').forEach((k) => k.classList.remove('on'));
-  if (typing && t >= T.type0 && t < T.type1 + .1) { const c = msg[Math.min(msg.length - 1, Math.floor(msg.length * p(t, T.type0, T.type1)))]; const el = document.querySelector(`.key[data-k="${c === ' ' ? ' ' : c}"]`); if (el) el.classList.add('on'); }
-  const kbk = eio(p(t, T.kbDown, T.kbDown + .35)); const kbUp = t < T.paidIn;
-  $('kb').style.transform = `translateY(${kbUp ? kbk * 600 : 600}px)`;
-  $('barA').style.bottom = (kbUp ? 46 + (1 - kbk) * 520 : 46) + 'px';
-  $('logA').style.bottom = (kbUp ? 150 + (1 - kbk) * 520 : 150) + 'px';
-  pop($('a1'), t, T.sent); pop($('a2'), t, T.reply); pop($('a3'), t, T.paidBub); pop($('a4'), t, T.sDoneBub);
-  if (t >= T.paidIn) { $('a1').style.display = 'none'; }
-  if (t >= T.sDone) { $('a2').style.display = 'none'; }
-  tap(t, T.tapSend, 626, 966); tap(t, T.tapPay, 300, 1288);
+  $('fieldA').firstElementChild.outerHTML = '<span class="ph">&nbsp;</span>';
+  $('micI').style.display = ''; $('sendI').style.display = 'none'; $('camA').style.display = '';
+  $('kb').style.transform = 'translateY(600px)';
+  // + opens the attach sheet; Contact opens the picker; Ana is shared
+  const attK = Math.min(eo(p(t, T.attUp, T.attUp + .3)), 1 - p(t, T.pickUp, T.pickUp + .2));
+  $('att').style.opacity = t >= T.attUp && t < T.pickUp + .2 ? attK : 0;
+  $('att').style.transform = `translateY(${(1 - attK) * 60}px) scale(${.96 + .04 * attK})`;
+  $('attContact').classList.toggle('hl', t > T.tapContact - .1 && t < T.pickUp + .2);
+  const pk = t < T.pickDown ? eio(p(t, T.pickUp, T.pickUp + .4)) : 1 - eio(p(t, T.pickDown, T.pickDown + .35));
+  $('pick').style.transform = `translateY(${(1 - pk) * 1500}px)`;
+  $('pp0').classList.toggle('hl', t > T.tapAna - .1 && t < T.pickDown + .3);
+  pop($('a0'), t, T.sent); pop($('a1'), t, T.reply); pop($('a1b'), t, T.reply + .12); pop($('a1c'), t, T.five); pop($('a2'), t, T.payBub);
+  pop($('a3'), t, T.paidBub); pop($('a4'), t, T.sDoneBub);
+  $('r5').classList.toggle('on', t > T.tapFive - .1 && t < T.tapFive + .35);
+  if (t >= T.paidIn) ['a0', 'a1', 'a1b', 'a1c'].forEach((id) => $(id).style.display = 'none');
+  if (t >= T.sDone) $('a2').style.display = 'none';
+  tap(t, T.tapPlus, TAP.plus[0], TAP.plus[1]); tap(t, T.tapContact, TAP.contact[0], TAP.contact[1]); tap(t, T.tapAna, TAP.ana[0], TAP.ana[1]);
+  tap(t, T.tapFive, TAP.five[0], TAP.five[1]); tap(t, T.tapPay, TAP.pay[0], TAP.pay[1]);
   $('a2b').style.background = (t > T.tapPay - .1 && t < T.tapPay + .3) ? 'rgba(0,0,0,.05)' : '';
 
   // pay page in Safari
