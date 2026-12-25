@@ -297,7 +297,8 @@ export class Payments {
     const tx = TransactionBuilder.fromXDR(xdr, Networks.TESTNET);
     if (!(tx instanceof Transaction) || tx.operations.length !== 1) throw new Error("That isn't the payment StarSends asked for.");
     const op: any = tx.operations[0];
-    const memoOk = tx.memo.type === "text" && String(tx.memo.value) === `StarSends ${t.code}`;
+    const memoText = tx.memo.type === "text" && tx.memo.value != null ? (typeof tx.memo.value === "string" ? tx.memo.value : Buffer.from(tx.memo.value as Uint8Array).toString("utf8")) : "";
+    const memoOk = memoText === `StarSends ${t.code}`;
     if (op.type !== "payment" || op.destination !== u.publicKey || !op.asset.equals(this.chain.usdc) || op.amount !== t.amountUsd.toFixed(7) || !memoOk || !tx.signatures.length)
       throw new Error("That isn't the payment StarSends asked for.");
     this.busy.add(code);

@@ -5,10 +5,13 @@ import { Money } from "./ui";
 /** A round badge for a person, like the contact circles in Cash App and Revolut. */
 export function Avatar({ who, size = 44 }: { who: string; size?: number }) {
   const digits = who.replace(/\D/g, "");
-  const hue = (Number(digits.slice(-4) || "0") * 47) % 360;
+  // A WhatsApp username shows its first letter; a number its last two digits.
+  const name = who.startsWith("@") ? who.slice(1).replace(/^demo\./, "") : "";
+  const seed = name ? [...name].reduce((a, c) => a + c.charCodeAt(0), 0) : Number(digits.slice(-4) || "0");
+  const hue = (seed * 47) % 360;
   return (
     <span className="avatar" style={{ width: size, height: size, background: `hsl(${hue} 55% 45%)` }} aria-hidden>
-      {digits.slice(-2) || "?"}
+      {name ? name[0].toUpperCase() : digits.slice(-2) || "?"}
     </span>
   );
 }
