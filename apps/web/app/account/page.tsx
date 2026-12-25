@@ -53,7 +53,7 @@ export default function Account() {
           }}
         >
           <p>StarSends will message you a code on WhatsApp.</p>
-          <label>WhatsApp number<input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+2348012345678" required inputMode="tel" /></label>
+          <label>WhatsApp number<input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Number with country code" required inputMode="tel" /></label>
           <button className="cta" type="submit">Send me a code</button>
         </form>
       )}
