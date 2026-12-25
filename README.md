@@ -13,7 +13,7 @@ Built for **Stellar Hacks: Full Orbit**. Everything runs on Stellar **testnet**;
 | Bot server (status and contract ids) | https://bot-production-878945ae.up.railway.app/api/status |
 | Guarantee contract (testnet) | [`CDQSRLVL7XQT35NNGCIRFAHFN3USIUSPRWXO2H2D4XBGRFJ4CNSOP5ZI`](https://stellar.expert/explorer/testnet/contract/CDQSRLVL7XQT35NNGCIRFAHFN3USIUSPRWXO2H2D4XBGRFJ4CNSOP5ZI) |
 | Full transfers, card in to payout | [keep as dollars](https://starsends.vercel.app/r/3A24BCM8) · [bank payout](https://starsends.vercel.app/r/YPTSJZC5) · [Brazil, sent by username, collected to a Stellar wallet](https://starsends.vercel.app/r/HVR7JB7H) · [receiver told by the bot, no forwarding](https://starsends.vercel.app/r/8H698G9P) |
-| Demo video (82 s) | [docs/demo.mp4](docs/demo.mp4) |
+| Demo video (84 s) | [docs/demo.mp4](docs/demo.mp4) |
 | Motion film for X (45 s, vertical) | [docs/motion-film.mp4](docs/motion-film.mp4) |
 
 ## Who it's for

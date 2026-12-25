@@ -286,8 +286,8 @@ def sparkle(t0, g=1.0):
 # Film beats (s), the same numbers as film.html
 F = dict(title=0, star=0.6, chatIn=3.2, tapPlus=3.8, attUp=3.95, tapContact=4.75, pickUp=4.9, tapAna=5.9, pickDown=6.05, sent=6.25, reply=6.9, tapFive=8.0, five=8.15, payBub=8.7, tapPay=9.6, payIn=10.0, tapCard=12.9,
          vaultIn=13.4, coinIn=13.6, latch=15.2, paidIn=16.9, paidBub=17.5, drop=20.85, ping=22.0, lockTap=24.2,
-         chatBIn=24.6, claimBub=24.8, tapGet=26.5, claimIn=26.9, tapWallet=27.8, fields=28.0, tapAddr=28.5, addr=28.65, tapCont=29.5,
-         checkIn=29.65, tapSendW=30.8, claimOut=31.3, doneBub=31.6, tapRcpt=32.5, hit=17 * BAR, proof=36.27, chatDone=38.47,
+         chatBIn=24.6, claimBub=24.8, tapGet=26.5, claimIn=26.9, tapWallet=27.8, fields=28.0, tapAddr=28.4, addr=28.5, tapCont=29.9,
+         checkIn=30.05, tapSendW=30.95, claimOut=31.3, doneBub=31.6, tapRcpt=32.5, hit=17 * BAR, proof=36.27, chatDone=38.47,
          end=21 * BAR, fin=21 * BAR + 4.83)
 CH = [([65, 69, 72], 41), ([64, 67, 72], 36), ([62, 65, 69], 38), ([62, 65, 70], 34)]
 HOOK = [77, 76, 72, 74, 72, 69, 72, 81]
@@ -364,7 +364,8 @@ put(sfx, F['lockTap'], tap(), 1.0); put(sfx, F['chatBIn'], whoosh(0.35, 400, 400
 # their own message and button: tap Get my money, the collect page slides up
 put(sfx, F['tapGet'], tap(), 1.0); put(sfx, F['tapGet'] + 0.04, haptic(0.1, 176), 0.5); put(sfx, F['claimIn'], whoosh(0.42, 250, 2200), 0.5)
 put(sfx, F['tapWallet'], tap(), 0.9); put(sfx, F['fields'], whoosh(0.3, 500, 4000), 0.25)
-put(sfx, F['tapAddr'], tap(), 0.8); put(sfx, F['addr'], blip(1318.5, 0.07, 1.02), 0.16)
+put(sfx, F['tapAddr'], tap(), 0.8)
+for i in range(14): put(sfx, F['addr'] + i * 0.085, click(2.5, 1500, 6000), 0.25, pan=rng.uniform(-.2, .2))   # typing the account details
 put(sfx, F['tapCont'], tap(), 1.0); put(sfx, F['checkIn'], whoosh(0.3, 600, 5000), 0.3)
 put(sfx, F['tapSendW'], tap(), 1.0); put(sfx, F['tapSendW'] + 0.05, haptic(0.12, 176), 0.6)
 put(sfx, F['claimOut'] - 0.1, whoosh(0.4, 300, 3000), 0.4)
