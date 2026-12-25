@@ -1,0 +1,125 @@
+[
+ {
+  "t": 1798227361.089,
+  "name": "pair",
+  "sender": "13945550138",
+  "receiver": "13945550139"
+ },
+ {
+  "t": 1798227371.202,
+  "name": "box:S",
+  "x": 20,
+  "y": 74.15625,
+  "width": 390,
+  "height": 512,
+  "scrollY": 356
+ },
+ {
+  "t": 1798227371.213,
+  "name": "box:R",
+  "x": 20,
+  "y": 74.15625,
+  "width": 390,
+  "height": 512,
+  "scrollY": 884
+ },
+ {
+  "t": 1798227372.713,
+  "name": "S:plus"
+ },
+ {
+  "t": 1798227373.635,
+  "name": "S:contact"
+ },
+ {
+  "t": 1798227382.388,
+  "name": "S:amount",
+  "amt": "$5"
+ },
+ {
+  "t": 1798227385.944,
+  "name": "code",
+  "code": "HK5APV5C",
+  "payLink": "https://starsends.vercel.app/pay/HK5APV5C"
+ },
+ {
+  "t": 1798227386.058,
+  "name": "S:tapPay"
+ },
+ {
+  "t": 1798227390.03,
+  "name": "P:tapCard"
+ },
+ {
+  "t": 1798227435.091,
+  "name": "P:retry",
+  "alert": "SEP-10 challenge failed: 503"
+ },
+ {
+  "t": 1798227439.992,
+  "name": "A:open",
+  "url": "https://anchor-ref-ui-testanchor.stellar.org/kyc"
+ },
+ {
+  "t": 1798227442.819,
+  "name": "A:submit",
+  "step": 0
+ },
+ {
+  "t": 1798227446.812,
+  "name": "A:done",
+  "url": "https://anchor-ref-ui-testanchor.stellar.org/status"
+ },
+ {
+  "t": 1798227461.866,
+  "name": "S:paid"
+ },
+ {
+  "t": 1798227464.87,
+  "name": "R:told"
+ },
+ {
+  "t": 1798227468.371,
+  "name": "R:tapGet"
+ },
+ {
+  "t": 1798227472.708,
+  "name": "C:bank"
+ },
+ {
+  "t": 1798227477.641,
+  "name": "C:continue"
+ },
+ {
+  "t": 1798227480.754,
+  "name": "C:send"
+ },
+ {
+  "t": 1798227484.936,
+  "name": "C:sent"
+ },
+ {
+  "t": 1798227484.94,
+  "name": "R:done"
+ },
+ {
+  "t": 1798227487.442,
+  "name": "S:delivered"
+ },
+ {
+  "t": 1798227490.472,
+  "name": "X:open"
+ },
+ {
+  "t": 1798227494.658,
+  "name": "X:scroll"
+ },
+ {
+  "t": 1798227501.773,
+  "name": "X:end"
+ },
+ {
+  "t": 1798227501.774,
+  "name": "PASSED"
+ }
+]

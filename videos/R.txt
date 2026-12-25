@@ -1,0 +1,11 @@
+file '../frames/R_1798227371.199_000001.jpg'
+duration 91.3670
+file '../frames/R_1798227462.566_000284.jpg'
+duration 5.8520
+file '../frames/R_1798227468.418_000285.jpg'
+duration 24.1590
+file '../frames/R_1798227492.577_000976.jpg'
+duration 0.0050
+file '../frames/R_1798227492.582_000977.jpg'
+duration 1.0000
+file '../frames/R_1798227492.582_000977.jpg'
