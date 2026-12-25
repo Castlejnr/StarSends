@@ -1,0 +1,19 @@
+name: Delete my data e2e (live bot)
+# Push a branch named e2e-delete-live/<anything> to run it against the live bot (testnet only).
+on:
+  push:
+    branches: ["e2e-delete-live/**"]
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: apps/bot
+      - run: node scripts/e2e-delete.mjs
+        working-directory: apps/bot
+        env:
+          BOT_URL: https://bot-production-878945ae.up.railway.app
