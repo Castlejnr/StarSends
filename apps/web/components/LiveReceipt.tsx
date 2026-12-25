@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { CLIENT_API as API, TransferView, local, money } from "../lib/api";
-import { CopyButton, Icons, Money, Row } from "./ui";
+import { CopyButton, Icons, Money, Row, haptic } from "./ui";
+import { Breakdown, Person, TimeLeft } from "./money";
 
 const EXPERT = "https://stellar.expert/explorer/testnet";
 const FINAL: TransferView["status"][] = ["delivered", "refunded", "cancelled"];
@@ -20,8 +21,18 @@ function steps(t: TransferView) {
   return list.map((s, i) => ({ ...s, active: i === current }));
 }
 
+const headline: Record<TransferView["status"], string> = {
+  awaiting_payment: "Waiting for payment",
+  funded: "Waiting for them to collect",
+  claimed: "Paying out now",
+  delivered: "Delivered",
+  refunded: "Refunded to the sender",
+  cancelled: "Cancelled",
+};
+
 export function LiveReceipt({ initial }: { initial: TransferView }) {
   const [t, setT] = useState(initial);
+  const [justDone, setJustDone] = useState(false);
   const final = FINAL.includes(t.status);
 
   useEffect(() => {
@@ -29,7 +40,10 @@ export function LiveReceipt({ initial }: { initial: TransferView }) {
     const id = setInterval(async () => {
       try {
         const r = await fetch(`${API}/api/transfers/${encodeURIComponent(t.code)}`, { cache: "no-store" });
-        if (r.ok) setT((await r.json()) as TransferView);
+        if (!r.ok) return;
+        const next = (await r.json()) as TransferView;
+        if (next.status === "delivered") { haptic(); setJustDone(true); }
+        setT(next);
       } catch {}
     }, 3000);
     return () => clearInterval(id);
@@ -37,21 +51,34 @@ export function LiveReceipt({ initial }: { initial: TransferView }) {
 
   const gets = t.quotedRate ? local(t.amountUsd * 0.99 * t.quotedRate, t.currency) : null;
   const exception = t.status === "refunded" ? "Refunded" : t.status === "cancelled" ? "Cancelled" : t.error ? "Problem" : null;
+  const paid = t.partnerFeeUsd ? t.amountUsd + t.partnerFeeUsd : t.amountUsd;
+
+  async function share() {
+    haptic();
+    const url = `${location.origin}/r/${t.code}`;
+    try {
+      if (navigator.share) await navigator.share({ title: "StarSends receipt", url });
+      else await navigator.clipboard.writeText(url);
+    } catch {}
+  }
 
   return (
     <>
       <div className="receipt-head">
-        <p className="eyebrow">{t.fromMasked} to {t.toMasked}</p>
+        <Person label={`From ${t.fromMasked} to`} who={t.toMasked} />
         {exception ? <span className={`badge ${t.error && !["refunded", "cancelled"].includes(t.status) ? "bad" : "warn"}`}>{exception}</span> : null}
       </div>
+
+      {t.status === "delivered" ? <div className={`done-mark ${justDone ? "" : "still"}`} aria-hidden>{Icons.check}</div> : null}
+      <p className={`status-line ${t.status === "delivered" ? "ok" : ""}`} aria-live="polite">{headline[t.status]}</p>
       <h1 className="big"><Money>{money(t.amountUsd)}</Money></h1>
-      {gets && t.payout?.method !== "keep" ? <p>About <Money>{gets}</Money> to the receiver.</p> : null}
+      {gets && t.payout?.method !== "keep" ? <p>About <b><Money>{gets}</Money></b> to the receiver.</p> : null}
       {t.error ? <p className="error" role="alert">{t.error}</p> : null}
 
       {t.status === "refunded" || t.status === "cancelled" ? (
         <p>{t.status === "refunded" ? "The money went back to the sender." : "This send was cancelled before payment."}</p>
       ) : (
-        <ol className="progress" aria-live="polite">
+        <ol className="progress">
           {steps(t).map((s) => (
             <li key={s.label} className={s.done ? "done" : s.active ? "now" : ""}>
               <span className="dot" aria-hidden>{s.done ? Icons.check : null}</span>
@@ -61,8 +88,19 @@ export function LiveReceipt({ initial }: { initial: TransferView }) {
         </ol>
       )}
 
-      {t.deadline && (t.status === "funded" || t.status === "claimed") ? (
-        <p><small>Goes back to the sender if not delivered by {new Date(t.deadline * 1000).toLocaleString()}.</small></p>
+      {t.deadline && t.status === "funded" ? (
+        <p><small>Goes back to the sender in <TimeLeft deadline={t.deadline} /> if not collected.</small></p>
+      ) : null}
+
+      {t.status !== "awaiting_payment" ? (
+        <Breakdown
+          rows={[
+            { label: "Sender paid", value: money(paid) },
+            ...(t.partnerFeeUsd ? [{ label: "Card partner fee", value: money(t.partnerFeeUsd) }] : []),
+            { label: "Held in contract", value: money(t.amountUsd) },
+            ...(gets && t.payout?.method !== "keep" ? [{ label: "Receiver gets", value: `≈ ${gets}`, strong: true }] : []),
+          ]}
+        />
       ) : null}
 
       <div className="copyline">
@@ -78,20 +116,23 @@ export function LiveReceipt({ initial }: { initial: TransferView }) {
         </div>
       ) : null}
 
-      {t.contractId || t.txHashes.length ? <h2>Proof on Stellar</h2> : null}
-      <div className="rows">
-        {t.contractId ? (
-          <Row
-            href={`${EXPERT}/contract/${t.contractId}`}
-            label={t.contractTransferId ? `Contract · #${t.contractTransferId}` : "Contract"}
-            value={short(t.contractId)}
-            copy={t.contractId}
-          />
-        ) : null}
-        {t.txHashes.map((h) => (
-          <Row key={h.hash} href={`${EXPERT}/tx/${h.hash}`} label={h.label} value={short(h.hash)} copy={h.hash} />
-        ))}
+      <div className="share-row">
+        <button className="btn-ghost" onClick={share}>{Icons.share} Share receipt</button>
       </div>
+
+      {t.contractId || t.txHashes.length ? (
+        <details className="proof">
+          <summary>Proof on Stellar · {t.txHashes.length + (t.contractId ? 1 : 0)}</summary>
+          <div className="rows">
+            {t.contractId ? (
+              <Row href={`${EXPERT}/contract/${t.contractId}`} label={t.contractTransferId ? `Contract · #${t.contractTransferId}` : "Contract"} value={short(t.contractId)} copy={t.contractId} />
+            ) : null}
+            {t.txHashes.map((h) => (
+              <Row key={h.hash} href={`${EXPERT}/tx/${h.hash}`} label={h.label} value={short(h.hash)} copy={h.hash} />
+            ))}
+          </div>
+        </details>
+      ) : null}
       {t.payout && t.payout.method === "bank" ? <p><small>Test network. The bank payout is simulated.</small></p> : null}
     </>
   );

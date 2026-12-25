@@ -10,7 +10,7 @@ export function PayButton({ code, label }: { code: string; label: string }) {
     <>
       {error ? <p className="error" role="alert">{error}</p> : null}
       <button
-        className="cta"
+        className="cta wide"
         disabled={busy}
         aria-busy={busy}
         onClick={async () => {

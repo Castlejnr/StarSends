@@ -150,3 +150,36 @@ h1.big, p.big { font-size: 2.6rem; font-weight: 800; color: var(--text); margin:
 .btn-row .cta, .btn-row .btn-ghost { flex: 1; }
 .spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; display: inline-block; animation: spin .9s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+/* people, quotes, status (after studying Wise, Cash App, Revolut, Telegram Wallet) */
+.avatar { display: inline-grid; place-items: center; flex: none; border-radius: 50%; color: #fff; font-weight: 700; font-size: .9rem; }
+.person { display: flex; align-items: center; gap: .75rem; margin: .8rem 0 .2rem; }
+.person small { display: block; }
+.person-who { color: var(--text); font-weight: 600; }
+.breakdown { margin: 1rem 0; padding: .4rem 1rem; background: var(--card); border-radius: 14px; }
+.breakdown > div { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+.breakdown > div:last-child { border-bottom: 0; }
+.breakdown dt { color: var(--muted); }
+.breakdown dd { margin: 0; color: var(--text); text-align: right; }
+.breakdown .strong dt, .breakdown .strong dd { color: var(--text); font-weight: 700; }
+.status-line { font-size: 1.05rem; font-weight: 700; color: var(--text); margin: .2rem 0; display: flex; align-items: center; gap: .5rem; }
+.status-line.ok { color: var(--ok); }
+.done-mark { width: 64px; height: 64px; border-radius: 50%; background: var(--ok); color: var(--bg); display: grid; place-items: center; margin: .6rem 0 .2rem; }
+.done-mark svg { width: 34px; height: 34px; stroke-width: 3; }
+@media (prefers-reduced-motion: no-preference) {
+  .done-mark { animation: pop .45s cubic-bezier(.2,1.4,.4,1) both; }
+  .done-mark svg { stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw .4s .25s ease-out forwards; }
+}
+@keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+details.proof { margin: 1.4rem 0 .5rem; }
+details.proof > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 1rem; background: var(--card); border-radius: 14px; font-weight: 700; cursor: pointer; }
+details.proof > summary::-webkit-details-marker { display: none; }
+details.proof > summary::after { content: "Show"; color: var(--muted); font-weight: 600; font-size: .9rem; }
+details.proof[open] > summary::after { content: "Hide"; }
+details.proof > summary:active { background: var(--card-press); }
+.tabular { font-variant-numeric: tabular-nums; }
+.share-row { display: flex; gap: .6rem; margin: 1rem 0; }
+.share-row > * { flex: 1; margin-top: 0; }
+.done-mark.still, .done-mark.still svg { animation: none; stroke-dashoffset: 0; }
+.btn-ghost svg { width: 18px; height: 18px; margin-right: .4rem; }

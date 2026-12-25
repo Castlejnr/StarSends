@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getTransfer, local, money } from "../../../lib/api";
 import { Money } from "../../../components/ui";
+import { Breakdown, Person } from "../../../components/money";
 import { PayButton } from "../../../components/PayButton";
 
 export const dynamic = "force-dynamic";
@@ -24,18 +25,28 @@ export default async function Pay({ params }: { params: Promise<{ code: string }
       </main>
     );
   }
-  const gets = t.quotedRate ? local(t.amountUsd * 0.99 * t.quotedRate, t.currency) : null;
+  const fee = t.amountUsd * 0.01;
+  const gets = t.quotedRate ? local((t.amountUsd - fee) * t.quotedRate, t.currency) : null;
   return (
     <main>
-      <p className="eyebrow">Send to {t.toMasked}</p>
+      <Person label="Sending to" who={t.toMasked} />
       <h1 className="big"><Money>{money(t.amountUsd)}</Money></h1>
-      {gets ? <p>They get about <Money>{gets}</Money> after a 1% fee.</p> : null}
+      {gets ? <p>They get about <b><Money>{gets}</Money></b>.</p> : null}
+      <Breakdown
+        rows={[
+          { label: "You send", value: money(t.amountUsd) },
+          { label: "StarSends fee (1%)", value: money(fee) },
+          ...(t.quotedRate ? [{ label: "Rate", value: `1 USD = ${local(t.quotedRate, t.currency)}`, money: false }] : []),
+          ...(gets ? [{ label: "They get", value: `≈ ${gets}`, strong: true }] : []),
+        ]}
+      />
       <ul className="facts">
-        <li>Held in a guarantee contract until it's delivered.</li>
-        <li>Comes back to you if it isn't delivered in time.</li>
+        <li>Held in a Stellar contract until they collect.</li>
+        <li>Back to you automatically if they don&apos;t collect in 3 days.</li>
+        <li>The card partner shows its own fee before you confirm.</li>
       </ul>
       <PayButton code={t.code} label={`Pay ${money(t.amountUsd)}`} />
-      <p><small>Test network. Stellar's test partner stands in for the card. No real money moves.</small></p>
+      <p><small>Test network. Stellar&apos;s test partner stands in for the card. No real money moves.</small></p>
     </main>
   );
 }
