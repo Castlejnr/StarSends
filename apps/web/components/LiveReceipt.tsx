@@ -72,7 +72,7 @@ export function LiveReceipt({ initial }: { initial: TransferView }) {
       {t.status === "delivered" ? <div className={`done-mark ${justDone ? "" : "still"}`} aria-hidden>{Icons.check}</div> : null}
       <p className={`status-line ${t.status === "delivered" ? "ok" : ""}`} aria-live="polite">{t.declined ? "Declined, back to the sender" : headline[t.status]}</p>
       <h1 className="big"><Money>{money(t.amountUsd)}</Money></h1>
-      {gets && t.payout?.method !== "keep" ? <p>About <b><Money>{gets}</Money></b> to the receiver.</p> : null}
+      {gets && t.payout?.method !== "keep" && !["cancelled", "refunded"].includes(t.status) ? <p>About <b><Money>{gets}</Money></b> to the receiver.</p> : null}
       {t.error ? <p className="error" role="alert">{t.error}</p> : null}
 
       {t.status === "refunded" || t.status === "cancelled" ? (
@@ -97,7 +97,7 @@ export function LiveReceipt({ initial }: { initial: TransferView }) {
           rows={[
             { label: "Sender paid", value: money(paid) },
             ...(t.partnerFeeUsd ? [{ label: "Card partner fee", value: money(t.partnerFeeUsd) }] : []),
-            { label: "Held in contract", value: money(t.amountUsd) },
+            { label: ["cancelled", "refunded"].includes(t.status) ? "Returned to sender" : "Held in contract", value: money(t.amountUsd), strong: ["cancelled", "refunded"].includes(t.status) },
             ...(gets && t.payout?.method !== "keep" && !["cancelled", "refunded"].includes(t.status) ? [{ label: "Receiver gets", value: `≈ ${gets}`, strong: true }] : []),
           ]}
         />
