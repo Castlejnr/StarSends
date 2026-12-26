@@ -25,9 +25,9 @@ jobs:
       - name: Record
         working-directory: docs/demo-recording
         env:
-          MODE: ${{ contains(github.ref_name, 'refund') && 'refund' || 'live' }}
+          MODE: ${{ contains(github.ref_name, 'refund') && 'refund' || (contains(github.ref_name, 'extras') && 'extras' || 'live') }}
           SITE: ${{ contains(github.ref_name, 'refund') && 'http://localhost:3000' || 'https://starsends.vercel.app' }}
-          BOT_URL: https://bot-preview-production-0f50616c.up.railway.app
+          BOT_URL: ${{ contains(github.ref_name, 'refund') && 'https://bot-preview-production-0f50616c.up.railway.app' || 'https://bot-production-878945ae.up.railway.app' }}
           E2E_LABEL: e2e/w1225a
         run: node record.mjs
       - name: Pack into videos and keep them on a branch

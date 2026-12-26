@@ -89,7 +89,117 @@ async function waitText(loc, re, secs) {
   throw new Error(`timed out waiting for ${re}`);
 }
 
-try {
+async function wpay(code) {
+  // Pays a send from the test Stellar wallet W: the same transaction a wallet signs on the pay page, signed here.
+  const { Keypair, Networks, TransactionBuilder } = await import("@stellar/stellar-sdk");
+  const W = Keypair.fromRawEd25519Seed(createHash("sha256").update(`starsends-e2e:${process.env.E2E_LABEL}`).digest());
+  const BOT = process.env.BOT_URL.replace(/\/$/, "");
+  const api = async (path, body) => { const x = await fetch(`${BOT}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const d = await x.json(); if (!x.ok) throw new Error(JSON.stringify(d)); return d; };
+  const { xdr } = await api(`/api/transfers/${code}/wallet/build`, { account: W.publicKey() });
+  const tx = TransactionBuilder.fromXDR(xdr, Networks.TESTNET); tx.sign(W);
+  await api(`/api/transfers/${code}/wallet/submit`, { xdr: tx.toXDR() });
+  return W.publicKey();
+}
+const count = async (loc, re) => (await loc.innerText().catch(() => "")).split(re).length - 1;
+async function waitMore(loc, re, n0, secs) {
+  for (let i = 0; i < secs * 2; i++) { if ((await count(loc, re)) > n0) return true; await sleep(500); }
+  throw new Error(`timed out waiting for another ${re}`);
+}
+const lastPayCode = async (sp) => /\/pay\/([A-Z0-9]+)/.exec(await sp.locator("a.chip", { hasText: /^Pay/ }).last().getAttribute("href"))[1];
+
+if (MODE === "extras") {
+  try {
+    const { s, r, sp, rp, pair } = await tryPages();
+    const uname = `@demo.friend${pair[1].slice(1, 4)}${pair[1].slice(-2)}`;
+    await say(rp, "hi");
+    await waitText(rp, /Welcome to StarSends/, 30);
+    cast(s, "S", s.locator(".phone").nth(0)); cast(r, "R", r.locator(".phone").nth(1));
+    await r.bringToFront(); focus("R"); await sleep(1200);
+    // 5. A Stellar address from their number or username.
+    ev("R:address"); await say(rp, "my address");
+    await waitText(rp, /Your Stellar address is/, 30); await sleep(3500);
+    // 1. Send by WhatsApp username.
+    await s.bringToFront(); focus("S"); await sleep(800);
+    let n = await count(sp, /Pay \$/);
+    ev("S:username", { uname }); await say(sp, `send 1 to ${uname} brl`);
+    await waitMore(sp, /Pay \$/, n, 40); await sleep(2500);
+    let code = await lastPayCode(sp); ev("code1", { code });
+    let np = await count(sp, /Paid/);
+    ev("W:pay1"); const Wpk = await wpay(code);
+    await waitMore(sp, /Paid/, np, 180); ev("S:paid1"); await sleep(2500);
+    // 4. The receiver says "Not for me, send it back".
+    await r.bringToFront(); focus("R");
+    await waitText(rp, /You've got \$1\.00/, 120); ev("R:told1"); await sleep(2500);
+    ev("R:tapGet1");
+    let [claim] = await Promise.all([ctx.waitForEvent("page"), rp.locator("a.chip", { hasText: /Get my money/ }).last().click()]);
+    cast(claim, "C"); await claim.waitForLoadState("networkidle"); await sleep(3000);
+    ev("C:notForMe"); await claim.getByRole("button", { name: /Not for me, send it back/ }).click(); await sleep(2500);
+    ev("C:sendBack"); await claim.locator("button.cta.danger").click(); await sleep(4000);
+    await dump(claim, "decline"); ev("C:sentBack");
+    await s.bringToFront(); focus("S");
+    await waitText(sp, /declined your/, 120); ev("S:declined"); await sleep(3500);
+    // 3. Collect to their own Stellar wallet, and save it as their usual place (optional).
+    let nh = await count(sp, /How much/);
+    ev("S:recent"); await say(sp, "send");
+    await waitText(sp, /Who to\?/, 30); await sleep(1500);
+    await sp.locator(".bubble").last().locator("button.chip").filter({ hasNotText: "Someone new" }).first().click();
+    await waitMore(sp, /How much/, nh, 30); await sleep(1200);
+    n = await count(sp, /Pay \$/);
+    ev("S:amount2"); await say(sp, "1");
+    await waitMore(sp, /Pay \$/, n, 40); await sleep(2000);
+    code = await lastPayCode(sp); ev("code2", { code });
+    np = await count(sp, /Paid/);
+    ev("W:pay2"); await wpay(code);
+    await waitMore(sp, /Paid/, np, 180); ev("S:paid2"); await sleep(2000);
+    await r.bringToFront(); focus("R");
+    let ng = await count(rp, /Get my money/);
+    await sleep(3000); ev("R:told2");
+    [claim] = await Promise.all([ctx.waitForEvent("page"), rp.locator("a.chip", { hasText: /Get my money/ }).last().click()]);
+    cast(claim, "C2"); await claim.waitForLoadState("networkidle"); await sleep(2500);
+    ev("C2:wallet"); await claim.getByRole("radio", { name: /My own Stellar wallet/ }).click(); await sleep(1000);
+    await claim.getByLabel("Stellar address").click(); await claim.getByLabel("Stellar address").pressSequentially(Wpk, { delay: 18 }); await sleep(600);
+    ev("C2:remember"); await claim.locator("label.check-row input[type=checkbox]").check(); await sleep(1500);
+    ev("C2:continue"); await claim.getByRole("button", { name: "Continue" }).click(); await sleep(3000);
+    ev("C2:send"); await claim.locator("button.cta").last().click(); await sleep(5000);
+    await dump(claim, "wallet"); ev("C2:sent");
+    await r.bringToFront(); focus("R");
+    await waitText(rp, /Done\./, 240); ev("R:done2"); await sleep(3000);
+    // 2. The next payment goes straight to that wallet, with no collect step.
+    await s.bringToFront(); focus("S");
+    n = await count(sp, /Pay \$/);
+    ev("S:username3"); await say(sp, `send 1 to ${uname} brl`);
+    await waitMore(sp, /Pay \$/, n, 40); await sleep(2000);
+    code = await lastPayCode(sp); ev("code3", { code });
+    ev("W:pay3"); await wpay(code);
+    await waitText(sp, /straight to the place they picked/, 180); ev("S:paid3"); await sleep(3000);
+    await r.bringToFront(); focus("R");
+    await waitText(rp, /as you set/, 120); ev("R:auto3"); await sleep(4000);
+    // 6. Take the account to any Stellar wallet: the recovery phrase (blurred in this video).
+    const a = await ctx.newPage();
+    cast(a, "A");
+    await a.goto(`${SITE}/account`, { waitUntil: "networkidle" }); await sleep(1500);
+    ev("A:phone"); await a.getByLabel("WhatsApp number").click(); await a.getByLabel("WhatsApp number").pressSequentially(`+${pair[1]}`, { delay: 60 }); await sleep(500);
+    await a.getByRole("button", { name: "Send me a code" }).click(); await sleep(2500);
+    let otp = null;
+    for (let i = 0; i < 40 && !otp; i++) { const m = /Your StarSends code is (\d{4,8})/.exec(await rp.innerText()); otp = m?.[1]; if (!otp) await sleep(500); }
+    ev("A:code"); await a.getByLabel("Code").click(); await a.getByLabel("Code").pressSequentially(otp, { delay: 90 }); await sleep(500);
+    await a.getByRole("button", { name: "Open my account" }).click(); await a.waitForLoadState("networkidle"); await sleep(3000);
+    ev("A:open");
+    await a.addStyleTag({ content: "h2 ~ .copyline .mono-inline { filter: blur(7px); }" });
+    await a.getByRole("button", { name: "Show recovery phrase" }).scrollIntoViewIfNeeded(); await sleep(2000);
+    ev("A:reveal"); await a.getByRole("button", { name: "Show recovery phrase" }).click(); await sleep(1800);
+    await a.getByRole("button", { name: "Show it" }).click(); await sleep(2500);
+    await a.locator("text=Recovery phrase").first().scrollIntoViewIfNeeded(); await sleep(4000);
+    await dump(a, "account"); ev("A:end");
+    ev("PASSED");
+  } catch (e) {
+    ev("FAILED", { error: String(e?.stack ?? e).slice(0, 2000) });
+    for (const [i, p] of ctx.pages().entries()) await dump(p, `fail_page${i}`);
+    process.exitCode = 1;
+  } finally {
+    await sleep(500); recording = false; await loop; await browser.close();
+  }
+} else try {
   const { s, r, sp, rp, pair } = await tryPages();
   // The receiver has used StarSends before (said hi), so StarSends tells them itself.
   await say(rp, "hi");
