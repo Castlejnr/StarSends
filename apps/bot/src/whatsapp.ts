@@ -106,6 +106,7 @@ export class WhatsApp {
       body: JSON.stringify(String(body.to).startsWith("u:") ? { messaging_product: "whatsapp", ...body, to: undefined, recipient: String(body.to).slice(2) } : { messaging_product: "whatsapp", ...(body as object) }),
     });
     if (!res.ok) console.error("[whatsapp] send failed", res.status, await res.text());
+    else console.log("[whatsapp] sent", body.type);
   }
 
   text(to: string, body: string) {

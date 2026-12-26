@@ -45,9 +45,15 @@ app.post("/webhook", async (c) => {
     return c.text("bad signature", 401);
   }
   const payload = JSON.parse(raw);
+  // Delivery reports for our own messages: log any that WhatsApp could not deliver, without the number.
+  for (const entry of payload?.entry ?? []) for (const ch of entry?.changes ?? []) for (const st of ch?.value?.statuses ?? []) {
+    if (st?.status === "failed") console.error("[whatsapp] delivery failed", JSON.stringify((st.errors ?? []).map((e: any) => ({ code: e.code, title: e.title, details: e.error_data?.details }))));
+    else console.log("[whatsapp] status", st?.status);
+  }
   for (const m of incomingMessages(payload)) {
     if (seen.has(m.messageId)) continue; // Meta can deliver the same message twice
     seen.add(m.messageId);
+    console.log("[whatsapp] message in", m.text.slice(0, 20));
     bot.handle(m.from, m.text, { username: m.username, bsuid: m.bsuid }).catch((e) => console.error("[bot]", e));
   }
   return c.text("ok");
