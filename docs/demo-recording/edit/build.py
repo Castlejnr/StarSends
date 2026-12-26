@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw
 D = '/home/user/demo3'; F = '/usr/share/fonts/opentype/inter/'
 BG = '0x0e1426'; W, H = 1920, 1080
 os.makedirs(f'{D}/clips', exist_ok=True)
-REC = {'live': sys.argv[1], 'refund': sys.argv[2]}
+REC = {'live': sys.argv[1], 'refund': sys.argv[2], 'extras': sys.argv[3] if len(sys.argv) > 3 else sys.argv[1]}
 
 def load(name):
     d = REC[name]
@@ -71,41 +71,49 @@ def seg(name, rec, tag, a, b, speed, step, cap, sub, badge=None, foot='Recorded 
 
 
 TEST = 'Recorded on the StarSends test bot · Stellar test network'
+LIVE = 'Recorded live on starsends.vercel.app · Stellar test network'
 def idxend(rec, tag): return load(rec)[2][tag]['end']
 if __name__ == '__main__':
-    L = 'live'; R = 'refund'
+    L, E, R = 'live', 'extras', 'refund'
+    A1, A2, A3 = 'THE SEND', 'MORE IT DOES', 'THE GUARANTEE'
     plan = [
-        ('S', L, ('S:plus', -1.2), ('S:contact', 2.0), 1, 'Tap + and share a contact', 'No typing to start a send.', None),
-        ('S', L, ('S:contact', 2.0), ('code', 2.5), 1.5, 'Tap an amount', "StarSends says what they get, and holds the money until it's delivered.", '1.5× speed'),
-        ('P', L, (0, 0.3), ('P:tapCard', 0.6), 1, 'Every number up front', "No card fee on sends under $20: StarSends pays the card partner's fee.", None),
-        ('P', L, ('P:retry', 0.2), ('A:done', 3.0), 1.5, 'Card or bank through a Stellar anchor', "Stellar's SEP-24 test partner, with test details.", '1.5× speed'),
-        ('S', L, ('A:done', 1.0), ('S:paid', 3.5), 4, 'Paid, and locked in the guarantee contract', 'StarSends paid the card fee.', '4× faster'),
-        ('R', L, ('R:told', -1.0), ('R:tapGet', 0.6), 1, 'StarSends tells the receiver itself', 'Nothing to forward.', None),
-        ('C', L, (0, 0.3), ('C:bank', 0.8), 1, 'They choose where it goes', 'Bank or mobile money, their own Stellar wallet, keep it as dollars, or send it back.', None),
-        ('C', L, ('C:bank', 0.8), ('C:continue', 1.5), 1, 'Their own bank or mobile money', 'Saving it as their usual place is optional.', None),
-        ('C', L, ('C:continue', 1.5), ('C:sent', 3.5), 1, 'Checked first, then sent', '28 reais to their own account. The bank payout is simulated on testnet.', None),
-        ('R', L, ('END', -3.5), ('END', 0), 1, 'Done, in their own money', None, None),
-        ('S', L, ('END', -3.5), ('END', 0), 1, 'Delivered', 'The contract paid out only once delivery was confirmed.', None),
-        ('X', L, ('X:open', 0.3), ('X:proof', 0.2), 1, 'Delivered, and the receipt shows each step', None, None),
-        ('X', L, ('X:proof', 0.2), ('X:end', 0), 1.3, 'Every step is a Stellar transaction anyone can check', None, '1.3× speed', 300),
+        (A1, 'S', L, ('S:plus', -1.2), ('S:contact', 2.0), 1, 'Tap + and share a contact', 'No typing to start a send.', None),
+        (A1, 'S', L, ('S:contact', 2.0), ('code', 2.5), 2.5, 'Tap an amount', "StarSends says what they get, and holds the money until it's delivered.", '2.5× speed'),
+        (A1, 'P', L, (0, 0.3), ('P:tapCard', 0.6), 1, 'Every number up front', "No card fee on sends under $20: StarSends pays the card partner's fee.", None),
+        (A1, 'P', L, ('P:retry', 0.2), ('A:done', 3.0), 2, 'Card or bank through a Stellar anchor', "Stellar's SEP-24 test partner, with test details.", '2× speed'),
+        (A1, 'S', L, ('A:done', 1.0), ('S:paid', 3.5), 4, 'Paid, and locked in the guarantee contract', 'StarSends paid the card fee.', '4× faster'),
+        (A1, 'R', L, ('R:told', -1.0), ('R:tapGet', 0.6), 1, 'StarSends tells the receiver itself', 'Nothing to forward.', None),
+        (A1, 'C', L, (0, 0.3), ('C:continue', 1.5), 1.5, 'They choose where it goes: here, their bank', 'Or mobile money, their own Stellar wallet, keep it as dollars, or send it back.', '1.5× speed'),
+        (A1, 'C', L, ('C:continue', 1.5), ('C:sent', 2.5), 1.5, 'Checked first, then sent', '28 reais to their own account. The bank payout is simulated on testnet.', '1.5× speed'),
+        (A1, 'R', L, ('END', -3.0), ('END', 0), 1, 'Done, in their own money', None, None),
+        (A1, 'S', L, ('END', -3.0), ('END', 0), 1, 'Delivered', 'The contract paid out only once delivery was confirmed.', None),
+        (A1, 'X', L, ('X:open', 0.3), ('X:proof', 0.2), 1.5, 'Every step is a Stellar transaction', None, '1.5× speed'),
+        (A1, 'X', L, ('X:proof', 0.2), ('X:end', 0), 1.5, 'Anyone can check each one', None, '1.5× speed', 300),
+        (A2, 'S', E, ('S:username', -0.5), ('code1', 1.5), 2.5, 'Send by WhatsApp username', 'Like Telegram Wallet: send 1 to @username.', '2.5× speed'),
+        (A2, 'C', E, ('C:notForMe', -1.2), ('C:sentBack', 0.3), 1.5, 'Not for them? Send it back', 'The contract returns it to the sender at once.', '1.5× speed'),
+        (A2, 'S', E, ('S:declined', -0.3), ('S:declined', 2.5), 1, 'The sender has it back right away', None, None),
+        (A2, 'C2', E, ('C2:wallet', -0.8), ('C2:sent', 0.3), 2, 'Or collect to their own Stellar wallet', 'LOBSTR, xBull or any Stellar address. Saving it as their usual place is optional.', '2× speed'),
+        (A2, 'S', E, ('S:username3', -0.5), ('S:paid3', 2.5), 3, 'Next time, it goes straight there', 'No collect step once they pick a usual place.', '3× faster'),
+        (A2, 'R', E, ('R:auto3', -0.5), ('R:auto3', 3.5), 1, 'And the receiver is told where it went', None, None),
+        (A2, 'R', E, ('R:address', -0.3), ('S:username', -0.6), 1.5, 'Any Stellar wallet can pay them', "Type my address: an address made from their number or username.", '1.5× speed'),
+        (A2, 'A', E, ('A:open', 0.2), ('A:reveal', 0.3), 1, "Their money isn't locked in", 'Their account is a normal Stellar account, with a Stellar address.', None),
+        (A2, 'A', E, ('A:reveal', 0.3), ('A:end', 0), 1.5, 'Export the recovery phrase to use any Stellar wallet', 'Blurred in this video.', '1.5× speed', 400),
         'CARD',
-        ('S', R, ('S:amount', -0.5), ('S:paid', 3.0), 2, 'Send $1, paid from a test Stellar wallet', None, '2× faster'),
-        ('R', R, ('R:told', -1.0), ('R:told', 3.0), 1, "The receiver is told, and doesn't collect", None, None),
-        ('S', R, ('R:told', 3.0), ('S:refunded', 3.5), 20, 'No delivery, so it comes back', 'This test bot waits 90 seconds. StarSends waits 3 days.', '20× faster'),
-        ('X', R, ('X:open', 0.3), ('X:proof', 0.2), 1, 'Refunded in full by the contract', None, None),
-        ('X', R, ('X:proof', 0.2), ('X:end', 0), 1.3, 'Deadline passed, refunded in full', 'Anyone can check it on Stellar.', '1.3× speed', 300),
+        (A3, 'S', R, ('S:amount', -0.5), ('S:paid', 3.0), 3, 'Send $1, paid from a test Stellar wallet', None, '3× faster'),
+        (A3, 'S', R, ('R:told', 3.0), ('S:refunded', 3.5), 20, "Nobody collects it, so it comes back", 'This test bot waits 90 seconds. StarSends waits 3 days.', '20× faster'),
+        (A3, 'X', R, ('X:proof', 0.2), ('X:end', 0), 1.5, 'Deadline passed, refunded in full', 'Anyone can check it on Stellar.', '1.5× speed', 300),
     ]
-    steps = [p for p in plan if p != 'CARD']; n = len(steps); i = 0
-    names = []; total = card('00', '★ StarSends', 'Send money on WhatsApp. It arrives as promised, or it comes back to you. Built on Stellar.', 4.5); names.append('00')
+    names = []; total = card('00', '★ StarSends', 'Send money on WhatsApp. It arrives as promised, or it comes back to you. Built on Stellar.', 3.5); names.append('00')
+    i = 0
     for p in plan:
         if p == 'CARD':
-            total += card('50', 'What if nobody collects it?', 'The money comes back. Here is a real refund on the test bot.', 3.5); names.append('50'); continue
-        tag, rec, a, b, sp, cap, sub, badge, *rest = p; i += 1
+            total += card('50', 'What if nobody collects it?', 'The money comes back. Here is a real refund on the test bot.', 2.8); names.append('50'); continue
+        label, tag, rec, a, b, sp, cap, sub, badge, *rest = p; i += 1
         if a[0] == 'END': a = (idxend(rec, tag) - load(rec)[2][tag]['start'] + a[1], 0); b = (idxend(rec, tag) - load(rec)[2][tag]['start'], 0)
         nm = f's{i:02d}'
-        total += seg(nm, rec, tag, a, b, sp, f'{i} / {n}', cap, sub, badge, foot=TEST if rec == R else 'Recorded live on starsends.vercel.app · Stellar test network', yoff=rest[0] if rest else 0)
+        total += seg(nm, rec, tag, a, b, sp, label, cap, sub, badge, foot=TEST if rec == R else LIVE, yoff=rest[0] if rest else 0)
         names.append(nm); print(nm, round(total, 1), flush=True)
-    total += card('99', 'Pays out in 7 countries', 'Nigeria, Mexico, Colombia, Argentina, Brazil, Ecuador, El Salvador. Works with LOBSTR, Vesseo, Beans, Varial, xBull and any Stellar wallet. Open source on GitHub.', 6); names.append('99')
+    total += card('99', 'Pays out in 7 countries', 'Nigeria, Mexico, Colombia, Argentina, Brazil, Ecuador, El Salvador. Works with LOBSTR, Vesseo, Beans, Varial, xBull and any Stellar wallet. Open source on GitHub.', 4.5); names.append('99')
     open(f'{D}/clips/list.txt', 'w').write(''.join(f"file '{D}/clips/{x}.mp4'\n" for x in names))
     run(['ffmpeg', '-y', '-f', 'concat', '-safe', '0', '-i', f'{D}/clips/list.txt', '-c', 'copy', f'{D}/video.mp4'])
     print('total', total)
