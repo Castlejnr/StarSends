@@ -13,6 +13,20 @@ export function validSignature(rawBody: string, header: string | undefined, appS
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+/** Subscribes this app to the WhatsApp Business Account, so Meta delivers its messages to our webhook. Safe to repeat. */
+export async function subscribeApp(cfg: Config): Promise<void> {
+  if (!cfg.WHATSAPP_TOKEN || !cfg.WHATSAPP_WABA_ID) return;
+  try {
+    const res = await fetch(`${GRAPH}/${cfg.WHATSAPP_WABA_ID}/subscribed_apps`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.WHATSAPP_TOKEN}` },
+    });
+    console.log("[whatsapp] subscribe app to WABA", res.status, (await res.text()).slice(0, 200));
+  } catch (e) {
+    console.error("[whatsapp] subscribe app failed", String(e));
+  }
+}
+
 export interface Incoming {
   from: string; // sender's WhatsApp number (digits), or "u:<BSUID>" when WhatsApp hides the number behind a username
   text: string;

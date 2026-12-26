@@ -10,6 +10,8 @@ const schema = z.object({
   WHATSAPP_PHONE_NUMBER_ID: z.string().default(""),
   WHATSAPP_VERIFY_TOKEN: z.string().default(""),
   WHATSAPP_APP_SECRET: z.string().default(""),
+  // WhatsApp Business Account id. When set, the bot subscribes the app to it on start, so Meta sends it messages.
+  WHATSAPP_WABA_ID: z.string().default(""),
   // The bot's own WhatsApp number in international format, used for claim links.
   BOT_NUMBER: z.string().default(""),
   // Name and language of an approved WhatsApp utility template, used to tell a past receiver about money

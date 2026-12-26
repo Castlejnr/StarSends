@@ -6,7 +6,7 @@ import { Payments } from "./flows.js";
 import { TestnetLedger } from "./ledger.js";
 import { bootstrap, masterKey } from "./setup.js";
 import { FileStore } from "./store.js";
-import { WhatsApp, incomingMessages, validSignature } from "./whatsapp.js";
+import { WhatsApp, incomingMessages, validSignature, subscribeApp } from "./whatsapp.js";
 import { mountApi, type Live } from "./api.js";
 import type { Ledger } from "./bot.js";
 
@@ -53,7 +53,10 @@ app.post("/webhook", async (c) => {
   return c.text("ok");
 });
 
-serve({ fetch: app.fetch, port: config.PORT }, (i) => console.log(`StarSends bot on :${i.port}`));
+serve({ fetch: app.fetch, port: config.PORT }, (i) => {
+  console.log(`StarSends bot on :${i.port}`);
+  void subscribeApp(config);
+});
 
 async function start(attempt = 1): Promise<void> {
   try {
