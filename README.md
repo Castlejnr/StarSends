@@ -10,7 +10,7 @@ Built for **Stellar Hacks: Full Orbit**. Everything runs on Stellar **testnet**;
 | --- | --- |
 | Watch first: motion film, 51 seconds | [docs/motion-film.mp4](docs/motion-film.mp4) |
 | Then: demo walkthrough, 2 minutes, recorded live | [docs/demo.mp4](docs/demo.mp4) |
-| Try it yourself (no WhatsApp needed) | [StarSends /try](https://starsends.vercel.app/try) |
+| Try it in your browser: the live bot in a WhatsApp-style chat | [StarSends /try](https://starsends.vercel.app/try) |
 | Website | https://starsends.vercel.app |
 | Bot server (status and contract ids) | https://bot-production-878945ae.up.railway.app/api/status |
 | Guarantee contract (testnet) | [`CDQSRLVL7XQT35NNGCIRFAHFN3USIUSPRWXO2H2D4XBGRFJ4CNSOP5ZI`](https://stellar.expert/explorer/testnet/contract/CDQSRLVL7XQT35NNGCIRFAHFN3USIUSPRWXO2H2D4XBGRFJ4CNSOP5ZI) |
