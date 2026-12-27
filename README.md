@@ -48,8 +48,6 @@ StarSends was started from an empty repository during the hackathon. Nothing in 
 | SEP-5 keys, one Stellar account per phone number | `apps/bot/src/wallet.ts` |
 | Stellar DEX path payment (StarSends buys its test USDC with test XLM) | `apps/bot/src/flows.ts` |
 
-StarSends doesn't use Blend.
-
 ## Who it's for
 
 People who send money home: a worker in Lagos paying family in Kano, a student abroad covering rent at home. They already live in WhatsApp. They don't want a wallet app, a seed phrase or a token name. They want to know the money arrives, and to get it back if it doesn't.
