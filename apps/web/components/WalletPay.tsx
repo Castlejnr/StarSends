@@ -122,6 +122,7 @@ export function WalletPay({ code, amount, primary }: { code: string; amount: str
             </div>
             {view === "list" ? (
               <>
+                <p className="sheet-label"><b>Connect a wallet and pay</b><br />Pick your wallet. It opens so you can approve the payment.</p>
                 <input className="wallet-search" type="search" placeholder="Search wallets" aria-label="Search wallets" value={q} onChange={(e) => setQ(e.target.value)} />
                 <ul className="wallet-list">
                   {shown.map((w) => (
@@ -143,19 +144,19 @@ export function WalletPay({ code, amount, primary }: { code: string; amount: str
                   ))}
                   {!shown.length ? <li style={{ color: "var(--muted)", padding: ".6rem" }}>No wallet called &ldquo;{q}&rdquo;. Pay without connecting below.</li> : null}
                 </ul>
-                <p className="sheet-label">Or pay without connecting a wallet</p>
+                <p className="sheet-label"><b>Or pay without connecting</b></p>
                 <ul className="wallet-list">
                   <li>
                     <button className="wallet-row" onClick={() => { haptic(); setView("link"); }}>
                       <span className="row-icon" aria-hidden>▦</span>
-                      <span>Scan a QR or open a wallet app<br /><small>Amount and code filled in</small></span>
+                      <span>Scan a QR code<br /><small>Your wallet app opens with the amount and code filled in</small></span>
                       <small>›</small>
                     </button>
                   </li>
                   <li>
                     <button className="wallet-row" onClick={() => { haptic(); setView("copy"); }}>
                       <span className="row-icon" aria-hidden>⧉</span>
-                      <span>Copy the address and send<br /><small>From any Stellar wallet or exchange</small></span>
+                      <span>Copy the address and send<br /><small>Send it yourself from any Stellar wallet</small></span>
                       <small>›</small>
                     </button>
                   </li>
@@ -169,7 +170,7 @@ export function WalletPay({ code, amount, primary }: { code: string; amount: str
       ) : null}
       {saved ? (
         <div className="wallet-other">
-          <button className="link-btn" disabled={busy} onClick={() => pay(false)}>Use a different wallet</button>
+          <button className="link-btn" disabled={busy} onClick={() => pay(false)}>Other ways to pay</button>
           <button className="link-btn" disabled={busy} onClick={forget}>Forget this wallet</button>
         </div>
       ) : (
