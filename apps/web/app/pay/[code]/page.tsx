@@ -4,6 +4,7 @@ import { Money } from "../../../components/ui";
 import { Breakdown, Person } from "../../../components/money";
 import { PayButton } from "../../../components/PayButton";
 import { WalletPay } from "../../../components/WalletPay";
+import { WalletLink } from "../../../components/WalletLink";
 
 export const dynamic = "force-dynamic";
 
@@ -46,16 +47,19 @@ export default async function Pay({ params }: { params: Promise<{ code: string }
       <ul className="facts">
         <li>Held in a Stellar contract until they collect.</li>
         <li>Back to you automatically if they don&apos;t collect in 3 days.</li>
-        {small ? <li>No card fee: on sends under $20, StarSends pays the card partner&apos;s fee for you.</li> : <li>By card, the payment partner shows its own fee before you confirm. A Stellar wallet has no card fee.</li>}
+        {small ? <li>No card fee for you: the card partner&apos;s page shows its own fee (about $0.50), and StarSends pays it, so the full {money(t.amountUsd)} is sent.</li> : <li>By card, the payment partner shows its own fee before you confirm. A Stellar wallet has no card fee.</li>}
       </ul>
       {small ? (
         <>
           <PayButton code={t.code} label={`Pay ${money(t.amountUsd)} by card or bank`} />
+          <p className="fee-note"><small>Opens the card partner in a new tab with your details filled in. This page tracks the payment.</small></p>
           <WalletPay code={t.code} amount={money(t.amountUsd)} />
+          <WalletLink code={t.code} amount={money(t.amountUsd)} />
         </>
       ) : (
         <>
           <WalletPay code={t.code} amount={money(t.amountUsd)} primary />
+          <WalletLink code={t.code} amount={money(t.amountUsd)} />
           <PayButton code={t.code} label={`Pay ${money(t.amountUsd)} by card or bank`} ghost />
         </>
       )}

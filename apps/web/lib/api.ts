@@ -24,6 +24,7 @@ export interface TransferView {
   payout: { method: "keep" | "bank" | "wallet"; provider: string | null; ref: string | null; wallet?: string | null } | null;
   paidFromWallet?: string | null;
   error: string | null;
+  paying?: "card" | null;
 }
 
 export async function getTransfer(code: string): Promise<TransferView | null> {

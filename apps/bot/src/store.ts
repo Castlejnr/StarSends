@@ -38,6 +38,9 @@ export interface PendingTransfer {
   txHashes: string[]; // "Label|hash"
   createdAt: number;
   depositId?: string | null; // card or bank payment at the payment partner (SEP-24)
+  depositAt?: number | null; // when that card payment started (ms)
+  linkSince?: number | null; // when the Stellar pay link (SEP-7) was first opened (ms)
+  backupPaid?: boolean; // StarSends' test stand-in paid because the test card partner failed
   deadline?: number | null; // unix seconds; after this the contract refunds
   payout?: Payout | null;
   autoPayout?: boolean; // went to the receiver's usual place on its own

@@ -1,4 +1,4 @@
-import { BASE_FEE, Federation, Keypair, Memo, Networks, Operation, StrKey, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Asset, BASE_FEE, Federation, Keypair, Memo, Networks, Operation, StrKey, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { createHash, randomBytes } from "node:crypto";
 import { depositStatus, startDeposit } from "./anchor.js";
 import type { Bot, Ledger } from "./bot.js";
@@ -39,6 +39,7 @@ function memoOf(m?: string | null): Memo {
 export class Payments {
   private busy = new Set<string>();
   private retried = new Set<string>();
+  private linkCheck = new Map<string, number>();
   constructor(
     private cfg: Config,
     private store: Store,
@@ -67,8 +68,11 @@ export class Payments {
     const kp = this.keyOf(u);
     try {
       await this.ledger.ensureAccount(kp);
-      const d = await startDeposit(kp, t.amountUsd);
+      // Test network: the test partner's form only needs test details, so StarSends fills them in.
+      const name = (t.fromName ?? "").trim().split(/\s+/).filter(Boolean);
+      const d = await startDeposit(kp, t.amountUsd, { first: name[0] ?? "StarSends", last: name.slice(1).join(" ") || "Sender", email: `test+${t.code.toLowerCase()}@example.com` });
       t.depositId = d.id;
+      t.depositAt = Date.now();
       t.error = null;
       await this.save(t);
       return d.url;
@@ -401,6 +405,78 @@ export class Payments {
     await this.lock(t);
   }
 
+  /** Stellar's standard pay link (SEP-7) for this send: any wallet opens with the amount, the account and the memo filled in. */
+  async walletPayLink(code: string): Promise<{ uri: string; destination: string; memo: string }> {
+    const t = await this.store.getTransfer(code);
+    if (!t || t.status !== "awaiting_payment") throw new Error("This send isn't waiting for payment.");
+    const u = await this.bot.userFor(t.fromPhone);
+    if (u.phraseEnc) await this.ledger.ensureAccount(this.keyOf(u));
+    const memo = `StarSends ${t.code}`;
+    const q = new URLSearchParams({
+      destination: u.publicKey,
+      amount: t.amountUsd.toFixed(2),
+      asset_code: this.chain.usdc.getCode(),
+      asset_issuer: this.chain.usdc.getIssuer() ?? "",
+      memo,
+      memo_type: "MEMO_TEXT",
+      msg: `StarSends: ${money(t.amountUsd)} send, held in a Stellar contract until it's collected`,
+      network_passphrase: String(Networks.TESTNET),
+    });
+    t.linkSince = t.linkSince ?? Date.now();
+    await this.save(t);
+    return { uri: `web+stellar:pay?${q.toString().replace(/\+/g, "%20")}`, destination: u.publicKey, memo };
+  }
+
+  /** Looks for a wallet payment made from the pay link: USDC to the sender's account with this send's memo. */
+  private async findLinkPayment(t: PendingTransfer, u: User): Promise<{ hash: string; from: string } | null> {
+    const r: any = await this.chain.horizon.payments().forAccount(u.publicKey).order("desc").limit(20).join("transactions").call();
+    for (const p of r.records as any[]) {
+      const tx = p.transaction_attr ?? (typeof p.transaction === "function" ? null : p.transaction);
+      const memo = tx?.memo ?? "";
+      const isUsdc = p.asset_code === this.chain.usdc.getCode() && p.asset_issuer === this.chain.usdc.getIssuer();
+      if (p.type === "payment" && p.to === u.publicKey && isUsdc && memo === `StarSends ${t.code}` && Number(p.amount) + 1e-7 >= t.amountUsd) return { hash: p.transaction_hash, from: p.from };
+    }
+    return null;
+  }
+
+  /** Keeps StarSends' test money topped up by buying test USDC with test XLM on Stellar's test exchange. */
+  async stockTreasury(need = 0): Promise<number> {
+    const acct = await this.chain.horizon.loadAccount(this.chain.treasury.publicKey());
+    const held = this.usdcHeld(acct) ?? 0;
+    if (held >= need + 20) return held;
+    const buy = Math.max(100, Math.ceil(need + 50 - held));
+    await serial(this.chain.treasury.publicKey(), async () => {
+      const a = await this.chain.horizon.loadAccount(this.chain.treasury.publicKey());
+      const tx = new TransactionBuilder(a, { fee: String(Number(BASE_FEE) * 10), networkPassphrase: Networks.TESTNET })
+        .addOperation(Operation.pathPaymentStrictReceive({ sendAsset: Asset.native(), sendMax: "2000", destination: this.chain.treasury.publicKey(), destAsset: this.chain.usdc, destAmount: buy.toFixed(7), path: [] }))
+        .setTimeout(60)
+        .build();
+      tx.sign(this.chain.treasury);
+      await this.chain.horizon.submitTransaction(tx);
+    });
+    console.log(`[treasury] bought ${buy} test USDC`);
+    return held + buy;
+  }
+
+  /** When Stellar's test card partner fails, StarSends' own test money pays the send, so it never gets stuck. */
+  private async backupPay(t: PendingTransfer, u: User): Promise<boolean> {
+    try {
+      const held = await this.stockTreasury(t.amountUsd);
+      if (held + 1e-7 < t.amountUsd) return false;
+      const h = await this.pay(this.chain.treasury, u.publicKey, t.amountUsd, `StarSends ${t.code}`);
+      t.depositId = null;
+      t.error = null;
+      t.backupPaid = true;
+      t.txHashes.push(`Test card payment, paid by StarSends because the test card partner failed|${h}`);
+      await this.save(t);
+      await this.lock(t);
+      return true;
+    } catch (e: any) {
+      console.error(`[backup ${t.code}]`, e?.message ?? e);
+      return false;
+    }
+  }
+
   /** Where to start watching an account for money from outside. */
   async latestCursor(publicKey: string): Promise<string | undefined> {
     const r = await this.chain.horizon.payments().forAccount(publicKey).order("desc").limit(1).call();
@@ -416,7 +492,7 @@ export class Payments {
     const all = await this.store.allTransfers();
     const known = new Set(all.flatMap((t) => t.txHashes.map((h) => h.split("|")[1])));
     // A card payment in flight lands from the payment partner; the card flow reports that one itself.
-    const depositing = new Set(all.filter((t) => t.status === "awaiting_payment" && t.depositId).map((t) => t.fromPhone));
+    const depositing = new Set(all.filter((t) => t.status === "awaiting_payment" && (t.depositId || t.linkSince)).map((t) => t.fromPhone));
     for (const u of await this.store.allUsers()) {
       if (!u.shareAddress || depositing.has(u.phone)) continue;
       try {
@@ -474,10 +550,23 @@ export class Payments {
             }
             await this.save(t);
             await this.lock(t);
-          } else if (s.status === "error" || s.status === "expired") {
-            t.depositId = null;
-            t.error = `payment ${s.status}`;
-            await this.save(t);
+          } else if (s.status === "error" || s.status === "expired" || (s.status === "pending_anchor" && t.depositAt && Date.now() - t.depositAt > 3 * 60_000)) {
+            // The test card partner failed or got stuck after taking the payment: StarSends' own test money steps in.
+            if (!(await this.backupPay(t, u))) {
+              t.depositId = null;
+              t.error = `payment ${s.status}`;
+              await this.save(t);
+            }
+          }
+        } else if (t.status === "awaiting_payment" && !t.depositId && t.linkSince && !t.paidFrom && !this.busy.has(t.code) && Date.now() - t.linkSince < 30 * 60_000 && Date.now() - (this.linkCheck.get(t.code) ?? 0) > 8000) {
+          // Paid from a wallet through the pay link: lock it as soon as it shows on Stellar.
+          this.linkCheck.set(t.code, Date.now());
+          const u = await this.store.getUser(t.fromPhone);
+          const found = u ? await this.findLinkPayment(t, u) : null;
+          if (found) {
+            t.paidFrom = found.from;
+            await this.save(t, "Paid from a Stellar wallet", found.hash);
+            await this.lock(t);
           }
         } else if (t.status === "claimed" && t.error && t.payout && t.contractTransferId != null && !this.busy.has(t.code) && (t.deliverTries ?? 0) < 5 && !(t.deadline && now > t.deadline - 60)) {
           // A payout that stopped part way (for example the network was busy): finish it.

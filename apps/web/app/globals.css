@@ -225,3 +225,9 @@ details.proof > summary:active { background: var(--card-press); }
 .prose ul { padding-left: 1.2rem; margin: .4rem 0 1rem; }
 .prose li { margin: .45rem 0; line-height: 1.5; }
 .prose p { line-height: 1.55; }
+.wallet-other { display: flex; justify-content: center; gap: 1.2rem; flex-wrap: wrap; }
+.link-btn.center { display: block; margin: .4rem auto 0; }
+.wallet-link { margin-top: .8rem; text-align: center; }
+.wallet-link img { display: block; margin: 0 auto .6rem; border-radius: 12px; background: #fff; padding: 6px; }
+.qr-skel { width: 200px; height: 200px; margin: 0 auto .6rem; border-radius: 12px; }
+.fee-note { margin: .6rem 0 0; text-align: center; color: var(--muted); }

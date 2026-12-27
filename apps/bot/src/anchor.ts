@@ -37,9 +37,11 @@ export async function sep10(kp: Keypair): Promise<string> {
 }
 
 /** SEP-24: starts a card or bank deposit of USDC into `kp`'s account. Returns the anchor's page to open. */
-export async function startDeposit(kp: Keypair, amountUsd: number): Promise<{ id: string; url: string }> {
+export async function startDeposit(kp: Keypair, amountUsd: number, who?: { first: string; last: string; email: string }): Promise<{ id: string; url: string }> {
   const jwt = await sep10(kp);
-  const body = JSON.stringify({ asset_code: "USDC", account: kp.publicKey(), amount: amountUsd.toFixed(2), lang: "en" });
+  // SEP-9 fields prefill the partner's form, so the sender doesn't type what StarSends already knows.
+  const kyc = who ? { first_name: who.first, last_name: who.last, email_address: who.email } : {};
+  const body = JSON.stringify({ asset_code: "USDC", account: kp.publicKey(), amount: amountUsd.toFixed(2), lang: "en", ...kyc });
   const r = await fetch(`${TEST_ANCHOR.sep24}/transactions/deposit/interactive`, {
     method: "POST",
     headers: { Authorization: `Bearer ${jwt}`, "Content-Type": "application/json" },

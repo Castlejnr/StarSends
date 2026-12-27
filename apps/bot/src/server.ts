@@ -130,6 +130,8 @@ async function start(attempt = 1): Promise<void> {
       priceFeedIsMock: (await store.getMeta<any>("chain"))?.oracleMock ?? null,
     };
     console.log("[setup] ready");
+    // Keeps StarSends' test money stocked, for the card backup and the small-send fee cover.
+    payments.stockTreasury(50).then((h) => console.log(`[treasury] holds ${h.toFixed(2)} test USDC`)).catch((e) => console.error("[treasury]", e?.message ?? e));
     let running = false;
     setInterval(async () => {
       if (running) return;

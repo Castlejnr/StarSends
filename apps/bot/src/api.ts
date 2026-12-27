@@ -35,6 +35,7 @@ export function transferView(t: PendingTransfer, contractId: string) {
     autoPayout: !!t.autoPayout,
     payout: t.payout ? { method: t.payout.method, provider: t.payout.provider ?? null, ref: t.payout.method === "wallet" ? null : (t.payout.ref ?? null), wallet: t.payout.method === "wallet" ? (t.payout.account ?? null) : null } : null,
     error: t.status === "awaiting_payment" ? (t.error ?? null) : null,
+    paying: t.status === "awaiting_payment" && t.depositId ? "card" : null,
   };
 }
 
@@ -146,6 +147,15 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     const f = await body(c);
     try {
       return c.json(await live.payments.walletPayBuild(c.req.param("code").toUpperCase(), String(f.account ?? "")));
+    } catch (e: any) {
+      return c.json({ error: String(e?.message ?? e).slice(0, 200) }, 400);
+    }
+  });
+  // Stellar's standard pay link (SEP-7): opens any wallet with the payment filled in; StarSends spots it by its memo.
+  app.get("/api/transfers/:code/wallet/link", async (c) => {
+    if (!live.payments) return c.json({ error: "StarSends is still starting. Try again in a minute." }, 503);
+    try {
+      return c.json(await live.payments.walletPayLink(c.req.param("code").toUpperCase()));
     } catch (e: any) {
       return c.json({ error: String(e?.message ?? e).slice(0, 200) }, 400);
     }
