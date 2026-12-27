@@ -4,7 +4,6 @@ import { Money } from "../../../components/ui";
 import { Breakdown, Person } from "../../../components/money";
 import { PayButton } from "../../../components/PayButton";
 import { WalletPay } from "../../../components/WalletPay";
-import { WalletLink } from "../../../components/WalletLink";
 
 export const dynamic = "force-dynamic";
 
@@ -54,12 +53,10 @@ export default async function Pay({ params }: { params: Promise<{ code: string }
           <PayButton code={t.code} label={`Pay ${money(t.amountUsd)} by card or bank`} />
           <p className="fee-note"><small>Opens the card partner in a new tab. This page tracks your payment live.</small></p>
           <WalletPay code={t.code} amount={money(t.amountUsd)} />
-          <WalletLink code={t.code} amount={money(t.amountUsd)} />
         </>
       ) : (
         <>
           <WalletPay code={t.code} amount={money(t.amountUsd)} primary />
-          <WalletLink code={t.code} amount={money(t.amountUsd)} />
           <PayButton code={t.code} label={`Pay ${money(t.amountUsd)} by card or bank`} ghost />
         </>
       )}

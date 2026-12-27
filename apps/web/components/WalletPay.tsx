@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { errText, CLIENT_API as API } from "../lib/api";
 import { haptic } from "./ui";
+import { WalletLink } from "./WalletLink";
 
 let kitReady = false;
 const KEY = "starsends.wallet";
@@ -35,6 +36,7 @@ export function WalletPay({ code, amount, primary }: { code: string; amount: str
   const [saved, setSaved] = useState<Saved | null>(null);
   const [picker, setPicker] = useState<{ id: string; name: string; icon: string; isAvailable: boolean; url: string }[] | null>(null);
   const [q, setQ] = useState("");
+  const [view, setView] = useState<"list" | "link" | "copy">("list");
 
   useEffect(() => {
     try {
@@ -58,6 +60,7 @@ export function WalletPay({ code, amount, primary }: { code: string; amount: str
       const K = await kit();
       const list = await K.refreshSupportedWallets();
       setQ("");
+      setView("list");
       setPicker([...list].sort((a, b) => Number(b.isAvailable) - Number(a.isAvailable) || a.name.localeCompare(b.name)));
     } catch (e) {
       setError((e as Error)?.message ?? "Couldn't load the wallet list. Try again.");
@@ -114,30 +117,53 @@ export function WalletPay({ code, amount, primary }: { code: string; amount: str
         <div className="sheet-back" onClick={() => setPicker(null)}>
           <div className="sheet" role="dialog" aria-label="Choose your wallet" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-head">
-              <b>Choose your wallet</b>
+              {view === "list" ? <b>Pay {amount} from a Stellar wallet</b> : <button className="link-btn" onClick={() => setView("list")}>‹ All ways to pay</button>}
               <button className="link-btn" onClick={() => setPicker(null)}>Close</button>
             </div>
-            <input className="wallet-search" type="search" autoFocus placeholder="Search wallets" aria-label="Search wallets" value={q} onChange={(e) => setQ(e.target.value)} />
-            <ul className="wallet-list">
-              {shown.map((w) => (
-                <li key={w.id}>
-                  {w.isAvailable ? (
-                    <button className="wallet-row" onClick={() => pay(false, w.id)}>
-                      <img src={w.icon} alt="" width={32} height={32} />
-                      <span>{w.name}</span>
-                      <small>Ready</small>
+            {view === "list" ? (
+              <>
+                <input className="wallet-search" type="search" placeholder="Search wallets" aria-label="Search wallets" value={q} onChange={(e) => setQ(e.target.value)} />
+                <ul className="wallet-list">
+                  {shown.map((w) => (
+                    <li key={w.id}>
+                      {w.isAvailable ? (
+                        <button className="wallet-row" onClick={() => pay(false, w.id)}>
+                          <img src={w.icon} alt="" width={32} height={32} />
+                          <span>{w.name}</span>
+                          <small>Ready</small>
+                        </button>
+                      ) : (
+                        <a className="wallet-row" href={w.url} target="_blank" rel="noreferrer">
+                          <img src={w.icon} alt="" width={32} height={32} />
+                          <span>{w.name}</span>
+                          <small>Get it</small>
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                  {!shown.length ? <li style={{ color: "var(--muted)", padding: ".6rem" }}>No wallet called &ldquo;{q}&rdquo;. Pay without connecting below.</li> : null}
+                </ul>
+                <p className="sheet-label">Or pay without connecting a wallet</p>
+                <ul className="wallet-list">
+                  <li>
+                    <button className="wallet-row" onClick={() => { haptic(); setView("link"); }}>
+                      <span className="row-icon" aria-hidden>▦</span>
+                      <span>Scan a QR or open a wallet app<br /><small>Amount and code filled in</small></span>
+                      <small>›</small>
                     </button>
-                  ) : (
-                    <a className="wallet-row" href={w.url} target="_blank" rel="noreferrer">
-                      <img src={w.icon} alt="" width={32} height={32} />
-                      <span>{w.name}</span>
-                      <small>Get it</small>
-                    </a>
-                  )}
-                </li>
-              ))}
-              {!shown.length ? <li style={{ color: "var(--muted)", padding: ".6rem" }}>No wallet called &ldquo;{q}&rdquo;. Try the wallet link or copy the address instead.</li> : null}
-            </ul>
+                  </li>
+                  <li>
+                    <button className="wallet-row" onClick={() => { haptic(); setView("copy"); }}>
+                      <span className="row-icon" aria-hidden>⧉</span>
+                      <span>Copy the address and send<br /><small>From any Stellar wallet or exchange</small></span>
+                      <small>›</small>
+                    </button>
+                  </li>
+                </ul>
+              </>
+            ) : (
+              <WalletLink key={view} code={code} amount={amount} mode={view} />
+            )}
           </div>
         </div>
       ) : null}

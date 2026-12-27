@@ -11,18 +11,19 @@ type Link = { uri: string; destination: string; memo: string; amount: string; as
  * Two more ways to pay from any Stellar wallet, both spotted by the payment's memo:
  * Stellar's standard pay link (SEP-7) with a QR, or copying the address and sending it yourself.
  */
-export function WalletLink({ code, amount }: { code: string; amount: string }) {
+export function WalletLink({ code, amount, mode }: { code: string; amount: string; mode: "link" | "copy" }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"" | "link" | "copy">("");
   const [link, setLink] = useState<Link | null>(null);
   const [qr, setQr] = useState("");
   const [addrQr, setAddrQr] = useState("");
   const [error, setError] = useState("");
 
-  async function show(m: "link" | "copy") {
-    haptic();
-    setMode(m);
-    if (link) return;
+  useEffect(() => {
+    if (!link) load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function load() {
     try {
       const r = await fetch(`${API}/api/transfers/${code}/wallet/link`, { cache: "no-store" });
       const d = await r.json().catch(() => ({}));
@@ -54,12 +55,8 @@ export function WalletLink({ code, amount }: { code: string; amount: string }) {
 
   return (
     <>
-      <div className="wallet-other">
-        <button className="link-btn" aria-pressed={mode === "link"} onClick={() => show("link")}>Wallet link or QR</button>
-        <button className="link-btn" aria-pressed={mode === "copy"} onClick={() => show("copy")}>Copy the address and send</button>
-      </div>
-      {mode ? (
-        <div className="wallet-link card">
+      {(
+        <div className="wallet-link">
           {error ? <p className="error" role="alert">{error}</p> : null}
           {mode === "link" ? (
             <>
@@ -103,7 +100,7 @@ export function WalletLink({ code, amount }: { code: string; amount: string }) {
           ) : !error ? <div className="skel skel-card" aria-hidden /> : null}
           {waiting}
         </div>
-      ) : null}
+      )}
     </>
   );
 }

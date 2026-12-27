@@ -244,3 +244,6 @@ details.proof > summary:active { background: var(--card-press); }
 .copy-steps { text-align: left; margin: .6rem 0; padding-left: 1.2rem; display: grid; gap: .7rem; }
 .copy-steps code { word-break: break-all; }
 .copy-line { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-top: .2rem; }
+.sheet-label { margin: 1rem 0 .3rem; color: var(--muted); font-size: .9rem; }
+.row-icon { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; background: var(--card-press); flex: 0 0 32px !important; font-weight: 400 !important; }
+.wallet-row span small { font-weight: 400; color: var(--muted); }
