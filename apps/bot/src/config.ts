@@ -17,6 +17,14 @@ const schema = z.object({
   TWILIO_ACCOUNT_SID: z.string().default(""),
   TWILIO_AUTH_TOKEN: z.string().default(""),
   TWILIO_WHATSAPP_FROM: z.string().default("whatsapp:+14155238886"),
+  // Vonage's WhatsApp test number (Messages API sandbox), used instead of Meta while Meta's account is restricted.
+  // When VONAGE_API_KEY and VONAGE_API_SECRET are set, messages to real numbers go through Vonage.
+  VONAGE_API_KEY: z.string().default(""),
+  VONAGE_API_SECRET: z.string().default(""),
+  VONAGE_WHATSAPP_FROM: z.string().default("14157386102"),
+  VONAGE_API_URL: z.string().default("https://messages-sandbox.nexmo.com/v1/messages"),
+  // Secret part of the inbound webhook path (/vonage/<key>), so only Vonage knows where to post.
+  VONAGE_WEBHOOK_KEY: z.string().default(""),
   // The bot's own WhatsApp number in international format, used for claim links.
   BOT_NUMBER: z.string().default(""),
   // Name and language of an approved WhatsApp utility template, used to tell a past receiver about money

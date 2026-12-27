@@ -31,3 +31,19 @@ describe("twilio", () => {
     expect(wa.resolveChoice("2340000000000", "hello")).toBe("hello");
   });
 });
+
+describe("vonage", () => {
+  it("sends buttons, and falls back to numbered text when refused", async () => {
+    const wa = new WhatsApp({ VONAGE_API_KEY: "k", VONAGE_API_SECRET: "s", VONAGE_WHATSAPP_FROM: "14157386102", VONAGE_API_URL: "https://v.test/m" } as any);
+    const bodies: any[] = [];
+    const orig = globalThis.fetch;
+    globalThis.fetch = (async (_u: any, init: any) => { const b = JSON.parse(init.body); bodies.push(b); return new Response("{}", { status: b.message_type === "custom" ? 422 : 202 }); }) as any;
+    await wa.buttons("2340000000000", "Pick", [{ id: "a", title: "Alpha" }]);
+    globalThis.fetch = orig;
+    expect(bodies[0].message_type).toBe("custom");
+    expect(bodies[1].message_type).toBe("text");
+    expect(bodies[1].text).toContain("1. Alpha");
+    expect(bodies[1].from).toBe("14157386102");
+    expect(wa.resolveChoice("2340000000000", "1")).toBe("a");
+  });
+});

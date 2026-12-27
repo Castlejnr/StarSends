@@ -105,6 +105,32 @@ export class WhatsApp {
   private choices = new Map<string, { id: string; title: string }[]>();
   constructor(private cfg: Config) {}
 
+  get viaVonage(): boolean {
+    return !!(this.cfg.VONAGE_API_KEY && this.cfg.VONAGE_API_SECRET);
+  }
+
+  private async postVonage(body: any) {
+    const to = String(body.to);
+    const { text, options } = plainText(body);
+    if (options.length) this.choices.set(to, options);
+    const auth = `Basic ${Buffer.from(`${this.cfg.VONAGE_API_KEY}:${this.cfg.VONAGE_API_SECRET}`).toString("base64")}`;
+    const send = (msg: object) =>
+      fetch(this.cfg.VONAGE_API_URL, {
+        method: "POST",
+        headers: { Authorization: auth, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ from: this.cfg.VONAGE_WHATSAPP_FROM, to, channel: "whatsapp", ...msg }),
+      });
+    // Real WhatsApp buttons first; if Vonage refuses them, the same message as numbered text.
+    if (body.type === "interactive") {
+      const res = await send({ message_type: "custom", custom: { type: "interactive", interactive: body.interactive } });
+      if (res.ok) return void console.log("[vonage] sent interactive");
+      console.error("[vonage] interactive refused", res.status, (await res.text()).slice(0, 200));
+    }
+    const res = await send({ message_type: "text", text: text.slice(0, 4000) });
+    if (!res.ok) console.error("[vonage] send failed", res.status, (await res.text()).slice(0, 300));
+    else console.log("[vonage] sent", body.type);
+  }
+
   get viaTwilio(): boolean {
     return !!(this.cfg.TWILIO_ACCOUNT_SID && this.cfg.TWILIO_AUTH_TOKEN);
   }
@@ -150,6 +176,7 @@ export class WhatsApp {
       this.sim.set(body.to, list.slice(-50));
       return;
     }
+    if (this.viaVonage && !String(body.to).startsWith("u:")) return this.postVonage(body);
     if (this.viaTwilio && !String(body.to).startsWith("u:")) return this.postTwilio(body);
     if (!this.cfg.WHATSAPP_TOKEN || !this.cfg.WHATSAPP_PHONE_NUMBER_ID) {
       console.log("[whatsapp:dry-run]", JSON.stringify(body));

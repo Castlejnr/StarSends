@@ -59,6 +59,30 @@ app.post("/webhook", async (c) => {
   return c.text("ok");
 });
 
+// Vonage's WhatsApp test number posts incoming messages here as JSON. The path's key keeps others out.
+app.post("/vonage/:key", async (c) => {
+  if (!config.VONAGE_WEBHOOK_KEY || c.req.param("key") !== config.VONAGE_WEBHOOK_KEY) return c.text("not found", 404);
+  const m: any = await c.req.json().catch(() => ({}));
+  if (m?.channel !== "whatsapp") return c.text("ok");
+  const from = String(m.from ?? "").replace(/\D/g, "");
+  const id = String(m.message_uuid ?? "");
+  const raw = m.message_type === "text" ? m.text : m.message_type === "reply" ? (m.reply?.id ?? m.reply?.title) : m.message_type === "button" ? (m.button?.payload ?? m.button?.text) : undefined;
+  if (from && id && typeof raw === "string" && !seen.has(id)) {
+    seen.add(id);
+    const text = wa.resolveChoice(from, raw);
+    console.log("[vonage] message in", text.slice(0, 20));
+    bot.handle(from, text, {}).catch((e) => console.error("[bot]", e));
+  }
+  return c.text("ok");
+});
+// Vonage reports delivery here.
+app.post("/vonage/:key/status", async (c) => {
+  if (!config.VONAGE_WEBHOOK_KEY || c.req.param("key") !== config.VONAGE_WEBHOOK_KEY) return c.text("not found", 404);
+  const s: any = await c.req.json().catch(() => ({}));
+  console.log("[vonage] status", s?.status, s?.error ? JSON.stringify(s.error).slice(0, 200) : "");
+  return c.text("ok");
+});
+
 // Twilio's WhatsApp test number posts incoming messages here as a form.
 app.post("/twilio", async (c) => {
   const form = await c.req.parseBody();
