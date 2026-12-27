@@ -46,7 +46,7 @@ const METHODS: Record<string, Method[]> = {
   ],
 };
 
-const fmt = (q: Quote) => new Intl.NumberFormat("en", { style: "currency", currency: q.currency, maximumFractionDigits: q.currency === "USD" || q.currency === "BRL" || q.currency === "MXN" ? 2 : 0 }).format(q.amount);
+const fmt = (q: Quote) => new Intl.NumberFormat("en", { style: "currency", currency: q.currency, currencyDisplay: q.currency === "NGN" ? "narrowSymbol" : "symbol", maximumFractionDigits: q.currency === "USD" || q.currency === "BRL" || q.currency === "MXN" ? 2 : 0 }).format(q.amount);
 
 /**
  * Pay by bank, app or card, in each country's own way. Test network: no partner moves real local money,

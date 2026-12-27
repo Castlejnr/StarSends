@@ -4,7 +4,7 @@
 
 StarSends is a WhatsApp money bot built on [Stellar](https://stellar.org). Your phone number is your account, like Telegram's built-in wallet but for WhatsApp, where most of Stellar's real users already chat. Every transfer is held by a Soroban smart contract that only pays out once delivery is confirmed, and refunds the sender if it isn't delivered in time.
 
-Built for **Stellar Hacks: Full Orbit**. Everything runs on Stellar **testnet**; no real money moves. Two parts are simulated, and said so wherever they appear: the exchange rates come from a labelled mock price feed, and bank and mobile money payouts are a recorded reference rather than a real bank transfer (see [What is real and what is simulated](#what-is-real-and-what-is-simulated)).
+Built for **Stellar Hacks: Full Orbit**. Everything runs on Stellar **testnet**; no real money moves. Three parts are simulated, and said so wherever they appear: the exchange rates come from a labelled mock price feed, the bank side of local payments in (bank transfer, OPay, Pix and the rest) is played by StarSends' test money, and bank and mobile money payouts are a recorded reference rather than a real bank transfer (see [What is real and what is simulated](#what-is-real-and-what-is-simulated)).
 
 | | |
 | --- | --- |
@@ -56,7 +56,7 @@ Every step leaves a transaction hash on the receipt page.
 1. **Start by sharing a contact.** Tap + in the StarSends chat, choose Contact, pick someone, then tap $5, $10 or $20, or type any amount.
 2. **Or type it in one line**, to a phone number (`send 20 to +234…`), a WhatsApp username (`send 20 to @ana`), or a name they've shared before (`send ana 20`). `send` on its own lists the people they've sent to, to pick with one tap.
 3. **See every number before paying**: the amount, the 1% StarSends fee, the live rate read from the contract, and what the receiver gets in local money.
-4. **Pay by card or bank** through a Stellar anchor (SEP-24). On sends under $20, StarSends pays the card partner's fee, so the sender pays only the 1%.
+4. **Pay by bank, app or card, the way each country pays.** Nigeria: bank transfer, OPay, PalmPay, Moniepoint or Kuda, USSD, or a Verve, Visa or Mastercard card. Brazil: Pix QR or copy-and-paste. Mexico: SPEI with a CLABE. Colombia: PSE or Nequi. Argentina: Mercado Pago or any bank app by CVU or alias. Ecuador and El Salvador: bank transfer. Cards go through a Stellar anchor (SEP-10 + SEP-24); on sends under $20 StarSends pays the card partner's fee.
 5. **Pay from any Stellar wallet**, such as LOBSTR, xBull, Albedo or Varial, through Stellar Wallets Kit, with no card fee.
 6. **Pay from their StarSends balance**, with the "Pay from balance" button the bot offers when there is enough.
 7. **Nothing to forward.** If the receiver has used StarSends, the bot tells them itself. If they're new, one "Tell on WhatsApp" tap opens their chat with the note already written (WhatsApp only lets a business message people who wrote to it first).
@@ -98,7 +98,8 @@ WhatsApp's rules don't allow currency bots to talk crypto, so the bot only speak
 | Part | On testnet |
 | --- | --- |
 | Accounts | Real Stellar accounts, one per phone number (SEP-5 key, encrypted at rest with AES-256-GCM). Funded by friendbot; on mainnet StarSends would sponsor the reserve. |
-| Card or bank payment | Real SEP-10 + SEP-24 flow with **Stellar's test anchor** (testanchor.stellar.org). It sends real testnet USDC; the card itself is simulated by the anchor. The test anchor keeps a 10% fee. On sends under $20 StarSends pays that fee from its treasury, so the full amount is locked (the receipt shows "Card partner fee: Paid by StarSends"); on bigger sends what arrived is locked and the bot tells the sender. |
+| Local bank and app payments (bank transfer, OPay, PalmPay, Moniepoint, Kuda, USSD, Pix, SPEI, PSE, Nequi, Mercado Pago) | **Bank side simulated.** No Stellar testnet anchor moves real naira, reais or pesos, so the pay page shows each country's real steps with test details that start with TEST (no real bank accepts them), and when the sender taps "I've sent it", StarSends' treasury sends the USDC a deposit anchor would, then the send is locked in the guarantee contract as usual (receipt label: "bank side simulated on the test network"). On mainnet this step becomes a SEP-24 deposit at a licensed local anchor, for example [Cowrie](https://www.stellar.org/blog/cowries-cross-border-payment-services-for-nigeria-powered-by-stellar), which takes naira by bank transfer, or [MoneyGram](https://www.stellar.org/moneygram) for cash. |
+| Card payment | Real SEP-10 + SEP-24 flow with **Stellar's test anchor** (testanchor.stellar.org). It sends real testnet USDC; the card itself is simulated by the anchor. The test anchor keeps a 10% fee. When the test anchor fails (in late December 2026 it ran out of test USDC), StarSends' treasury pays the send so it never gets stuck, and the receipt says so. On sends under $20 StarSends pays that fee from its treasury, so the full amount is locked (the receipt shows "Card partner fee: Paid by StarSends"); on bigger sends what arrived is locked and the bot tells the sender. |
 | Dollars | Circle's testnet USDC (the anchor's asset), through its Stellar Asset Contract. |
 | Guarantee contract | Real Soroban contract, deployed by the server on first start. |
 | Exchange rate | **Simulated.** Reflector's testnet FX feed has none of these currencies, so the server deploys a labelled mock SEP-40 feed (`contracts/mock-oracle`) with mid-market rates from Dec 24-25, 2026 (about 1,515 NGN, 19.93 MXN, 3,480 COP, 1,629 ARS, 5.65 BRL per USD, and 1 for the US dollar; `apps/bot/src/currencies.ts`) and refreshes it every 6 hours. Point it at Reflector for a currency it covers. |
@@ -122,7 +123,7 @@ WhatsApp's rules don't allow currency bots to talk crypto, so the bot only speak
 **Quickest check (about 5 minutes, nothing to install):**
 
 1. Open https://starsends.vercel.app/try and pick a country. Type `hi` in the receiver chat, then tap **+** in the sender chat, share the contact and tap **$5**.
-2. Tap **Pay $5.00**, then **Pay $5.00 by card or bank**, and fill Stellar's test anchor form with any test details (amount 5).
+2. Tap **Pay $5.00**, then **Pay $5.00 by bank, app or card**, pick a country and a way to pay, and tap **I've sent it** (test details only). Or choose the card and fill Stellar's test anchor form with any test details (amount 5).
 3. After about a minute the receiver chat gets its own message. Tap **Get my money** and pick bank, a Stellar wallet or dollars.
 4. Open the receipt and tap any step: each one opens its transaction on stellar.expert.
 

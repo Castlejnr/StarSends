@@ -22,6 +22,7 @@ cd apps/web && npm ci && npx next build      # site build
 
 - Exchange rates come from the mock price feed with fixed Dec 24-25, 2026 rates.
 - Bank and mobile money payouts are a recorded reference (`SIM-…`), not a real transfer.
-- The card is Stellar's test anchor. The `/try` page uses fictional 555-01xx numbers instead of a real WhatsApp number.
+- The card is Stellar's test anchor; if it fails, StarSends' treasury pays the send (receipt says so).
+- Local bank and app payments (bank transfer, OPay, PalmPay, USSD, Pix, SPEI, PSE, Nequi, Mercado Pago): the bank side is simulated. Test details start with TEST; "I've sent it" makes the treasury send the USDC (`/api/transfers/:code/local` and `/local/confirm`). The `/try` page uses fictional 555-01xx numbers instead of a real WhatsApp number.
 
 No secrets live in the repo. Bot settings come from environment variables (`apps/bot/src/config.ts`).
