@@ -37,6 +37,7 @@ export function WalletPay({ code, amount, primary }: { code: string; amount: str
   const [picker, setPicker] = useState<{ id: string; name: string; icon: string; isAvailable: boolean; url: string }[] | null>(null);
   const [q, setQ] = useState("");
   const [view, setView] = useState<"list" | "link" | "copy">("list");
+  const [all, setAll] = useState(false);
 
   useEffect(() => {
     try {
@@ -61,6 +62,7 @@ export function WalletPay({ code, amount, primary }: { code: string; amount: str
       const list = await K.refreshSupportedWallets();
       setQ("");
       setView("list");
+      setAll(false);
       setPicker([...list].sort((a, b) => Number(b.isAvailable) - Number(a.isAvailable) || a.name.localeCompare(b.name)));
     } catch (e) {
       setError((e as Error)?.message ?? "Couldn't load the wallet list. Try again.");
@@ -105,7 +107,11 @@ export function WalletPay({ code, amount, primary }: { code: string; amount: str
   }
 
   const busy = step !== "idle";
-  const shown = picker?.filter((w) => w.name.toLowerCase().includes(q.trim().toLowerCase())) ?? [];
+  const matches = picker?.filter((w) => w.name.toLowerCase().includes(q.trim().toLowerCase())) ?? [];
+  // Wallets you have come first; the rest wait behind "Show all" so the other ways to pay stay in view.
+  const few = q.trim() || all ? matches : matches.filter((w, i) => w.isAvailable || i < 3);
+  const shown = few.length ? few : matches.slice(0, 3);
+  const hidden = matches.length - shown.length;
   const label = saved ? `Pay ${amount} with ${saved.name} (${short(saved.address)})` : `Pay ${amount} from a Stellar wallet`;
   return (
     <div className="wallet-pay">
@@ -142,6 +148,9 @@ export function WalletPay({ code, amount, primary }: { code: string; amount: str
                       )}
                     </li>
                   ))}
+                  {hidden > 0 ? (
+                    <li><button className="link-btn" onClick={() => setAll(true)}>Show all {matches.length} wallets</button></li>
+                  ) : null}
                   {!shown.length ? <li style={{ color: "var(--muted)", padding: ".6rem" }}>No wallet called &ldquo;{q}&rdquo;. Pay without connecting below.</li> : null}
                 </ul>
                 <p className="sheet-label"><b>Or pay without connecting</b></p>
