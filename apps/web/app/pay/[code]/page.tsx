@@ -52,7 +52,7 @@ export default async function Pay({ params }: { params: Promise<{ code: string }
       {small ? (
         <>
           <PayButton code={t.code} label={`Pay ${money(t.amountUsd)} by card or bank`} />
-          <p className="fee-note"><small>Opens the card partner in a new tab with your details filled in. This page tracks the payment.</small></p>
+          <p className="fee-note"><small>Opens the card partner in a new tab. This page tracks your payment live.</small></p>
           <WalletPay code={t.code} amount={money(t.amountUsd)} />
           <WalletLink code={t.code} amount={money(t.amountUsd)} />
         </>

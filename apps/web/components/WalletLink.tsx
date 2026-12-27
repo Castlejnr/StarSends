@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
-import { CLIENT_API as API } from "../lib/api";
+import { errText, CLIENT_API as API } from "../lib/api";
 import { CopyButton, haptic } from "./ui";
 
 /**
@@ -23,7 +23,7 @@ export function WalletLink({ code, amount }: { code: string; amount: string }) {
     try {
       const r = await fetch(`${API}/api/transfers/${code}/wallet/link`, { cache: "no-store" });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok || !d.uri) throw new Error(d.error ?? "Couldn't make the wallet link. Try again.");
+      if (!r.ok || !d.uri) throw new Error(errText(d.error) ?? "Couldn't make the wallet link. Try again.");
       setUri(d.uri);
       setQr(await QRCode.toDataURL(d.uri, { margin: 1, width: 240 }));
     } catch (e) {

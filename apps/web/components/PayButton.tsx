@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CLIENT_API as API } from "../lib/api";
+import { errText, CLIENT_API as API } from "../lib/api";
 import { haptic } from "./ui";
 
 /**
@@ -28,7 +28,7 @@ export function PayButton({ code, label, ghost }: { code: string; label: string;
           try {
             const r = await fetch(`${API}/api/transfers/${code}/pay`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
             const d = await r.json().catch(() => ({}));
-            if (!r.ok || !d.url) throw new Error(d.error ?? "Couldn't open the payment page. Try again.");
+            if (!r.ok || !d.url) throw new Error(errText(d.error) ?? "Couldn't open the payment page. Try again.");
             if (tab && !tab.closed) {
               tab.location.href = d.url;
               router.push(`/r/${code}`);

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CLIENT_API as API } from "../lib/api";
+import { errText, CLIENT_API as API } from "../lib/api";
 import { haptic } from "./ui";
 
 let kitReady = false;
@@ -44,7 +44,7 @@ export function WalletPay({ code, amount, primary }: { code: string; amount: str
   async function post(path: string, body: object) {
     const r = await fetch(`${API}/api/transfers/${code}/wallet/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error ?? "That didn't go through. Try again.");
+    if (!r.ok) throw new Error(errText(d.error) ?? "That didn't go through. Try again.");
     return d;
   }
 

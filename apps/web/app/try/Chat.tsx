@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { CopyButton, haptic } from "../../components/ui";
-import { COUNTRIES } from "../../lib/api";
+import { COUNTRIES, errText } from "../../lib/api";
 
 interface Msg { at: number; text: string; buttons?: { id: string; title: string }[]; link?: { label: string; url: string }; mine?: boolean; note?: string }
 
@@ -29,7 +29,7 @@ function Phone({ name, phone, username, other, onTell, inject, note, contact }: 
       const r = await fetch(`${API}/api/sim/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone, text: t, username }) });
       const d = await r.json();
       if (d.messages) setBot(d.messages);
-      if (!r.ok) setErr(d.error ?? "Something went wrong");
+      if (!r.ok) setErr(errText(d.error) ?? "Something went wrong");
     } catch {
       setErr("Couldn't reach the StarSends server.");
     } finally {

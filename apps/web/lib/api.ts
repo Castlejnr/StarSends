@@ -61,3 +61,11 @@ export const COUNTRIES = [
   { iso: "EC", code: "USD", country: "Ecuador", flag: "🇪🇨" },
   { iso: "SV", code: "USD", country: "El Salvador", flag: "🇸🇻" },
 ] as const;
+
+/** An error from the bot is a string; one from the hosting in between can be an object. Either way, words to show. */
+export function errText(e: unknown): string | undefined {
+  if (!e) return undefined;
+  if (typeof e === "string") return e;
+  const m = (e as { message?: unknown }).message;
+  return typeof m === "string" ? m : "Something went wrong. Try again.";
+}

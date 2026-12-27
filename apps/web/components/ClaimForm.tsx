@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CLIENT_API as API } from "../lib/api";
+import { errText, CLIENT_API as API } from "../lib/api";
 import { haptic, Money } from "./ui";
 
 type Method = "bank" | "keep" | "wallet";
@@ -24,7 +24,7 @@ export function ClaimForm({ code, k, amount, gets, usdc }: { code: string; k: st
     try {
       const r = await fetch(`${API}/api/transfers/${code}/decline`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error ?? "That didn't go through. Try again.");
+      if (!r.ok) throw new Error(errText(d.error) ?? "That didn't go through. Try again.");
       router.push(`/r/${code}`);
     } catch (e) {
       setError((e as Error).message);
@@ -43,7 +43,7 @@ export function ClaimForm({ code, k, amount, gets, usdc }: { code: string; k: st
         body: JSON.stringify({ method, k, remember, ...(method === "bank" ? form : method === "wallet" ? wallet : {}) }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error ?? "That didn't go through. Try again.");
+      if (!r.ok) throw new Error(errText(d.error) ?? "That didn't go through. Try again.");
       router.push(`/r/${code}`);
     } catch (e) {
       setError((e as Error).message);
