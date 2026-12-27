@@ -30,6 +30,26 @@ Receipt [8583YZJX](https://starsends.vercel.app/r/8583YZJX): $5 to Brazil, start
 
 A second one, collected to a Stellar wallet: receipt [AV7FKAR6](https://starsends.vercel.app/r/AV7FKAR6), locked in [`8035da5e8f65160fa7025d0c8c9ae367e83d2fa8435b5c5860813d277d0749ac`](https://stellar.expert/explorer/testnet/tx/8035da5e8f65160fa7025d0c8c9ae367e83d2fa8435b5c5860813d277d0749ac), paid out in [`8324e559b3540d29bd0db4d90b0e6c65debb5b9dbd9cf2639472d1af6e48d810`](https://stellar.expert/explorer/testnet/tx/8324e559b3540d29bd0db4d90b0e6c65debb5b9dbd9cf2639472d1af6e48d810), USDC to the wallet in [`f259c2068c006f1fab90dacf0d03bdcc64085d9f0f8e42ace9409a3a3fcae26a`](https://stellar.expert/explorer/testnet/tx/f259c2068c006f1fab90dacf0d03bdcc64085d9f0f8e42ace9409a3a3fcae26a).
 
+## Built during Stellar Hacks: Full Orbit
+
+StarSends was started from an empty repository during the hackathon. Nothing in it was written before the event: submissions opened on December 14, 2026, and the [first commit](https://github.com/Castlejnr/StarSends/commit/525850779a8eecc391710115dfceecaf05ff55bb) is from December 23, 2026 at 08:57 UTC. Every commit since is in the [commit history](https://github.com/Castlejnr/StarSends/commits/main). No earlier project, contract or code was reused.
+
+**The Stellar parts it uses**
+
+| Part | Where |
+| --- | --- |
+| Soroban guarantee contract (holds each send, pays out on confirmed delivery, refunds after the deadline) | `contracts/guarantee`, deployed on testnet |
+| SEP-40 price feed interface (a labelled mock feed on testnet) | `contracts/mock-oracle` |
+| USDC through its Stellar Asset Contract | Circle's testnet USDC |
+| SEP-10 sign-in and SEP-24 deposits with Stellar's test anchor (card payments) | `apps/bot/src/anchor.ts` |
+| SEP-7 pay links and QR codes, and copy-the-address payments matched by memo | `apps/bot/src/flows.ts`, `apps/web/components/WalletLink.tsx` |
+| Stellar Wallets Kit (Varial, xBull, LOBSTR, Albedo and others) | `apps/web/components/WalletPay.tsx` |
+| SEP-1 stellar.toml and SEP-2 federation (phone number and username Stellar addresses) | `apps/web/app/.well-known/stellar.toml/route.ts`, `/federation` on the bot |
+| SEP-5 keys, one Stellar account per phone number | `apps/bot/src/wallet.ts` |
+| Stellar DEX path payment (StarSends buys its test USDC with test XLM) | `apps/bot/src/flows.ts` |
+
+StarSends doesn't use Blend.
+
 ## Who it's for
 
 People who send money home: a worker in Lagos paying family in Kano, a student abroad covering rent at home. They already live in WhatsApp. They don't want a wallet app, a seed phrase or a token name. They want to know the money arrives, and to get it back if it doesn't.
@@ -160,7 +180,8 @@ States: `Funded -> Accepted -> Delivered`, or `Refunded` (after the deadline, an
 ## Not done yet
 
 - Real payout partners per country (SEP-31) and live price feeds for the 7 currencies.
-- Muxed (`M…`) addresses and SEP-7 pay links for wallets that open them.
+- Muxed (`M…`) addresses.
+- Real local deposit anchors per country (bank transfer, Pix, SPEI and the rest are simulated on testnet).
 - Sponsored account reserves instead of friendbot.
 - Postgres instead of a JSON file for the bot's store.
 
