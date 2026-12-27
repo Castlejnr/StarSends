@@ -170,7 +170,7 @@ export function WalletPay({ code, amount, primary }: { code: string; amount: str
       ) : null}
       {saved ? (
         <div className="wallet-other">
-          <button className="link-btn" disabled={busy} onClick={() => pay(false)}>Other ways to pay</button>
+          <button className="link-btn" disabled={busy} onClick={() => pay(false)}>Use a different wallet or way to pay</button>
           <button className="link-btn" disabled={busy} onClick={forget}>Forget this wallet</button>
         </div>
       ) : (
