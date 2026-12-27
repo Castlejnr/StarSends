@@ -459,7 +459,7 @@ export class Payments {
   }
 
   /** When Stellar's test card partner fails, StarSends' own test money pays the send, so it never gets stuck. */
-  private async backupPay(t: PendingTransfer, u: User): Promise<boolean> {
+  private async backupPay(t: PendingTransfer, u: User, label = "Test card payment, paid by StarSends because the test card partner failed"): Promise<boolean> {
     try {
       const held = await this.stockTreasury(t.amountUsd);
       if (held + 1e-7 < t.amountUsd) return false;
@@ -467,7 +467,7 @@ export class Payments {
       t.depositId = null;
       t.error = null;
       t.backupPaid = true;
-      t.txHashes.push(`Test card payment, paid by StarSends because the test card partner failed|${h}`);
+      t.txHashes.push(`${label}|${h}`);
       await this.save(t);
       await this.lock(t);
       return true;
@@ -475,6 +475,21 @@ export class Payments {
       console.error(`[backup ${t.code}]`, e?.message ?? e);
       return false;
     }
+  }
+
+  /**
+   * Local bank, app or USSD payment (OPay, Pix, SPEI and others). On the test network no partner moves
+   * real local money, so once the sender says they've paid, StarSends' test money stands in for the
+   * bank's side and the send carries on exactly as a real deposit would.
+   */
+  async localPay(code: string, method: string, country: string): Promise<void> {
+    const t = await this.store.getTransfer(code);
+    if (!t || t.status !== "awaiting_payment") throw new Error("This send isn't waiting for payment.");
+    if (this.busy.has(code) || t.depositId || t.paidFrom) throw new Error("This send is already being paid.");
+    const u = await this.bot.userFor(t.fromPhone);
+    if (u.phraseEnc) await this.ledger.ensureAccount(this.keyOf(u));
+    const label = `Paid by ${method.slice(0, 40)} in ${country.slice(0, 30)} (bank side simulated on the test network)`;
+    if (!(await this.backupPay(t, u, label))) throw new Error("StarSends couldn't take the payment just now. Try again in a minute.");
   }
 
   /** Where to start watching an account for money from outside. */

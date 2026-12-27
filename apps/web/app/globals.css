@@ -247,3 +247,5 @@ details.proof > summary:active { background: var(--card-press); }
 .sheet-label { margin: 1rem 0 .3rem; color: var(--muted); font-size: .9rem; }
 .row-icon { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; background: var(--card-press); flex: 0 0 32px !important; font-weight: 400 !important; }
 .wallet-row span small { font-weight: 400; color: var(--muted); }
+.chips .chip { white-space: nowrap; flex: 0 0 auto; }
+.chip.on { border-color: var(--ok); color: var(--text); background: var(--card-press); }

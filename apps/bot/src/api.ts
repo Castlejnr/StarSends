@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { byCode, CURRENCIES } from "./currencies.js";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import type { Hono } from "hono";
@@ -151,6 +152,29 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
       return c.json({ error: String(e?.message ?? e).slice(0, 200) }, 400);
     }
   });
+  // Local ways to pay (bank transfer, bank apps, USSD, Pix, SPEI, PSE, Nequi, Mercado Pago): the amount in each
+  // country's money and a test account to pay into. Test network: the bank's side is simulated.
+  app.get("/api/transfers/:code/local", async (c) => {
+    const code = c.req.param("code").toUpperCase();
+    const t = await store.getTransfer(code);
+    if (!t) return c.json({ error: "not found" }, 404);
+    const quotes = CURRENCIES.map((cur) => ({ iso: cur.iso, country: cur.country, flag: cur.flag, currency: cur.code, amount: Math.ceil(t.amountUsd * (1e14 / Number(cur.mockPrice)) * 100) / 100 }));
+    const digits = (n: number) => { let x = ""; for (const ch of createHash("sha256").update(code).digest("hex")) { if (x.length >= n) break; const d = parseInt(ch, 16) % 10; x += d; } return x; };
+    const sender = CURRENCIES.find((cur) => t.fromPhone.startsWith(cur.dial))?.iso ?? null;
+    return c.json({ code, amountUsd: t.amountUsd, status: t.status, sender, quotes, reference: `SS${code}`, // Test details start with TEST, so no real bank app can send real money to them.
+      account: { number: `TEST${digits(10)}`, clabe: `TEST${digits(18)}`, cvu: `TEST${digits(22)}`, alias: `test.starsends.${code.toLowerCase()}`, pix: `TEST-PIX-STARSENDS-${code}`, name: "StarSends Test Bank (not a real bank)" } });
+  });
+  app.post("/api/transfers/:code/local/confirm", async (c) => {
+    if (!live.payments) return c.json({ error: "StarSends is still starting. Try again in a minute." }, 503);
+    const f = await body(c);
+    try {
+      await live.payments.localPay(c.req.param("code").toUpperCase(), String(f.method ?? "bank transfer"), String(f.country ?? ""));
+      return c.json({ ok: true });
+    } catch (e: any) {
+      return c.json({ error: String(e?.message ?? e).slice(0, 200) }, 400);
+    }
+  });
+
   // Stellar's standard pay link (SEP-7): opens any wallet with the payment filled in; StarSends spots it by its memo.
   app.get("/api/transfers/:code/wallet/link", async (c) => {
     if (!live.payments) return c.json({ error: "StarSends is still starting. Try again in a minute." }, 503);

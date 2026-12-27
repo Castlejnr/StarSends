@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getTransfer, local, money, rateText } from "../../../lib/api";
 import { Money } from "../../../components/ui";
 import { Breakdown, Person } from "../../../components/money";
-import { PayButton } from "../../../components/PayButton";
+import { LocalPay } from "../../../components/LocalPay";
 import { WalletPay } from "../../../components/WalletPay";
 
 export const dynamic = "force-dynamic";
@@ -50,17 +50,17 @@ export default async function Pay({ params }: { params: Promise<{ code: string }
       </ul>
       {small ? (
         <>
-          <PayButton code={t.code} label={`Pay ${money(t.amountUsd)} by card or bank`} />
-          <p className="fee-note"><small>Opens the card partner in a new tab. This page tracks your payment live.</small></p>
+          <LocalPay code={t.code} amount={money(t.amountUsd)} />
+          <p className="fee-note"><small>Bank transfer, OPay, PalmPay, Pix, SPEI, PSE, Nequi, Mercado Pago, USSD or card.</small></p>
           <WalletPay code={t.code} amount={money(t.amountUsd)} />
         </>
       ) : (
         <>
           <WalletPay code={t.code} amount={money(t.amountUsd)} primary />
-          <PayButton code={t.code} label={`Pay ${money(t.amountUsd)} by card or bank`} ghost />
+          <LocalPay code={t.code} amount={money(t.amountUsd)} ghost />
         </>
       )}
-      <p><small>Test network. Stellar&apos;s test partner stands in for the card. No real money moves.</small></p>
+      <p><small>Test network. Bank and app payments are simulated, and Stellar&apos;s test partner stands in for cards. No real money moves.</small></p>
     </main>
   );
 }
