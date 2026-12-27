@@ -33,6 +33,8 @@ export function WalletPay({ code, amount, primary }: { code: string; amount: str
   const [step, setStep] = useState<"idle" | "connect" | "sign" | "send">("idle");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<Saved | null>(null);
+  const [picker, setPicker] = useState<{ id: string; name: string; icon: string; isAvailable: boolean; url: string }[] | null>(null);
+  const [q, setQ] = useState("");
 
   useEffect(() => {
     try {
@@ -48,19 +50,30 @@ export function WalletPay({ code, amount, primary }: { code: string; amount: str
     return d;
   }
 
-  async function pay(useSaved: boolean) {
+  // Our own wallet list with a search bar, like WalletConnect's: installed wallets first.
+  async function openPicker() {
     haptic();
     setError("");
+    try {
+      const K = await kit();
+      const list = await K.refreshSupportedWallets();
+      setQ("");
+      setPicker([...list].sort((a, b) => Number(b.isAvailable) - Number(a.isAvailable) || a.name.localeCompare(b.name)));
+    } catch (e) {
+      setError((e as Error)?.message ?? "Couldn't load the wallet list. Try again.");
+    }
+  }
+
+  async function pay(useSaved: boolean, pickedId?: string) {
+    if (!useSaved && !pickedId) return openPicker();
+    haptic();
+    setError("");
+    setPicker(null);
     setStep("connect");
     try {
       const K = await kit();
-      let address: string;
-      if (useSaved && saved) {
-        K.setWallet(saved.id);
-        ({ address } = await K.fetchAddress());
-      } else {
-        ({ address } = await K.authModal());
-      }
+      K.setWallet(useSaved && saved ? saved.id : pickedId!);
+      const { address } = await K.fetchAddress();
       try {
         const m = K.selectedModule;
         const next = { id: m.productId, name: m.productName, address };
@@ -89,6 +102,7 @@ export function WalletPay({ code, amount, primary }: { code: string; amount: str
   }
 
   const busy = step !== "idle";
+  const shown = picker?.filter((w) => w.name.toLowerCase().includes(q.trim().toLowerCase())) ?? [];
   const label = saved ? `Pay ${amount} with ${saved.name} (${short(saved.address)})` : `Pay ${amount} from a Stellar wallet`;
   return (
     <div className="wallet-pay">
@@ -96,6 +110,37 @@ export function WalletPay({ code, amount, primary }: { code: string; amount: str
       <button className={primary ? "cta wide" : "btn-ghost wide"} disabled={busy} aria-busy={busy} onClick={() => pay(!!saved)}>
         {step === "idle" ? label : <><span className="spin" aria-hidden /> {step === "connect" ? "Opening your wallet…" : step === "sign" ? "Check and sign in your wallet" : "Paying…"}</>}
       </button>
+      {picker ? (
+        <div className="sheet-back" onClick={() => setPicker(null)}>
+          <div className="sheet" role="dialog" aria-label="Choose your wallet" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head">
+              <b>Choose your wallet</b>
+              <button className="link-btn" onClick={() => setPicker(null)}>Close</button>
+            </div>
+            <input className="wallet-search" type="search" autoFocus placeholder="Search wallets" aria-label="Search wallets" value={q} onChange={(e) => setQ(e.target.value)} />
+            <ul className="wallet-list">
+              {shown.map((w) => (
+                <li key={w.id}>
+                  {w.isAvailable ? (
+                    <button className="wallet-row" onClick={() => pay(false, w.id)}>
+                      <img src={w.icon} alt="" width={32} height={32} />
+                      <span>{w.name}</span>
+                      <small>Ready</small>
+                    </button>
+                  ) : (
+                    <a className="wallet-row" href={w.url} target="_blank" rel="noreferrer">
+                      <img src={w.icon} alt="" width={32} height={32} />
+                      <span>{w.name}</span>
+                      <small>Get it</small>
+                    </a>
+                  )}
+                </li>
+              ))}
+              {!shown.length ? <li style={{ color: "var(--muted)", padding: ".6rem" }}>No wallet called &ldquo;{q}&rdquo;. Try the wallet link or copy the address instead.</li> : null}
+            </ul>
+          </div>
+        </div>
+      ) : null}
       {saved ? (
         <div className="wallet-other">
           <button className="link-btn" disabled={busy} onClick={() => pay(false)}>Use a different wallet</button>

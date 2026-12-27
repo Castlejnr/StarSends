@@ -231,3 +231,16 @@ details.proof > summary:active { background: var(--card-press); }
 .wallet-link img { display: block; margin: 0 auto .6rem; border-radius: 12px; background: #fff; padding: 6px; }
 .qr-skel { width: 200px; height: 200px; margin: 0 auto .6rem; border-radius: 12px; }
 .fee-note { margin: .6rem 0 0; text-align: center; color: var(--muted); }
+.sheet-back { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.5); }
+.sheet { width: 100%; max-width: 520px; max-height: 80vh; overflow: auto; padding: 1rem 1rem 1.6rem; border-radius: 20px 20px 0 0; background: var(--card); border: 1px solid var(--line); }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; }
+.wallet-search { width: 100%; min-height: 48px; margin: .6rem 0; padding: .7rem 1rem; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; }
+.wallet-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.wallet-row { display: flex; align-items: center; gap: .8rem; width: 100%; min-height: 52px; padding: .5rem .7rem; border: 0; border-radius: 12px; background: transparent; color: var(--text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.wallet-row:active { background: var(--card-press); }
+.wallet-row img { border-radius: 8px; }
+.wallet-row span { flex: 1; font-weight: 600; }
+.wallet-row small { color: var(--muted); }
+.copy-steps { text-align: left; margin: .6rem 0; padding-left: 1.2rem; display: grid; gap: .7rem; }
+.copy-steps code { word-break: break-all; }
+.copy-line { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-top: .2rem; }
