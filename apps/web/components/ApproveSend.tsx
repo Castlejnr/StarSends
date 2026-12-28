@@ -34,7 +34,7 @@ export function ApproveSend({ code, amount }: { code: string; amount: string }) 
     <>
       {error ? <p className="error" role="alert">{error}</p> : null}
       <button className="cta wide" disabled={busy} aria-busy={busy} onClick={approve}>
-        {busy ? <><span className="spin" aria-hidden /> Waiting for your phone…</> : `Approve ${amount} with Face ID`}
+        {busy ? <><span className="spin" aria-hidden /> Waiting for your phone…</> : `Approve ${amount} with fingerprint or face`}
       </button>
     </>
   );

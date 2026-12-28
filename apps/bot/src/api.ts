@@ -394,7 +394,7 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     try {
       const key = await passkeys.register(u, await c.req.json());
       await store.putUser({ ...u, passkeys: [...(u.passkeys ?? []), key].slice(-5), approveSends: true });
-      await wa.text(phone, "Face ID approval is on. From now on, every send from your StarSends balance needs your phone to approve it. If that wasn't you, message us now.");
+      await wa.text(phone, "Fingerprint or face approval is on. From now on, every send from your StarSends balance needs your phone to approve it. If that wasn't you, message us now.");
       return c.json({ ok: true });
     } catch (e: any) {
       return c.json({ error: String(e?.message ?? e) }, 400);
@@ -406,7 +406,7 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     const u = await store.getUser(phone);
     if (!u) return c.json({ error: "No account." }, 404);
     await store.putUser({ ...u, passkeys: [], approveSends: false });
-    await wa.text(phone, "Face ID approval is off. Sends from your balance take one tap again. If that wasn't you, message us now.");
+    await wa.text(phone, "Fingerprint or face approval is off. Sends from your balance take one tap again. If that wasn't you, message us now.");
     return c.json({ ok: true });
   });
   // Approving one send: no sign-in needed, because only the sender's own device can make this signature.
@@ -415,7 +415,7 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     const t = await store.getTransfer(code);
     if (!t || t.status !== "awaiting_payment" || t.kind === "topup") return c.json({ error: "This send isn't waiting for approval." }, 400);
     const u = await store.getUser(t.fromPhone);
-    if (!u?.approveSends || !u.passkeys?.length) return c.json({ error: "Face ID approval isn't on for this account." }, 400);
+    if (!u?.approveSends || !u.passkeys?.length) return c.json({ error: "Fingerprint or face approval isn't on for this account." }, 400);
     return c.json(await passkeys.approveOptions(code, u, originOf(c)));
   });
   app.post("/api/transfers/:code/approve", async (c) => {
@@ -424,7 +424,7 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     const t = await store.getTransfer(code);
     if (!t || t.status !== "awaiting_payment" || t.kind === "topup") return c.json({ error: "This send isn't waiting for approval." }, 400);
     const u = await store.getUser(t.fromPhone);
-    if (!u?.approveSends) return c.json({ error: "Face ID approval isn't on for this account." }, 400);
+    if (!u?.approveSends) return c.json({ error: "Fingerprint or face approval isn't on for this account." }, 400);
     try {
       const key = await passkeys.approve(code, u, await c.req.json());
       await store.putUser({ ...u, passkeys: (u.passkeys ?? []).map((p) => (p.id === key.id ? key : p)) });

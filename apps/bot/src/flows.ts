@@ -119,7 +119,7 @@ export class Payments {
     if (t.status !== "awaiting_payment") throw new Error(`already ${t.status}`);
     if (t.kind === "topup") throw new Error("money you add is paid on the StarSends page");
     const u = await this.bot.userFor(phone);
-    if (u.approveSends && !approved) throw new Error("approve this send with Face ID or your fingerprint first");
+    if (u.approveSends && !approved) throw new Error("approve this send with your fingerprint or face first");
     let bal = await this.ledger.balanceUsd(u.publicKey);
     if (bal + 1e-7 < t.amountUsd && u.autoTopup && (await this.autoTopup(phone, t.amountUsd))) bal = await this.ledger.balanceUsd(u.publicKey);
     if (bal + 1e-7 < t.amountUsd) throw new Error(`balance ${money(bal)} is less than ${money(t.amountUsd)}`);

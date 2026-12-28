@@ -37,15 +37,15 @@ function FaceIdApproval({ on, call, set }: { on: boolean; call: (path: string, b
   return (
     <div className="auto-topup">
       <div className="balance-head">
-        <p className="eyebrow">Face ID approval</p>
+        <p className="eyebrow">Fingerprint or face approval</p>
         <span className="row-label">{on ? "On" : "Off"}</span>
       </div>
-      <p><small>{on ? "Every send from your balance needs Face ID or your fingerprint on this phone before money moves." : "Make every send from your balance need Face ID or your fingerprint. Your phone keeps a passkey, and StarSends checks its signature before money moves."}</small></p>
+      <p><small>{on ? "Every send from your balance needs your fingerprint or face on this phone before money moves." : "Make every send from your balance need your fingerprint or face. It works with Android fingerprint, Face ID, Touch ID and Windows Hello. Your phone keeps a passkey, and StarSends checks its signature before money moves."}</small></p>
       {err ? <p className="error" role="alert">{err}</p> : null}
       {on ? (
         <button className="btn-ghost" disabled={busy} onClick={async () => { haptic(); setBusy(true); try { await call("/api/account/passkey/off", {}); set(false); } catch (e) { setErr((e as Error).message); } setBusy(false); }}>Turn off</button>
       ) : (
-        <button className="cta" disabled={busy} aria-busy={busy} onClick={turnOn}>{busy ? <><span className="spin" aria-hidden /> Waiting for your phone…</> : "Turn on Face ID approval"}</button>
+        <button className="cta" disabled={busy} aria-busy={busy} onClick={turnOn}>{busy ? <><span className="spin" aria-hidden /> Waiting for your phone…</> : "Turn on fingerprint or face approval"}</button>
       )}
     </div>
   );

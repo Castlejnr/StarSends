@@ -30,7 +30,7 @@ export default async function Approve({ params }: { params: Promise<{ code: stri
       <Person label="Sending from your balance to" who={t.toMasked} />
       <h1 className="big"><Money>{money(t.amountUsd)}</Money></h1>
       <ul className="facts">
-        <li>You turned on Face ID approval, so money only leaves your balance once your phone approves this send.</li>
+        <li>You turned on fingerprint or face approval, so money only leaves your balance once your phone approves this send.</li>
         <li>Your phone signs this one send with its passkey, and StarSends checks the signature before the money moves.</li>
         <li>Held in a Stellar contract until they collect, and back to you if they don&apos;t in 3 days.</li>
       </ul>

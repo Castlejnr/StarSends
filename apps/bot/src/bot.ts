@@ -374,7 +374,7 @@ export class Bot {
           if (!t || t.fromPhone !== from || t.status !== "awaiting_payment") return this.wa.text(from, "That send isn't waiting for payment.");
           return this.wa.link(
             from,
-            `Approve sending ${money(t.amountUsd)} with Face ID or your fingerprint. You turned this on, so money only leaves your balance once your phone approves it.`,
+            `Approve sending ${money(t.amountUsd)} with your fingerprint or face. You turned this on, so money only leaves your balance once your phone approves it.`,
             "Approve",
             `${this.cfg.WEB_URL}/approve/${t.code}`,
           );
