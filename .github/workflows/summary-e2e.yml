@@ -1,0 +1,15 @@
+name: Summary e2e
+on:
+  push:
+    branches: ["e2e-summary/**"]
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/e2e-summary.mjs
+        working-directory: apps/bot
+        env:
+          BOT_URL: https://bot-preview-production-0f50616c.up.railway.app
