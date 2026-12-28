@@ -1,6 +1,6 @@
 // SEP-1 stellar.toml. It points Stellar wallets at StarSends' SEP-2 federation server,
 // so LOBSTR, Vesseo, Varial (formerly Freighter), xBull and others can pay
-// 2348012345678*starsends.vercel.app or username*starsends.vercel.app.
+// 2348012345678*starsends.online or username*starsends.online (and the same on starsends.vercel.app).
 export const dynamic = "force-dynamic";
 
 export function GET(req: Request) {

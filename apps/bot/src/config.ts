@@ -4,7 +4,9 @@ import { z } from "zod";
 // master key) are set by the operator in the hosting dashboard, never in code.
 const schema = z.object({
   PORT: z.coerce.number().default(8080),
-  WEB_URL: z.string().url().default("https://starsends.vercel.app"),
+  WEB_URL: z.string().url().default("https://starsends.online"),
+  // Other addresses of the same site. Stellar addresses (name*host) keep working on every one of them.
+  WEB_HOSTS: z.string().default("starsends.online,starsends.vercel.app"),
   // WhatsApp Cloud API
   WHATSAPP_TOKEN: z.string().default(""),
   WHATSAPP_PHONE_NUMBER_ID: z.string().default(""),
@@ -45,3 +47,10 @@ const schema = z.object({
 
 export type Config = z.infer<typeof schema>;
 export const config: Config = schema.parse(process.env);
+
+/** Every host StarSends answers Stellar addresses (SEP-2 federation) for: the main site first, then the others. */
+export function siteHosts(cfg: { WEB_URL: string; WEB_HOSTS?: string }): string[] {
+  const main = new URL(cfg.WEB_URL).host.toLowerCase();
+  const rest = (cfg.WEB_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+  return [main, ...rest.filter((h) => h !== main)];
+}

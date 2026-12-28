@@ -427,3 +427,14 @@ describe("adding money to the balance", () => {
     expect((await store.getTransfer(t.code))!.status).toBe("awaiting_payment");
   });
 });
+
+describe("site addresses", () => {
+  it("answers Stellar addresses and passkeys on both the new and the old domain", async () => {
+    const { siteHosts } = await import("../src/config.js");
+    const { webOrigin } = await import("../src/passkeys.js");
+    const cfg = { WEB_URL: "https://starsends.online", WEB_HOSTS: "starsends.online,starsends.vercel.app" };
+    expect(siteHosts(cfg)).toEqual(["starsends.online", "starsends.vercel.app"]);
+    expect(webOrigin(cfg.WEB_URL, "https://starsends.vercel.app", siteHosts(cfg)).rpID).toBe("starsends.vercel.app");
+    expect(webOrigin(cfg.WEB_URL, "https://evil.example", siteHosts(cfg)).rpID).toBe("starsends.online");
+  });
+});

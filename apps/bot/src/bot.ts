@@ -92,7 +92,7 @@ export class Bot {
     return u?.username ? `@${u.username}` : "a WhatsApp user";
   }
 
-  /** The Stellar address (SEP-2 federation) StarSends answers for, like 2348012345678*starsends.vercel.app. */
+  /** The Stellar address (SEP-2 federation) StarSends answers for, like 2348012345678*starsends.online. */
   stellarAddresses(u: User): string[] {
     const host = new URL(this.cfg.WEB_URL).host;
     const out: string[] = [];

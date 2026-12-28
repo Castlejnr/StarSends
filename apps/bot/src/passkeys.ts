@@ -15,13 +15,13 @@ import type { User } from "./store.js";
 
 export type Passkey = { id: string; publicKey: string; counter: number; transports?: string[] };
 
-/** The StarSends sites a passkey may be made on: the live site and its Vercel previews. */
-export function webOrigin(webUrl: string, asked?: string | null): { origin: string; rpID: string } {
+/** The StarSends sites a passkey may be made on: the live site, its other addresses and its Vercel previews. */
+export function webOrigin(webUrl: string, asked?: string | null, hosts: string[] = []): { origin: string; rpID: string } {
   const live = new URL(webUrl);
   if (asked) {
     try {
       const u = new URL(asked);
-      const ok = u.protocol === "https:" && (u.host === live.host || /^starsends(-[a-z0-9-]+)?-gramketing\.vercel\.app$/.test(u.host));
+      const ok = u.protocol === "https:" && (u.host === live.host || hosts.includes(u.host) || /^starsends(-[a-z0-9-]+)?-gramketing\.vercel\.app$/.test(u.host));
       if (ok) return { origin: u.origin, rpID: u.hostname };
     } catch {}
   }

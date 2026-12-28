@@ -25,7 +25,7 @@ const ledger: Ledger = {
 const bot = new Bot(config, store, wa, ledger, master);
 const app = new Hono();
 
-app.get("/", (c) => c.text("StarSends bot server. See https://starsends.vercel.app"));
+app.get("/", (c) => c.text("StarSends bot server. See https://starsends.online"));
 app.get("/health", (c) => c.json({ ok: true, ready: !!live.payments }));
 mountApi(app, config, store, wa, ledger, bot, master, live);
 

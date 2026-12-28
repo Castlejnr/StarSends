@@ -2,7 +2,7 @@ import { Asset, BASE_FEE, Federation, Keypair, Memo, Networks, Operation, StrKey
 import { createHash, randomBytes } from "node:crypto";
 import { depositStatus, startDeposit } from "./anchor.js";
 import type { Bot, Ledger } from "./bot.js";
-import type { Config } from "./config.js";
+import { siteHosts, type Config } from "./config.js";
 import { RATE_SCALE, STROOPS } from "./contract.js";
 import { decrypt, receiverHash } from "./crypto.js";
 import type { Chain } from "./setup.js";
@@ -402,7 +402,7 @@ export class Payments {
     let m = memo?.trim() || null;
     if (v.includes("*")) {
       const [name, domain] = [v.slice(0, v.lastIndexOf("*")), v.slice(v.lastIndexOf("*") + 1).toLowerCase()];
-      if (domain === new URL(this.cfg.WEB_URL).host) {
+      if (siteHosts(this.cfg).includes(domain)) {
         const u = await this.lookupName(name);
         if (!u) throw new Error("No StarSends user has that Stellar address turned on.");
         address = u.publicKey;

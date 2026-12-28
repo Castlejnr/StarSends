@@ -3,7 +3,7 @@ import { byCode, CURRENCIES } from "./currencies.js";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import type { Hono } from "hono";
 import type { Bot, Ledger } from "./bot.js";
-import type { Config } from "./config.js";
+import { siteHosts, type Config } from "./config.js";
 import { decrypt, normalisePhone } from "./crypto.js";
 import type { PendingTransfer, Store, User } from "./store.js";
 import { keypairFromPhrase } from "./wallet.js";
@@ -96,7 +96,7 @@ const isForm = (c: any) => !(c.req.header("content-type") ?? "").includes("appli
 export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, ledger: Ledger, bot: Bot, master: string, live: Live) {
   const sessions = new Sessions(master);
   const passkeys = new Passkeys();
-  const originOf = (c: any) => webOrigin(cfg.WEB_URL, c.req.header("x-web-origin") ?? c.req.header("origin"));
+  const originOf = (c: any) => webOrigin(cfg.WEB_URL, c.req.header("x-web-origin") ?? c.req.header("origin"), siteHosts(cfg));
 
   app.use("/api/*", async (c, next) => {
     c.header("Access-Control-Allow-Origin", cfg.WEB_URL);
@@ -200,7 +200,8 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     }
   });
 
-  // SEP-2 federation: turns 2348012345678*starsends.vercel.app or username*starsends.vercel.app
+  // SEP-2 federation: turns 2348012345678*starsends.online or username*starsends.online
+  // (and the same names on starsends.vercel.app)
   // into the person's Stellar account, so LOBSTR, Vesseo, Freighter and other wallets can pay them.
   // Answers only for people who turned it on (type "my address" to the bot).
   app.get("/federation", async (c) => {
@@ -208,8 +209,7 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     const q = String(c.req.query("q") ?? "");
     if (c.req.query("type") !== "name") return c.json({ detail: "Only name lookups are supported." }, 501);
     const at = q.lastIndexOf("*");
-    const host = new URL(cfg.WEB_URL).host;
-    if (at < 1 || q.slice(at + 1).toLowerCase() !== host || !live.payments) return c.json({ detail: "not found" }, 404);
+    if (at < 1 || !siteHosts(cfg).includes(q.slice(at + 1).toLowerCase()) || !live.payments) return c.json({ detail: "not found" }, 404);
     const u = await live.payments.lookupName(q.slice(0, at));
     return u ? c.json({ stellar_address: q, account_id: u.publicKey }) : c.json({ detail: "not found" }, 404);
   });
