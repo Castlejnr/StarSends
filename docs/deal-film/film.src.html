@@ -1,0 +1,459 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+{{CSS}}
+  /* ---------- deal film additions ---------- */
+  #stage { background:radial-gradient(1200px 900px at 50% 42%, #18234d 0%, #0b1020 62%); }
+  .emo { font-family:"Noto Color Emoji", sans-serif; }
+  .media { padding:0; overflow:hidden; background:none; box-shadow:none; }
+  .fab { width:470px; height:330px; border-radius:30px;
+         background:
+           radial-gradient(circle at 30px 30px, #ffd65a 0 12px, transparent 13px) 0 0/90px 90px,
+           radial-gradient(circle at 75px 75px, #ff7a3d 0 16px, transparent 17px) 0 0/90px 90px,
+           repeating-linear-gradient(45deg, #1d4fd6 0 22px, #163fae 22px 44px); }
+  .fabcap { margin-top:8px; }
+  .wa .av.ada { background:#c2410c; color:#fff; font:700 38px/72px Inter; }
+  .sheet { position:absolute; left:0; right:0; top:120px; bottom:0; z-index:68; border-radius:44px 44px 0 0; background:#f6f7fb; overflow:hidden;
+           box-shadow:0 -12px 50px rgba(0,0,0,.25); transform:translateY(1600px); }
+  .sheet .top { height:96px; display:flex; align-items:center; justify-content:space-between; padding:0 34px; background:rgba(246,247,251,.95); border-bottom:1.5px solid #e3e6ef; font:500 26px Inter; color:#111; }
+  .sheet .top b { color:#007aff; font:600 30px Inter; }
+  .sheet .pg { padding:30px 42px; color:#0e1426; }
+  .dim { position:absolute; inset:0; background:#000; opacity:0; z-index:67; pointer-events:none; }
+  .fid { position:absolute; left:50%; top:560px; width:300px; height:300px; margin-left:-150px; border-radius:60px; background:rgba(40,40,46,.82);
+         backdrop-filter:blur(20px); z-index:85; display:flex; flex-direction:column; align-items:center; justify-content:center; opacity:0; }
+  .fid div { margin-top:14px; color:#fff; font:500 26px Inter; }
+  .apv { margin-top:20px; display:flex; align-items:center; gap:18px; padding:22px 26px; border-radius:24px; background:#fff; font:400 26px/1.35 Inter; color:#4a5578; }
+  .apbtn { margin-top:34px; height:100px; border-radius:50px; background:#0e1426; color:#fff; display:flex; align-items:center; justify-content:center; gap:16px; font:700 30px Inter; }
+  .apok { margin-top:34px; height:100px; border-radius:50px; background:#15803d; color:#fff; display:flex; align-items:center; justify-content:center; gap:14px; font:700 32px Inter; }
+  /* home screen + the hard way */
+  .homescr { position:absolute; inset:0; background:radial-gradient(900px 900px at 50% 30%, #2a3a7a 0%, #141c40 50%, #0a0f22 85%); }
+  .grid { position:absolute; left:56px; right:56px; top:150px; display:grid; grid-template-columns:repeat(4, 1fr); row-gap:52px; justify-items:center; }
+  .app { width:122px; height:122px; border-radius:30px; position:relative; }
+  .app i { position:absolute; left:0; right:0; top:132px; text-align:center; font:500 20px Inter; color:rgba(255,255,255,.85); font-style:normal; white-space:nowrap; }
+  .dock { position:absolute; left:28px; right:28px; bottom:34px; height:176px; border-radius:58px; background:rgba(255,255,255,.18); backdrop-filter:blur(20px); display:flex; justify-content:space-around; align-items:center; }
+  #hard { position:absolute; left:0; right:0; top:560px; height:1100px; z-index:45; pointer-events:none; }
+  .hc { position:absolute; left:50%; width:760px; margin-left:-380px; height:150px; border-radius:36px; background:#fff; display:flex; align-items:center; gap:28px; padding:0 40px;
+        box-shadow:0 30px 70px rgba(0,0,0,.45); font:700 46px Inter; color:#0e1426; opacity:0; }
+  .hc .n { width:74px; height:74px; border-radius:37px; background:#fde2e2; color:#c62828; font:800 36px/74px Inter; text-align:center; flex:none; }
+  #clockchip { position:absolute; left:50%; top:420px; margin-left:-170px; width:340px; height:96px; border-radius:48px; background:rgba(198,40,40,.92); color:#fff;
+               display:flex; align-items:center; justify-content:center; gap:16px; font:700 44px Inter; z-index:46; opacity:0; }
+  /* logo stage */
+  #logoStage { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; opacity:0; z-index:30; }
+  #logoStage svg { width:620px; height:620px; filter:drop-shadow(0 40px 80px rgba(0,0,0,.5)); }
+  #logoStage .w { margin-top:40px; color:#fff; font:800 112px Inter; letter-spacing:-.02em; }
+  #logoStage .l { margin-top:20px; color:#d9def2; font:500 50px/1.3 Inter; text-align:center; }
+  #logoStage .l em { font-style:normal; color:var(--star); }
+  #logoStage .s { margin-top:22px; color:#b8c0e0; font:400 32px monospace; }
+  #endCard { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; opacity:0; z-index:30; }
+  #endCard svg { width:560px; height:560px; filter:drop-shadow(0 40px 80px rgba(0,0,0,.5)); }
+  #endCard .w { margin-top:34px; color:#fff; font:800 120px Inter; letter-spacing:-.02em; }
+  #endCard .l { margin-top:18px; color:#fff; font:700 58px/1.25 Inter; }
+  #endCard .l em { font-style:normal; color:var(--star); }
+  #endCard .u { margin-top:56px; color:var(--star); font:600 44px Inter; }
+  #endCard .tn { margin-top:16px; color:#8e97b8; font:400 29px/1.5 Inter; }
+  .lock .lg { position:absolute; left:50%; top:470px; width:440px; height:440px; margin-left:-220px; opacity:.95; }
+  .kbn .key { font-size:40px; }
+</style></head>
+<body><div id="stage">
+<div id="sky"></div>
+<div id="scrim"></div>
+<div id="cap"><div class="k" id="capk"></div><div class="t" id="capt"></div></div>
+
+<div id="logoStage"><div id="logoA"></div><div class="w" id="lsw">StarSends</div><div class="l" id="lsl"></div><div class="s" id="lss"></div></div>
+
+<div id="rig">
+<div class="iphone" id="ph" style="left:180px; top:330px">
+  <div class="btn" style="left:-6px; top:300px; height:70px"></div><div class="btn" style="left:-6px; top:410px; height:130px"></div><div class="btn" style="left:-6px; top:560px; height:130px"></div>
+  <div class="btn" style="right:-6px; top:440px; height:200px"></div>
+  <div class="screen" id="screen">
+    <div class="island"></div>
+    <div class="sbar" id="sbar"><span id="clock">2:14</span>{{ICONS}}</div>
+
+    <!-- the deal: buyer's chat with the seller -->
+    <div class="scr" id="sD"><div class="wa"><div class="paper"></div>
+      <div class="nav">
+        <div class="circ glass">{{BACK}}</div>
+        <div class="av ada">A</div><div class="who2"><div class="n">Ada Fabrics</div><div class="s">Business account</div></div>
+        <div class="pill glass">{{VIDEO}}{{CALL}}</div>
+      </div>
+      <div class="log" id="logD">
+        <div class="date glass">Today</div>
+        <div class="b media" id="d1"><div class="fab"></div></div>
+        <div class="b" id="d1b">Blue ankara, 6 yards. Last one in this colour <span class="emo">✨</span><span class="tm">2:11</span></div>
+        <div class="b o" id="d2">How much for all 6 yards?<span class="tm">2:12 {{TICK}}</span></div>
+        <div class="b" id="d3">$40 for you <span class="emo">😊</span><span class="tm">2:12</span></div>
+        <div class="b o" id="d4" style="font-size:44px">Deal <span class="emo">🤝</span><span class="tm">2:13 {{TICK}}</span></div>
+        <div class="b" id="d5">Great! Pay and I'll ship it today <span class="emo">📦</span><span class="tm">2:13</span></div>
+        <div class="b" id="d6">Received <span class="emo">✅</span> Thank you! It ships today <span class="emo">📦</span><span class="tm">2:16</span></div>
+        <div class="b o" id="d7" style="font-size:44px"><span class="emo">🙌</span><span class="tm">2:16 {{TICK}}</span></div>
+      </div>
+      <div class="bar">{{BAR}}</div>
+    </div></div>
+
+    <!-- the hard way: the home screen -->
+    <div class="scr" id="sH"><div class="homescr">
+      <div class="grid" id="grid"></div>
+      <div class="dock"><div class="app" style="background:#34c759"></div><div class="app" style="background:#007aff"></div><div class="app" style="background:#25d366;opacity:.35"></div><div class="app" style="background:#ff9500"></div></div>
+    </div></div>
+
+    <!-- buyer: chat with StarSends -->
+    <div class="scr" id="sA"><div class="wa"><div class="paper"></div>
+      <div class="nav">
+        <div class="circ glass">{{BACK}}</div>
+        <div class="av" style="overflow:hidden;background:none">{{LOGO_SMALL}}</div><div class="who2"><div class="n">StarSends</div><div class="s">Business account</div></div>
+        <div class="pill glass">{{VIDEO}}{{CALL}}</div>
+      </div>
+      <div class="log" id="logA">
+        <div class="date glass">Today</div>
+        <div class="b o" id="a0"><div class="ccard"><div class="pav" style="background:#c2410c">A</div>Ada Fabrics</div><span class="tm" style="margin-top:-6px">2:14 {{TICK}}</span><div class="ccta">Message</div></div>
+        <div class="b" id="a1">How much to Ada Fabrics? Tap one, or type any amount, like 15.<span class="tm">2:14</span></div>
+        <div class="rbtns" id="a1b"><div class="rbtn">{{REPLY}}$5</div><div class="rbtn">{{REPLY}}$10</div><div class="rbtn">{{REPLY}}$20</div></div>
+        <div class="b o" id="a1c">40<span class="tm">2:14 {{TICK}}</span></div>
+        <div class="b" id="a2">Send $40.00 to Ada Fabrics. They get about <b>60,000 NGN</b> after a 1% fee.<br><br>I'll tell Ada Fabrics on WhatsApp as soon as you pay.<br><br>Your money is held safely until it's delivered. If it isn't delivered in time, it comes back to you.<br><br>Your balance: <b>$50.00</b>.<span class="tm">2:14</span></div>
+        <div class="rbtns" id="a2b"><div class="rbtn" id="sendNow">{{REPLY}}Send $40 now</div><div class="rbtn">{{REPLY}}Pay another way</div></div>
+        <div class="b o" id="a2c">Send $40 now<span class="tm">2:14 {{TICK}}</span></div>
+        <div class="b" id="a3">Approve sending $40.00 with your fingerprint or face. You turned this on, so money only leaves your balance once your phone approves it.<span class="tm">2:14</span>
+          <div class="cta" id="a3b">{{OPEN}}Approve</div></div>
+        <div class="b" id="a4">Sending from your balance…<span class="tm">2:15</span></div>
+        <div class="b" id="a5">★ Paid. Your $40.00 is held safely for Ada Fabrics, and I've told them on WhatsApp. If it isn't delivered in 3 days, it comes back to you.<span class="tm">2:15</span></div>
+      </div>
+      <div class="bar" id="barA">{{BAR_A}}</div>
+      <div class="sheetA glass" id="att" style="background:rgba(255,255,255,.82)">{{ATTACH}}</div>
+      <div class="pick" id="pick"><div class="hd"><span>Cancel</span>Share Contact<span style="opacity:0">x</span></div>
+        <div class="srch"><svg width="28" height="28" viewBox="0 0 28 28"><circle cx="12" cy="12" r="8" fill="none" stroke="#8e8e93" stroke-width="3"/><path d="M18 18l7 7" stroke="#8e8e93" stroke-width="3" stroke-linecap="round"/></svg>Search</div>
+        <div class="lt">CONTACTS</div><div class="grp"><div class="prow2" id="pp0"><div class="pav" style="background:#c2410c">A</div>Ada Fabrics</div><div class="prow2"><div class="pav" style="background:#ff9f0a">B</div>Bola</div><div class="prow2"><div class="pav" style="background:#bf5af2">C</div>Chidi Repairs</div><div class="prow2"><div class="pav" style="background:#30b0c7">D</div>Dami Cakes</div><div class="prow2"><div class="pav" style="background:#ff375f">E</div>Emeka</div></div></div>
+      <div class="kb kbn" id="kb">
+        <div class="sug"><span>40</span><span>"40"</span><span>4</span></div>
+        <div class="row" id="r1"></div><div class="row" id="r2"></div><div class="row" id="r3"></div>
+        <div class="row"><div class="key g" style="width:120px">ABC</div><div class="key g" style="width:76px">☺</div><div class="key" style="width:330px;font-size:28px">space</div><div class="key g" style="width:150px">return</div></div>
+      </div>
+      <div class="dim" id="dimA"></div>
+      <div class="sheet" id="shA"><div class="top"><b>Done</b><span>🔒 starsends.vercel.app</span><span style="width:60px"></span></div>
+        <div class="pg">
+          <div style="font:600 30px Inter;color:#4a5578">Approve this send</div>
+          <div class="pbig" style="margin-top:14px;color:#0e1426">$40.00</div>
+          <div class="pwho"><div class="a" style="background:#c2410c">A</div><div><div class="l">To</div><div class="n" style="font-family:Inter">Ada Fabrics</div></div></div>
+          <div class="pbox"><div class="prow"><span>From</span><b>Your StarSends balance</b></div><div class="prow"><span>They get</span><b>≈ 60,000 NGN</b></div></div>
+          <div class="apv">{{SHIELD}}Only your phone can approve this. Nothing leaves your balance until it does.</div>
+          <div class="apbtn" id="apbtn">{{FACE_SM}}Approve with fingerprint or face</div>
+          <div class="apok" id="apok">{{CHECK_W}}Approved</div>
+        </div>
+      </div>
+      <div class="fid" id="fid">{{FACEID}}<div id="fidt">Face ID</div></div>
+    </div></div>
+
+    <!-- seller: lock screen -->
+    <div class="scr" id="sL"><div class="lock">
+      <div class="dt">Monday, December 28</div><div class="cl">2:15</div><div class="lg">{{LOGO_LOCK}}</div>
+      <div class="ntf" id="ntf"><div class="av" style="overflow:hidden;background:none">{{LOGO_SMALL}}</div><div style="flex:1">
+        <div class="tt">StarSends<span>now</span></div>
+        <div class="bd">★ You've got $40.00 from @tunde. Choose where it goes: your bank, your mobile money, your own Stellar wallet, or keep it here as dollars.</div></div></div>
+      <div class="lbtn" style="left:76px"><svg width="34" height="46" viewBox="0 0 34 46"><path d="M8 2h18l-3 12v28H11V14z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>
+      <div class="lbtn" style="right:76px"><svg width="44" height="36" viewBox="0 0 38 32"><path d="M4 9h7l3-5h10l3 5h7v19H4z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="19" cy="17" r="6" fill="none" stroke="#fff" stroke-width="3"/></svg></div>
+    </div></div>
+
+    <!-- seller: chat with StarSends -->
+    <div class="scr" id="sB"><div class="wa"><div class="paper"></div>
+      <div class="nav">
+        <div class="circ glass">{{BACK}}</div>
+        <div class="av" style="overflow:hidden;background:none">{{LOGO_SMALL}}</div><div class="who2"><div class="n">StarSends</div><div class="s">Business account</div></div>
+        <div class="pill glass">{{VIDEO}}{{CALL}}</div>
+      </div>
+      <div class="log">
+        <div class="date glass">Today</div>
+        <div class="b" id="b1">★ You've got $40.00 from @tunde. Choose where it goes: your bank, your mobile money, your own Stellar wallet, or keep it here as dollars. Not for you? Type: decline KWC8HTP2<span class="tm">2:15</span><div class="cta" id="b1b">{{OPEN}}Get my money</div></div>
+        <div class="b" id="b2">★ Done. <b>60,000 NGN</b> is on its way to your Sunrise Bank (test network: payout simulated, reference SIM-BB4DA227).<br>Receipt: <span class="ln">starsends.vercel.app/r/KWC8HTP2</span><span class="tm">2:15</span></div>
+      </div>
+      <div class="bar">{{BAR}}</div>
+      <div class="dim" id="dimB"></div>
+      <div class="sheet" id="shB"><div class="top"><b>Done</b><span>🔒 starsends.vercel.app</span><span style="width:60px"></span></div>
+        <div class="pg" id="cpg">
+          <div class="pwho" style="margin-top:0"><div class="a" style="background:#2fae66">T</div><div><div class="l">Money from</div><div class="n">@tunde</div></div></div>
+          <div class="pbig" style="margin-top:14px">$40.00</div>
+          <div class="psub">That's about <b>60,000 NGN</b> to your bank or mobile money.</div>
+          <div id="cpick">
+            <div class="copt" id="cbk"><b>Bank or mobile money</b><span>About 60,000 NGN</span></div>
+            <div class="copt" id="cw"><b>My own Stellar wallet</b><span>As USDC to any Stellar wallet or exchange</span></div>
+            <div class="copt" id="ck"><b>Keep as dollars</b><span>Spend or send it later from WhatsApp</span></div>
+            <div id="cfields">
+              <div class="cfl">Account or mobile money number</div><div class="cin" id="caddr"></div>
+              <div class="cfl">Bank or provider</div><div class="cin" id="cprov"></div>
+              <div class="cfl">Name on the account</div><div class="cin" id="cname"></div>
+              <div class="ccont" id="ccont">Continue</div>
+            </div>
+          </div>
+          <div class="cconf" id="cconf"><div class="e">Check it</div><div class="v">60,000 NGN</div>
+            <ul><li>To Sunrise Bank</li><li>Account <span style="font-family:monospace;color:#0e1426">0123456789</span></li><li>Name Ada Okafor</li></ul>
+            <div class="cbtns"><div style="border:2px solid #d9deea;background:#fff;color:#0e1426">Back</div><div id="csend" style="background:var(--cta);color:#fff">Send to my account</div></div></div>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="tap" id="tap"></div>
+    <div class="home" id="home"></div>
+  </div>
+</div>
+</div>
+
+<div id="hard">
+  <div class="hc" id="h0" style="top:0"><div class="n">1</div>Leave the chat</div>
+  <div class="hc" id="h1" style="top:170px"><div class="n">2</div>Open the bank app</div>
+  <div class="hc" id="h2" style="top:340px"><div class="n">3</div>Log in, again</div>
+  <div class="hc" id="h3" style="top:510px"><div class="n">4</div>Copy their account number</div>
+  <div class="hc" id="h4" style="top:680px"><div class="n">5</div>Wait for the code</div>
+  <div class="hc" id="h5" style="top:850px"><div class="n">6</div>Send a screenshot as proof</div>
+</div>
+
+<div id="endCard"><div id="logoE"></div><div class="w">StarSends</div>
+  <div class="l">Agree it on WhatsApp.<br><em>Pay on WhatsApp.</em></div>
+  <div class="u">starsends.vercel.app/try</div>
+  <div class="tn">Built on Stellar · Shown on the Stellar test network<br>Names in this film are illustrative</div>
+</div>
+</div>
+
+<script>
+// ---- timeline (seconds). 118 BPM: one bar = 2.034 s ----
+const BAR = 240 / 118;
+const T = {
+  dealIn: 0, d1: .25, d1b: .7, d2: 1.25, d3: 1.85, d4: 2.55, d5: 3.3,
+  hardIn: 4.6, h0: 5.0, h1: 5.55, h2: 6.1, h3: 6.65, h4: 7.2, h5: 7.75, sweep: 8.55, logoIn: 9.0, logoOut: 11.6,
+  chatIn: 11.7, tapPlus: 12.3, attUp: 12.45, tapContact: 13.1, pickUp: 13.25, tapAda: 14.0, pickDown: 14.15, sent: 14.35,
+  ask: 14.95, kbUp: 15.55, k4: 15.85, k0: 16.1, tapSendK: 16.4, amt: 16.5, kbDown: 16.55,
+  summary: 17.05, tapSendNow: 19.6, sendNow: 19.75, approveBub: 20.25, tapApprove: 21.1,
+  shUp: 21.25, tapBtn: 22.25, fidIn: 22.4, fidOk: 23.45, approved: 23.65, shDown: 24.35, sending: 24.55, paid: 25.0,
+  vaultIn: 26.6, vaultOut: 29.4, lockIn: 29.5, ping: 30.0, tapNtf: 31.7,
+  chatBIn: 31.9, tapGet: 32.7, shBUp: 32.85, tapBank: 33.6, fields: 33.75, f1: 33.85, f2: 34.35, f3: 34.75, tapCont: 35.3, checkIn: 35.45,
+  tapSendB: 36.35, shBDown: 36.6, done: 36.85, backDeal: 38.6, d6: 39.1, d7: 39.8, end: 40.92, dur: 40.92 + 2.5 * BAR,
+};
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const p = (t, a, b) => clamp((t - a) / (b - a));
+const eo = (x) => 1 - Math.pow(1 - x, 3);
+const eio = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const back = (x) => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const $ = (id) => document.getElementById(id);
+
+// ---- the logo, drawn live: the Stellar marks travel round the orbit, into and out of both stars,
+// and take the colour of the star they last came out of ----
+const YS = '141.0,301.7 156.4,338.6 196.2,341.8 165.8,367.8 175.1,406.7 141.0,385.8 106.9,406.7 116.2,367.8 85.9,341.8 125.7,338.6';
+const GS = '402.2,114.7 417.5,151.6 457.3,154.8 427.0,180.7 436.3,219.6 402.2,198.8 368.1,219.6 377.3,180.7 347.0,154.8 386.8,151.6';
+const MARK = (c) => `<circle r="47" fill="#0b1020"/><circle r="33" fill="none" stroke="${c}" stroke-width="7"/><path d="M-34 6 L52 -30 M-52 30 L34 -6" stroke="#0b1020" stroke-width="16.8"/><path d="M-34 6 L52 -30 M-52 30 L34 -6" stroke="${c}" stroke-width="7"/>`;
+const NM = 15;
+const ROT = -24 * Math.PI / 180;
+const E = (th) => { const x = 170 * Math.cos(th), y = 96 * Math.sin(th); return [256 + x * Math.cos(ROT) - y * Math.sin(ROT), 256 + x * Math.sin(ROT) + y * Math.cos(ROT)]; };
+const nearest = (px, py) => { let best = 0, bd = 1e9; for (let i = 0; i < 3600; i++) { const th = i / 3600 * 2 * Math.PI, [x, y] = E(th); const d = (x - px) ** 2 + (y - py) ** 2; if (d < bd) { bd = d; best = th; } } return best; };
+const TY = nearest(141, 358), TG = nearest(402, 168);
+function logoSVG(id, opts = {}) {
+  let m = '';
+  for (let i = 0; i < NM; i++) m += `<g id="${id}m${i}"><g class="y">${MARK('#ffd65a')}</g><g class="g">${MARK('#25d366')}</g></g>`;
+  return `<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">${opts.bg === false ? '' : '<rect width="512" height="512" rx="112" fill="#0b1020"/>'}
+    <ellipse cx="256" cy="256" rx="170" ry="96" fill="none" stroke="#2a3560" stroke-width="14" transform="rotate(-24 256 256)"/>
+    <g id="${id}marks">${m}</g>
+    <polygon id="${id}ys" points="${YS}" fill="#ffd65a" stroke="#ffd65a" stroke-width="8" stroke-linejoin="round"/>
+    <polygon id="${id}gs" points="${GS}" fill="#25d366" stroke="#25d366" stroke-width="8" stroke-linejoin="round"/></svg>`;
+}
+const angDist = (a, b) => { let d = (a - b) % (2 * Math.PI); if (d < 0) d += 2 * Math.PI; return d; }; // how far a is past b, going forward
+// t: clock; speed: radians per second; size: mark size in logo units
+function logoTick(id, t, speed = .55, size = 26, grow = 1) {
+  for (let i = 0; i < NM; i++) {
+    const th = (i / NM) * 2 * Math.PI + t * speed;
+    const [x, y] = E(th);
+    // which star did it come out of last?
+    const sy = angDist(th, TY), sg = angDist(th, TG);
+    const fromY = sy < sg; const since = Math.min(sy, sg), until = Math.min(angDist(TY, th), angDist(TG, th));
+    // into a star: shrink; out of a star: grow back, in the new colour
+    const sc = clamp(Math.min(since, until) / .32) * grow;
+    const k = clamp(since / .45); // colour settles as it leaves the star
+    const el = $(`${id}m${i}`); if (!el) continue;
+    const s = size / 110 * (.25 + .75 * eo(sc));
+    el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(3)})`);
+    el.style.opacity = sc <= 0.001 ? 0 : 1;
+    const cy = fromY ? 1 : 0;
+    el.querySelector('.y').style.opacity = cy * k + (1 - cy) * (1 - k);
+    el.querySelector('.g').style.opacity = 1 - (cy * k + (1 - cy) * (1 - k));
+  }
+}
+function starPulse(id, t, at) { const k = p(t, at, at + .5); const s = 1 + .18 * Math.sin(Math.PI * k);
+  ['ys', 'gs'].forEach((s2) => { const el = $(id + s2); if (!el) return; const c = s2 === 'ys' ? [141, 356] : [402, 168]; el.setAttribute('transform', `translate(${c[0]} ${c[1]}) scale(${s}) translate(${-c[0]} ${-c[1]})`); }); }
+
+// ---- build static parts ----
+(() => { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; let h = '';
+  for (let i = 0; i < 140; i++) { const z = r() * 3 + 1; h += `<div class="abs" style="left:${r()*1080}px;top:${r()*1920}px;width:${z}px;height:${z}px;border-radius:50%;background:#fff;opacity:${.15+r()*.5}"></div>`; }
+  $('sky').innerHTML = h;
+  const cols = ['#5b8def', '#ff9f0a', '#bf5af2', '#30b0c7', '#ff375f', '#34c759', '#8e8e93', '#ffcc00', '#5856d6', '#ff2d55', '#64d2ff', '#a2845e', '#ff9500', '#30d158', '#0a84ff', '#ff453a'];
+  let g = ''; cols.forEach((c, i) => { g += `<div class="app" style="background:${c};opacity:.55">${i === 9 ? '' : ''}</div>`; });
+  $('grid').innerHTML = g;
+  const bank = document.createElement('div'); bank.className = 'app'; bank.id = 'bankApp';
+  bank.style.cssText = 'background:linear-gradient(160deg,#e8edf7,#b8c2d8)'; bank.innerHTML = '<svg width="122" height="122" viewBox="0 0 122 122"><path d="M61 24l38 18H23z M30 48h8v34h-8z M50 48h8v34h-8z M70 48h8v34h-8z M88 48h6v34h-6z M24 86h74v10H24z" fill="#2b3a67"/></svg><i>Bank</i>';
+  $('grid').replaceChild(bank, $('grid').children[6]);
+  [['1234567890'], ['-/:;()$&@"'], ['.,?!\'']].forEach(([row], i) => { let h2 = i === 2 ? '<div class="key g" style="width:120px">#+=</div>' : '';
+    for (const c of row) h2 += `<div class="key" data-k="${c}">${c}</div>`;
+    if (i === 2) h2 += '<div class="key g" style="width:120px">⌫</div>';
+    $('r' + (i + 1)).innerHTML = h2; });
+  $('logoA').innerHTML = logoSVG('LA'); $('logoE').innerHTML = logoSVG('LE');
+})();
+
+// ---- captions ----
+const CAPS = [
+  [T.dealIn, T.hardIn, 'The deal', 'You agree it <em>in the chat.</em>'],
+  [T.hardIn, T.logoIn, 'Then, to pay', 'Everyone <em>leaves WhatsApp.</em>'],
+  [T.chatIn, T.ask, 'Pay right there', 'Share their contact <em>with StarSends.</em>'],
+  [T.ask, T.tapSendNow - .2, 'One tap', 'From your <em>StarSends balance.</em> They see what they get.'],
+  [T.tapSendNow - .2, T.sending, 'Only you can say yes', 'Your <em>face or fingerprint</em> approves it.'],
+  [T.sending, T.vaultIn, 'Paid', 'Without ever <em>leaving the chat.</em>'],
+  [T.lockIn, T.chatBIn, 'The seller', 'Gets it <em>right away.</em>'],
+  [T.chatBIn, T.done, 'Their favourite bank', 'They choose <em>where it lands.</em>'],
+  [T.done, T.backDeal, 'Done', '<em>60,000 NGN</em> on its way to their bank.'],
+  [T.backDeal, T.end, 'No app switching', 'The deal and the payment, <em>in one chat.</em>'],
+];
+function caption(t) {
+  const c = CAPS.find((c) => t >= c[0] && t < c[1]);
+  if (!c) { $('cap').style.opacity = 0; return; }
+  const k = Math.min(p(t, c[0], c[0] + .3), 1 - p(t, c[1] - .25, c[1]));
+  $('cap').style.opacity = k; $('cap').style.transform = `translateY(${(1 - eo(p(t, c[0], c[0] + .4))) * 30}px)`;
+  if ($('capk').dataset.v !== c[2]) { $('capk').textContent = c[2]; $('capt').innerHTML = c[3]; $('capk').dataset.v = c[2]; }
+}
+function pop(el, t, at) { const k = p(t, at, at + .32); el.style.display = t < at ? 'none' : ''; el.style.opacity = t < at ? 0 : 1; el.style.transform = `scale(${.88 + .12 * back(k)}) translateY(${(1 - eo(k)) * 20}px)`; }
+let RIGS = 1;
+function tapEl(t, at, el) { const k = p(t, at - .12, at + .4); if (k <= 0 || k >= 1) return;
+  const r = el.getBoundingClientRect(), sr = $('screen').getBoundingClientRect();
+  const x = (r.left + r.width / 2 - sr.left) / RIGS, y = (r.top + r.height / 2 - sr.top) / RIGS;
+  const tp = $('tap'); tp.style.left = x + 'px'; tp.style.top = y + 'px'; tp.style.opacity = k < .25 ? k / .25 : 1 - (k - .25) / .75; tp.style.transform = `scale(${.5 + .7 * k})`; }
+function scr(id, a, b, t) { const o = Math.min(p(t, a, a + .3), 1 - p(t, b - .3, b)); const v = t >= a && t < b ? o : 0; $(id).style.opacity = v; return v; }
+
+// ---- camera: [time, scale, focus x, focus y] ----
+const CAM = [
+  [0, 1, 540, 1112], [3.9, 1, 540, 1112], [4.6, 1, 540, 1112],
+  [11.7, 1, 540, 1112], [12.3, 1.22, 540, 1330], [13.1, 1.22, 540, 1330], [13.35, 1.16, 540, 820], [14.1, 1.16, 540, 820], [14.6, 1, 540, 1112],
+  [17.0, 1, 540, 1112], [17.6, 1.34, 540, 1220], [19.3, 1.34, 540, 1220], [19.8, 1, 540, 1112],
+  [25.0, 1, 540, 1112], [25.5, 1.4, 540, 1320], [26.4, 1.4, 540, 1320],
+  [29.5, 1, 540, 1112], [30.3, 1, 540, 1112], [30.9, 1.3, 540, 1500], [31.6, 1.3, 540, 1500], [32.0, 1, 540, 1112],
+  [36.85, 1, 540, 1112], [37.3, 1.4, 540, 1350], [38.3, 1.4, 540, 1350], [38.7, 1, 540, 1112], [41, 1, 540, 1112],
+];
+function cam(t) {
+  let i = 0; while (i < CAM.length - 2 && t > CAM[i + 1][0]) i++;
+  const [t0, s0, x0, y0] = CAM[i], [t1, s1, x1, y1] = CAM[i + 1];
+  const k = eio(p(t, t0, t1)); const s = s0 + (s1 - s0) * k, fx = x0 + (x1 - x0) * k, fy = y0 + (y1 - y0) * k;
+  RIGS = s;
+  $('rig').style.transform = `translate(${540 - fx * s}px, ${1080 - fy * s}px) scale(${s})`;
+  $('scrim').style.opacity = clamp((s - 1) / .2);
+}
+function sheet(id, up, down, t) { const k = t < down ? eio(p(t, up, up + .4)) : 1 - eio(p(t, down, down + .35)); $(id).style.transform = `translateY(${(1 - k) * 1600}px)`; return k; }
+function typeIn(el, txt, t, a, b) { const n = Math.round(txt.length * p(t, a, b)); el.innerHTML = t < a ? '' : txt.slice(0, n) + (t < b + .2 ? '<span class="caret" style="background:#15803d"></span>' : ''); }
+
+function render(t) {
+  cam(t); caption(t); $('tap').style.opacity = 0;
+  // phone presence: off during the logo beats and the end
+  const offLogo = Math.min(p(t, T.logoIn - .35, T.logoIn), 1 - p(t, T.logoOut - .2, T.logoOut + .2));
+  const offVault = Math.min(p(t, T.vaultIn - .3, T.vaultIn), 1 - p(t, T.vaultOut - .2, T.vaultOut + .1));
+  const offEnd = p(t, T.end - .4, T.end);
+  const ph = 1 - Math.max(offLogo, offVault, offEnd);
+  const rise = back(p(t, 0, .5));
+  $('ph').style.opacity = ph * clamp(t / .15);
+  $('ph').style.transform = `translateY(${(1 - ph) * 160 + (1 - rise) * 260}px) scale(${.94 + .06 * ph}) rotate(${(1 - rise) * -4}deg)`;
+  $('ph').style.transformOrigin = '360px 780px';
+
+  // status bar
+  const onLock = t >= T.lockIn && t < T.chatBIn, onHome = t >= T.hardIn && t < T.logoIn;
+  $('sbar').className = 'sbar' + (onLock || onHome ? ' w' : ''); $('home').className = 'home' + (onLock || onHome ? ' w' : '');
+  $('clock').textContent = onLock ? '' : t < T.chatIn ? '2:13' : t < T.sending ? '2:14' : t < T.backDeal ? '2:15' : '2:16';
+
+  // the deal
+  scr('sD', -1, T.hardIn + .15, t); if (t >= T.backDeal) scr('sD', T.backDeal, 99, t);
+  ['d1', 'd1b', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'].forEach((id) => pop($(id), t, T[id === 'd1b' ? 'd1b' : id]));
+  // the hard way: swipe out to the home screen, the steps pile up, then get swept away
+  const hv = scr('sH', T.hardIn, T.logoIn, t);
+  $('sH').style.transform = `scale(${1.08 - .08 * eo(p(t, T.hardIn, T.hardIn + .5))})`;
+  $('bankApp').style.transform = `scale(${1 + .25 * Math.sin(Math.PI * p(t, T.h1 - .1, T.h1 + .3))})`;
+  for (let i = 0; i < 6; i++) {
+    const at = T['h' + i], el = $('h' + i), k = p(t, at, at + .28), sw = p(t, T.sweep + i * .03, T.sweep + .35 + i * .03);
+    const rot = [-3, 2, -2, 3, -1.5, 2.5][i];
+    el.style.opacity = t < at ? 0 : 1 - sw;
+    el.style.transform = `translateX(${sw * (i % 2 ? 1300 : -1300)}px) rotate(${rot * (1 + sw * 6)}deg) scale(${1.25 - .25 * back(k)})`;
+  }
+  $('hard').style.opacity = t < T.logoIn ? 1 : 0;
+
+  // logo beat: the turn
+  const ls = Math.min(p(t, T.logoIn, T.logoIn + .3), 1 - p(t, T.logoOut - .25, T.logoOut));
+  const lv = Math.min(p(t, T.vaultIn, T.vaultIn + .3), 1 - p(t, T.vaultOut - .25, T.vaultOut));
+  $('logoStage').style.opacity = Math.max(ls, lv);
+  const inVault = t >= T.vaultIn - .1;
+  $('lsw').style.display = inVault ? 'none' : ''; $('lss').style.display = inVault ? '' : 'none';
+  $('lsl').innerHTML = inVault ? 'Held in a <em>Stellar contract</em><br>until it\'s delivered.' : 'What if you could <em>pay<br>right there in the chat?</em>';
+  $('lss').textContent = 'Soroban · CDQSRL…SOP5ZI';
+  const la = inVault ? p(t, T.vaultIn, T.vaultIn + .7) : p(t, T.logoIn, T.logoIn + .7);
+  $('logoA').style.transform = `rotate(${-12 + 12 * back(la)}deg) scale(${.3 + .7 * back(la)})`;
+  logoTick('LA', t, inVault ? 1.1 : .7, 26, 1);
+  starPulse('LA', t, inVault ? 28.88 : T.logoIn + .2);
+
+  // buyer chat with StarSends
+  scr('sA', T.chatIn - .3, T.vaultIn, t);
+  pop($('a0'), t, T.sent); pop($('a1'), t, T.ask); pop($('a1b'), t, T.ask + .12); pop($('a1c'), t, T.amt);
+  pop($('a2'), t, T.summary); pop($('a2b'), t, T.summary + .12); pop($('a2c'), t, T.sendNow);
+  pop($('a3'), t, T.approveBub); pop($('a4'), t, T.sending); pop($('a5'), t, T.paid);
+  const attK = Math.min(eo(p(t, T.attUp, T.attUp + .3)), 1 - p(t, T.pickUp, T.pickUp + .2));
+  $('att').style.opacity = t >= T.attUp && t < T.pickUp + .2 ? attK : 0;
+  $('att').style.transform = `translateY(${(1 - attK) * 60}px) scale(${.96 + .04 * attK})`;
+  $('attContact').classList.toggle('hl', t > T.tapContact - .1 && t < T.pickUp + .2);
+  const pk = t < T.pickDown ? eio(p(t, T.pickUp, T.pickUp + .4)) : 1 - eio(p(t, T.pickDown, T.pickDown + .35));
+  $('pick').style.transform = `translateY(${(1 - pk) * 1500}px)`;
+  $('pp0').classList.toggle('hl', t > T.tapAda - .1 && t < T.pickDown + .3);
+  const kk = t < T.kbDown ? eio(p(t, T.kbUp, T.kbUp + .3)) : 1 - eio(p(t, T.kbDown, T.kbDown + .35));
+  $('kb').style.transform = `translateY(${(1 - kk) * 600}px)`;
+  $('barA').style.bottom = (46 + kk * 520) + 'px'; $('logA').style.bottom = (150 + kk * 520) + 'px';
+  const typed = t < T.k4 ? '' : t < T.k0 ? '4' : t < T.tapSendK + .05 ? '40' : '';
+  $('fieldA').firstElementChild.outerHTML = typed ? `<span class="tx">${typed}<span class="caret"></span></span>` : '<span class="ph">&nbsp;</span>';
+  $('micI').style.display = typed ? 'none' : ''; $('sendI').style.display = typed ? '' : 'none'; $('camA').style.display = typed ? 'none' : '';
+  document.querySelectorAll('.key').forEach((k) => k.classList.remove('on'));
+  if (t >= T.k4 && t < T.k4 + .18) document.querySelector('.key[data-k="4"]').classList.add('on');
+  if (t >= T.k0 && t < T.k0 + .18) document.querySelector('.key[data-k="0"]').classList.add('on');
+  $('sendNow').classList.toggle('on', t > T.tapSendNow - .05 && t < T.tapSendNow + .35);
+  $('a3b').style.background = (t > T.tapApprove - .1 && t < T.tapApprove + .3) ? 'rgba(0,0,0,.05)' : '';
+  const sa = sheet('shA', T.shUp, T.shDown, t); $('dimA').style.opacity = sa * .35;
+  $('apbtn').style.display = t < T.approved ? '' : 'none'; $('apok').style.display = t < T.approved ? 'none' : '';
+  $('apok').style.transform = `scale(${.9 + .1 * back(p(t, T.approved, T.approved + .35))})`;
+  const fk = Math.min(p(t, T.fidIn, T.fidIn + .2), 1 - p(t, T.approved + .1, T.approved + .35));
+  $('fid').style.opacity = t >= T.fidIn && t < T.approved + .35 ? fk : 0;
+  $('fid').style.transform = `scale(${.85 + .15 * eo(p(t, T.fidIn, T.fidIn + .3))})`;
+  const ok = t >= T.fidOk; $('fidScan').style.display = ok ? 'none' : ''; $('fidCheck').style.display = ok ? '' : 'none';
+  $('fidScan').style.transform = `rotate(${Math.sin(t * 9) * 6}deg)`;
+  $('fidCheck').querySelector('path').style.strokeDashoffset = 60 * (1 - eo(p(t, T.fidOk, T.fidOk + .3)));
+  $('fidt').textContent = ok ? 'Approved' : 'Face ID';
+
+  // seller lock screen
+  scr('sL', T.lockIn, T.chatBIn, t);
+  pop($('ntf'), t, T.ping);
+  $('ntf').style.background = (t > T.tapNtf - .1 && t < T.tapNtf + .25) ? 'rgba(225,227,235,.85)' : '';
+  // seller chat
+  scr('sB', T.chatBIn - .2, T.backDeal + .2, t);
+  pop($('b1'), t, T.chatBIn); pop($('b2'), t, T.done);
+  $('b1b').style.background = (t > T.tapGet - .1 && t < T.tapGet + .3) ? 'rgba(0,0,0,.05)' : '';
+  const sb = sheet('shB', T.shBUp, T.shBDown, t); $('dimB').style.opacity = sb * .35;
+  $('cbk').classList.toggle('on', t > T.tapBank);
+  $('cw').style.display = $('ck').style.display = t > T.fields ? 'none' : '';
+  $('cfields').style.display = t > T.fields ? '' : 'none';
+  typeIn($('caddr'), '0123456789', t, T.f1, T.f1 + .4); typeIn($('cprov'), 'Sunrise Bank', t, T.f2, T.f2 + .35); typeIn($('cname'), 'Ada Okafor', t, T.f3, T.f3 + .35);
+  $('cpick').style.display = t < T.checkIn ? '' : 'none';
+  $('cconf').style.display = t < T.checkIn ? 'none' : '';
+  $('cconf').style.transform = `scale(${.94 + .06 * back(p(t, T.checkIn, T.checkIn + .35))})`;
+  $('csend').style.filter = (t > T.tapSendB - .1 && t < T.tapSendB + .3) ? 'brightness(.85)' : '';
+
+  // taps
+  tapEl(t, T.tapPlus, $('plusA')); tapEl(t, T.tapContact, $('attContact')); tapEl(t, T.tapAda, $('pp0'));
+  tapEl(t, T.k4, document.querySelector('.key[data-k="4"]')); tapEl(t, T.k0, document.querySelector('.key[data-k="0"]')); tapEl(t, T.tapSendK, $('micA'));
+  tapEl(t, T.tapSendNow, $('sendNow')); tapEl(t, T.tapApprove, $('a3b')); tapEl(t, T.tapBtn, $('apbtn'));
+  tapEl(t, T.tapNtf, $('ntf')); tapEl(t, T.tapGet, $('b1b')); tapEl(t, T.tapBank, $('cbk')); tapEl(t, T.tapCont, $('ccont')); tapEl(t, T.tapSendB, $('csend'));
+
+  // end card
+  const ek = p(t, T.end, T.end + .4);
+  $('endCard').style.opacity = ek;
+  $('logoE').style.transform = `rotate(${-14 + 14 * back(p(t, T.end, T.end + .8))}deg) scale(${.4 + .6 * back(p(t, T.end, T.end + .8))})`;
+  logoTick('LE', t, .75, 26, 1);
+  starPulse('LE', t, T.end + .5);
+  document.querySelector('#endCard .l').style.opacity = p(t, T.end + .7, T.end + 1);
+  document.querySelector('#endCard .l').style.transform = `translateY(${(1 - eo(p(t, T.end + .7, T.end + 1.1))) * 30}px)`;
+  document.querySelector('#endCard .u').style.opacity = p(t, T.end + 1.4, T.end + 1.7);
+  document.querySelector('#endCard .tn').style.opacity = p(t, T.end + 1.6, T.end + 1.9);
+}
+render(0);
+</script>
+</body></html>

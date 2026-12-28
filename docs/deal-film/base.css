@@ -1,0 +1,168 @@
+
+  /* A realistic iPhone (iOS 26) running the current WhatsApp design: glass header, floating glass chat bar,
+     rounder bubbles, link buttons inside the bubble. 1 pt on the phone = 1.72 px here. */
+  :root { --navy:#0b1020; --star:#ffd65a; --gold:#b98500; --ink:#111b21; --muted:#667781; --cta:#1faa53;
+          --wa-in:#ffffff; --wa-out:#d9fdd3; --wa-bg:#efe7de; --wa-link:#00796b; --tick:#53bdeb; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { width:1080px; height:1920px; overflow:hidden; background:var(--navy); font-family:Inter, sans-serif; -webkit-font-smoothing:antialiased; }
+  #stage { position:absolute; inset:0; overflow:hidden; background:radial-gradient(1200px 900px at 50% 42%, #1a2550 0%, #0b1020 62%); }
+  .abs { position:absolute; }
+  #cap { position:absolute; left:70px; right:70px; top:70px; z-index:40; }
+  #cap .k { color:var(--star); font:700 30px Inter; letter-spacing:.08em; text-transform:uppercase; margin-bottom:12px; }
+  #cap .t { color:#fff; font:800 60px/1.12 Inter; letter-spacing:-.01em; text-shadow:0 4px 30px rgba(0,0,0,.5); }
+  #cap .t em { font-style:normal; color:var(--star); }
+  #scrim { position:absolute; left:0; right:0; top:0; height:420px; z-index:39; background:linear-gradient(#0b1020 30%, rgba(11,16,32,0)); opacity:0; }
+
+  /* ---------- the phone ---------- */
+  #rig { position:absolute; left:0; top:0; width:1080px; height:1920px; transform-origin:0 0; }
+  .iphone { position:absolute; width:720px; height:1564px; border-radius:118px;
+            background:linear-gradient(135deg,#8d8f94,#3c3e43 30%,#9b9da2 55%,#2f3135 80%,#7b7d82);
+            box-shadow:0 70px 160px rgba(0,0,0,.65), 0 0 0 2px #1b1c1f inset; }
+  .iphone::before { content:""; position:absolute; inset:7px; border-radius:112px; background:#050505; }
+  .btn { position:absolute; width:8px; border-radius:4px; background:linear-gradient(90deg,#55575c,#a3a5aa,#55575c); }
+  .screen { position:absolute; left:18px; top:18px; width:684px; height:1528px; border-radius:100px; overflow:hidden; background:#000; }
+  .island { position:absolute; left:50%; top:20px; width:212px; height:62px; margin-left:-106px; border-radius:31px; background:#000; z-index:80; }
+  .sbar { position:absolute; left:0; right:0; top:0; height:96px; z-index:70; display:flex; align-items:center; justify-content:space-between; padding:6px 64px 0 78px; font:600 29px Inter; color:#000; }
+  .sbar.w { color:#fff; }
+  .sbar .ic { display:flex; gap:12px; align-items:center; }
+  .home { position:absolute; left:50%; bottom:14px; width:236px; height:9px; margin-left:-118px; border-radius:5px; background:#000; z-index:75; opacity:.85; }
+  .home.w { background:#fff; }
+  .scr { position:absolute; inset:0; opacity:0; }
+
+  /* ---------- WhatsApp chat ---------- */
+  .wa { position:absolute; inset:0; background:var(--wa-bg); }
+  .wa .paper { position:absolute; inset:0; opacity:.5;
+     background-image:radial-gradient(circle at 20px 20px, rgba(110,90,60,.10) 3px, transparent 4px), radial-gradient(circle at 70px 60px, rgba(110,90,60,.08) 6px, transparent 7px), radial-gradient(circle at 110px 18px, rgba(110,90,60,.07) 2px, transparent 3px);
+     background-size:130px 90px; }
+  .nav { position:absolute; left:0; right:0; top:96px; height:110px; z-index:60; display:flex; align-items:center; padding:0 22px; gap:14px;
+         background:linear-gradient(rgba(239,231,222,.92), rgba(239,231,222,0)); }
+  .glass { background:rgba(255,255,255,.62); backdrop-filter:blur(18px) saturate(1.6); -webkit-backdrop-filter:blur(18px) saturate(1.6);
+           border:1.5px solid rgba(255,255,255,.75); box-shadow:0 6px 22px rgba(0,0,0,.10), inset 0 1px 0 rgba(255,255,255,.8); }
+  .circ { width:84px; height:84px; border-radius:42px; display:flex; align-items:center; justify-content:center; }
+  .av { width:72px; height:72px; border-radius:36px; background:var(--navy); color:var(--star); font:700 44px/72px Inter; text-align:center; flex:none; }
+  .who2 { flex:1; min-width:0; }
+  .who2 .n { font:600 30px Inter; color:var(--ink); }
+  .who2 .s { font:400 22px Inter; color:var(--muted); margin-top:2px; }
+  .pill { height:84px; border-radius:42px; display:flex; align-items:center; gap:34px; padding:0 30px; }
+  .log { position:absolute; left:0; right:0; bottom:150px; padding:0 22px; display:flex; flex-direction:column; gap:10px; z-index:10; }
+  .date { align-self:center; padding:8px 22px; border-radius:22px; font:500 22px Inter; color:#54656f; margin-bottom:10px; }
+  .b { position:relative; max-width:80%; padding:14px 22px 10px; border-radius:30px; background:var(--wa-in); color:var(--ink); font:400 29px/1.33 Inter;
+       box-shadow:0 1.5px 1px rgba(11,20,26,.10); transform-origin:0 100%; }
+  .b.o { align-self:flex-end; background:var(--wa-out); transform-origin:100% 100%; }
+  .b b { font-weight:600; }
+  .b .tm { float:right; margin:12px 0 -4px 18px; font:400 19px Inter; color:#667781; display:flex; gap:6px; align-items:center; }
+  .b .ln { color:#027eb5; }
+  .cta { margin:14px -22px -10px; border-top:1.5px solid #e9edef; height:78px; display:flex; align-items:center; justify-content:center; gap:12px; color:var(--wa-link); font:500 29px Inter; }
+  .bar { position:absolute; left:18px; right:18px; height:92px; bottom:46px; z-index:60; display:flex; align-items:center; gap:14px; }
+  .field { flex:1; height:84px; border-radius:42px; display:flex; align-items:center; padding:0 22px 0 30px; font:400 29px Inter; color:var(--ink); white-space:nowrap; overflow:hidden; }
+  .field .ph { color:#8696a0; flex:1; }
+  .field .tx { flex:1; overflow:hidden; }
+  .mic { width:84px; height:84px; border-radius:42px; background:#25d366; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,.15); }
+  .caret { display:inline-block; width:3px; height:34px; background:#25d366; vertical-align:-6px; margin-left:2px; }
+  /* attach sheet, contact picker, contact card, reply buttons */
+  .sheetA { position:absolute; left:16px; right:16px; bottom:150px; border-radius:44px; padding:14px 0; z-index:66; opacity:0; }
+  .srow { display:flex; align-items:center; gap:26px; height:84px; padding:0 34px; font:400 31px Inter; color:var(--ink); }
+  .srow + .srow { border-top:1.5px solid rgba(0,0,0,.06); }
+  .srow.hl { background:rgba(0,0,0,.06); }
+  .sic { width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; }
+  .pick { position:absolute; left:0; right:0; top:110px; bottom:0; background:#f2f2f7; border-radius:40px 40px 0 0; z-index:67; transform:translateY(1500px); box-shadow:0 -10px 40px rgba(0,0,0,.18); }
+  .pick .hd { display:flex; justify-content:space-between; align-items:center; padding:34px 36px 18px; font:600 32px Inter; color:#000; }
+  .pick .hd span { font:400 30px Inter; color:#007aff; }
+  .pick .srch { margin:0 28px 18px; height:70px; border-radius:20px; background:#e3e3e8; display:flex; align-items:center; padding:0 22px; gap:14px; font:400 30px Inter; color:#8e8e93; }
+  .pick .lt { margin:0 28px; padding:6px 0 10px; font:600 24px Inter; color:#8e8e93; }
+  .pick .grp { margin:0 28px; background:#fff; border-radius:24px; overflow:hidden; }
+  .prow2 { display:flex; align-items:center; gap:22px; height:104px; padding:0 26px; font:400 31px Inter; color:#000; }
+  .prow2 + .prow2 { border-top:1.5px solid #e5e5ea; }
+  .prow2.hl { background:#e5e5ea; }
+  .pav { width:68px; height:68px; border-radius:34px; color:#fff; font:600 30px/68px Inter; text-align:center; }
+  .ccard { display:flex; align-items:center; gap:20px; padding:6px 0 14px; font:600 30px Inter; color:var(--ink); }
+  .ccard .pav { width:76px; height:76px; border-radius:38px; line-height:76px; }
+  .ccta { margin:4px -22px -10px; border-top:1.5px solid rgba(0,0,0,.08); height:70px; display:flex; align-items:center; justify-content:center; color:var(--wa-link); font:500 28px Inter; }
+  .rbtns { display:flex; flex-direction:column; gap:6px; max-width:80%; margin-top:-4px; transform-origin:0 0; }
+  .rbtn { height:76px; border-radius:24px; background:#fff; display:flex; align-items:center; justify-content:center; gap:12px; color:var(--wa-link); font:500 30px Inter; box-shadow:0 1.5px 1px rgba(11,20,26,.10); }
+  .rbtn.on { background:#e9edef; }
+  .nofee { margin-top:22px; display:flex; gap:16px; align-items:center; padding:20px 24px; border-radius:22px; background:#e7f7ec; color:#15603a; font:600 28px/1.3 Inter; }
+  /* iOS keyboard */
+  .kb { position:absolute; left:0; right:0; bottom:0; height:560px; background:rgba(214,217,224,.96); backdrop-filter:blur(20px); z-index:65; border-radius:46px 46px 0 0; padding:24px 10px 0; }
+  .sug { display:flex; justify-content:space-around; font:400 28px Inter; color:#111; height:64px; align-items:center; border-bottom:0; margin-bottom:8px; }
+  .row { display:flex; justify-content:center; gap:11px; margin-bottom:22px; }
+  .key { width:57px; height:82px; border-radius:14px; background:#fff; box-shadow:0 2px 0 rgba(0,0,0,.28); display:flex; align-items:center; justify-content:center; font:400 38px Inter; color:#111; }
+  .key.g { background:#abb0ba; font-size:26px; } .key.on { background:#c9ced6; transform:scale(1.18) translateY(-14px); }
+  /* lock screen */
+  .lock { position:absolute; inset:0; background:radial-gradient(800px 900px at 50% 36%, #2c3c7e 0%, #141c40 45%, #0a0f22 80%); }
+  .lock .st { position:absolute; left:50%; top:560px; margin-left:-230px; width:460px; text-align:center; color:var(--star); font:400 460px/1 Inter; filter:drop-shadow(0 0 70px rgba(255,214,90,.55)); opacity:.95; }
+  .lock .dt { position:absolute; left:0; right:0; top:150px; text-align:center; color:rgba(255,255,255,.9); font:600 34px Inter; }
+  .lock .cl { position:absolute; left:0; right:0; top:192px; text-align:center; color:rgba(255,255,255,.92); font:700 232px/1 Inter; letter-spacing:-.03em; }
+  .ntf { position:absolute; left:26px; right:26px; top:1040px; border-radius:48px; padding:26px 28px; display:flex; gap:22px; align-items:flex-start;
+         background:rgba(245,246,250,.72); backdrop-filter:blur(26px) saturate(1.5); box-shadow:0 18px 50px rgba(0,0,0,.30); }
+  .ntf .av { width:84px; height:84px; border-radius:42px; font-size:50px; line-height:84px; }
+  .ntf .tt { display:flex; justify-content:space-between; font:600 29px Inter; color:#000; }
+  .ntf .tt span { font:400 25px Inter; color:#3c3c43; opacity:.7; }
+  .ntf .bd { font:400 28px/1.3 Inter; color:#000; margin-top:4px; }
+  .lbtn { position:absolute; bottom:90px; width:100px; height:100px; border-radius:50px; background:rgba(30,30,40,.45); backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:center; }
+  /* Safari */
+  .web { position:absolute; inset:0; background:#f6f7fb; }
+  .web .pg { position:absolute; left:0; right:0; top:110px; padding:0 42px; color:#0e1426; }
+  .urlbar { position:absolute; left:26px; right:26px; bottom:52px; height:94px; border-radius:47px; display:flex; align-items:center; justify-content:space-between; padding:0 30px; z-index:60; font:500 27px Inter; color:#111; }
+  .pwho { display:flex; align-items:center; gap:18px; margin-top:24px; }
+  .pwho .a { width:72px; height:72px; border-radius:36px; background:#2fae66; color:#fff; font:700 36px/72px Inter; text-align:center; }
+  .pwho .l { font:400 24px Inter; color:#4a5578; } .pwho .n { font:600 30px monospace; }
+  .pbig { margin-top:20px; font:800 104px/1 Inter; color:var(--gold); letter-spacing:-.02em; }
+  .psub { margin-top:12px; font:400 30px/1.35 Inter; color:#4a5578; } .psub b { color:#0e1426; }
+  .pbox { margin-top:26px; background:#fff; border-radius:26px; padding:4px 28px; }
+  .prow { display:flex; justify-content:space-between; padding:20px 0; font:400 28px Inter; color:#4a5578; border-bottom:2px solid #eef0f5; }
+  .prow:last-child { border:0; } .prow b { color:#0e1426; }
+  .pcta { margin-top:30px; border-radius:50px; background:var(--cta); color:#fff; text-align:center; font:700 31px/96px Inter; height:96px; }
+  .pghost { margin-top:16px; border-radius:50px; border:2px solid #d9deea; background:#fff; color:#0e1426; text-align:center; font:600 30px/92px Inter; height:96px; }
+  .pnote { margin-top:22px; font:400 24px/1.45 Inter; color:#4a5578; }
+  .chk { width:120px; height:120px; border-radius:60px; background:#15803d; display:flex; align-items:center; justify-content:center; margin-top:26px; }
+  .okl { margin-top:14px; color:#15803d; font:700 36px Inter; }
+  .stp { display:flex; align-items:center; gap:18px; font:400 30px Inter; padding:9px 0; }
+  .stp i { width:38px; height:38px; border-radius:19px; background:#15803d; color:#fff; font:700 22px/38px Inter; text-align:center; font-style:normal; }
+  .prf { margin-top:12px; background:#fff; border-radius:22px; padding:20px 26px; }
+  .prf .a { font:600 28px Inter; } .prf .h { margin-top:4px; font:400 24px monospace; color:#4a5578; }
+  /* tap */
+  .tap { position:absolute; width:110px; height:110px; margin:-55px 0 0 -55px; border-radius:55px; background:rgba(0,0,0,.16); opacity:0; z-index:90; pointer-events:none; }
+  /* vault */
+  #vault { position:absolute; left:0; right:0; top:520px; height:1100px; opacity:0; }
+  .vring { position:absolute; left:50%; top:300px; width:520px; height:520px; margin-left:-260px; border-radius:50%; border:6px solid rgba(255,214,90,.6); box-shadow:0 0 120px rgba(255,214,90,.25), inset 0 0 80px rgba(255,214,90,.15); }
+  .vlock { position:absolute; left:50%; top:430px; width:260px; height:260px; margin-left:-130px; }
+  .coin { position:absolute; width:150px; height:150px; margin:-75px 0 0 -75px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #fff3c4, #ffd65a 45%, #b98500 100%); color:#5a4100; font:800 64px/150px Inter; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,.4); }
+  .vlabel { position:absolute; left:0; right:0; top:900px; text-align:center; color:#fff; font:700 48px Inter; }
+  .vlabel small { display:block; margin-top:12px; color:#b8c0e0; font:400 34px monospace; }
+  /* title + end */
+  #title, #end { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; opacity:0; }
+  .bs { color:var(--star); font:400 290px/1 Inter; filter:drop-shadow(0 0 60px rgba(255,214,90,.6)); }
+  .bw { color:#fff; font:800 128px Inter; letter-spacing:-.02em; margin-top:18px; }
+  .bt { color:#d9def2; font:500 48px/1.35 Inter; margin-top:26px; }
+  #end .fl { font:64px/1 sans-serif; margin-top:60px; letter-spacing:14px; }
+  #end .ct { color:#d9def2; font:500 40px Inter; margin-top:26px; }
+  #end .u { color:var(--star); font:600 44px Inter; margin-top:66px; }
+  #end .tn { color:#8e97b8; font:400 30px Inter; margin-top:16px; }
+
+  /* claim page, WhatsApp list message and its sheet */
+  .copt { margin-top:14px; background:#fff; border-radius:24px; padding:18px 26px; border:3px solid transparent; }
+  .copt b { display:block; font:600 30px Inter; color:#0e1426; } .copt span { display:block; margin-top:4px; font:400 23px/1.35 Inter; color:#4a5578; }
+  .copt.on { border-color:#22a75a; }
+  .cfl { margin-top:20px; font:400 26px Inter; color:#4a5578; }
+  .cin { margin-top:10px; height:80px; border-radius:20px; border:2px solid #d9deea; background:#fff; display:flex; align-items:center; padding:0 22px; font:400 27px Inter; color:#0e1426; overflow:hidden; white-space:nowrap; }
+  .chint { margin-top:8px; font:400 21px Inter; color:#4a5578; }
+  .crow { margin-top:22px; display:flex; gap:20px; align-items:flex-start; }
+  .cbox { width:44px; height:44px; border-radius:10px; border:3px solid #8a93ad; background:#fff; flex:none; margin-top:2px; }
+  .crow b { display:block; font:500 27px Inter; color:#0e1426; } .crow span { display:block; margin-top:4px; font:400 21px/1.35 Inter; color:#4a5578; }
+  .ccont { margin-top:24px; width:230px; height:88px; border-radius:44px; background:var(--cta); color:#fff; font:700 30px/88px Inter; text-align:center; }
+  .cconf { margin-top:26px; background:#fff; border-radius:28px; padding:30px; border:2px solid #e3e6ef; }
+  .cconf .e { font:600 24px Inter; color:#4a5578; } .cconf .v { margin-top:6px; font:800 50px Inter; color:#0e1426; }
+  .cconf ul { margin:14px 0 0; padding:0; list-style:none; font:400 26px/1.45 Inter; color:#4a5578; }
+  .cconf li { position:relative; padding-left:28px; margin-top:6px; } .cconf li:before { content:''; position:absolute; left:0; top:14px; width:12px; height:12px; border-radius:6px; background:#15803d; }
+  .cbtns { margin-top:28px; display:flex; gap:18px; } .cbtns div { flex:1; height:90px; border-radius:45px; text-align:center; font:700 26px/90px Inter; white-space:nowrap; } .cbtns div:first-child { flex:.6; }
+  .lsheet { position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:40px 40px 0 0; z-index:67; transform:translateY(900px); box-shadow:0 -10px 40px rgba(0,0,0,.18); padding:0 0 70px; }
+  .lsheet .hd { position:relative; text-align:center; padding:36px 36px 28px; font:600 32px Inter; color:#000; }
+  .lsheet .hd span { position:absolute; left:40px; top:30px; font:400 40px Inter; color:#54656f; }
+  .lrow { display:flex; align-items:center; justify-content:space-between; padding:22px 40px; border-top:1.5px solid #eef0f2; }
+  .lrow b { display:block; font:400 31px Inter; color:#111; } .lrow span { display:block; margin-top:4px; font:400 24px Inter; color:#667781; }
+  .lrow.hl { background:#f0f2f5; }
+  .lrad { width:40px; height:40px; border-radius:20px; border:3px solid #8696a0; flex:none; position:relative; box-sizing:border-box; }
+  .lrad.on { border-color:#25d366; } .lrad.on:after { content:''; position:absolute; left:5px; top:5px; width:24px; height:24px; border-radius:12px; background:#25d366; }
+  .lsend { width:104px; height:104px; border-radius:52px; background:#25d366; display:flex; align-items:center; justify-content:center; opacity:.45; }
+  .lsend.on { opacity:1; }
