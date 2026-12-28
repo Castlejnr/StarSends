@@ -16,13 +16,13 @@ export function Avatar({ who, size = 44 }: { who: string; size?: number }) {
   );
 }
 
-export function Person({ label, who }: { label: string; who: string }) {
+export function Person({ label, who, self = false }: { label: string; who: string; self?: boolean }) {
   return (
     <div className="person">
-      <Avatar who={who} />
+      {self ? <span className="avatar" style={{ width: 44, height: 44, background: "var(--cta)" }} aria-hidden>★</span> : <Avatar who={who} />}
       <div>
         <small>{label}</small>
-        <div className="person-who mono-inline">{who}</div>
+        <div className={self ? "person-who" : "person-who mono-inline"}>{who}</div>
       </div>
     </div>
   );

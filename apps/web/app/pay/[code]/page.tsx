@@ -29,7 +29,7 @@ export default async function Pay({ params }: { params: Promise<{ code: string }
   if (t.kind === "topup") {
     return (
       <main>
-        <Person label="Adding money to" who="Your StarSends balance" />
+        <Person label="Adding money to" who="Your StarSends balance" self />
         <h1 className="big"><Money>{money(t.amountUsd)}</Money></h1>
         <ul className="facts">
           <li>No StarSends fee to add money. By card, the payment partner shows its own fee first.</li>

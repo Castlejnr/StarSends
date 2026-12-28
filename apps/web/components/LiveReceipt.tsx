@@ -72,7 +72,7 @@ export function LiveReceipt({ initial }: { initial: TransferView }) {
     return (
       <>
         <div className="receipt-head">
-          <Person label="Adding money to" who="Your StarSends balance" />
+          <Person label="Adding money to" who="Your StarSends balance" self />
           {t.error ? <span className="badge bad">Problem</span> : null}
         </div>
         {added ? <div className={`done-mark ${justDone ? "" : "still"}`} aria-hidden>{Icons.check}</div> : null}
