@@ -211,12 +211,15 @@
   #logoStage .w { margin-top:40px; color:#fff; font:800 112px Inter; letter-spacing:-.02em; }
   #logoStage .l { margin-top:20px; color:#d9def2; font:500 50px/1.3 Inter; text-align:center; }
   #logoStage .l em { font-style:normal; color:var(--star); }
-  #logoStage .s { margin-top:22px; color:#b8c0e0; font:400 32px monospace; }
+  #logoStage .s { margin-top:26px; color:#b8c0e0; font:400 34px Inter; }
   #endCard { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; opacity:0; z-index:30; }
   #endCard svg { width:560px; height:560px; filter:drop-shadow(0 40px 80px rgba(0,0,0,.5)); }
   #endCard .w { margin-top:34px; color:#fff; font:800 120px Inter; letter-spacing:-.02em; }
   #endCard .l { margin-top:18px; color:#fff; font:700 58px/1.25 Inter; }
   #endCard .l em { font-style:normal; color:var(--star); }
+  #endCard .l3 { margin-top:14px; color:var(--star); font:600 40px Inter; letter-spacing:.01em; }
+  #endCard .l3:empty { display:none; }
+  #endCard .l2 { margin-top:22px; color:#d9def2; font:500 40px Inter; }
   #endCard .u { margin-top:56px; color:var(--star); font:600 44px Inter; }
   #endCard .tn { margin-top:16px; color:#8e97b8; font:400 29px/1.5 Inter; }
   .wa.doodle { background:#efe7de url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iNDAwIiB2aWV3Qm94PSIwIDAgNDAwIDQwMCI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYzliOWEzIiBzdHJva2Utb3BhY2l0eT0iLjU1IiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMC02YTYgNiAwIDEgMCAwIDEyIDYgNiAwIDEgMCAwLTEyTTAtMTZ2NE0wIDEydjRNLTE2IDBoNE0xMiAwaDRNLTExLTExbDMgM004IDhsMyAzTTExLTExbC0zIDNNLTggOGwtMyAzIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyOSAyNCkgcm90YXRlKC0xKSBzY2FsZSgwLjkzKSIvPjxwYXRoIGQ9Ik0tMTQtNmg3bDMtNWg4bDMgNWg3djE2aC0yOHpNMCAyYTQgNCAwIDEgMCAwIC4xIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMDEgNDIpIHJvdGF0ZSgxNSkgc2NhbGUoMS4xNykiLz48cGF0aCBkPSJNLTE0LTZoN2wzLTVoOGwzIDVoN3YxNmgtMjh6TTAgMmE0IDQgMCAxIDAgMCAuMSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTg5IDQxKSByb3RhdGUoMTQpIHNjYWxlKDEuMTkpIi8+PHBhdGggZD0iTTAgNmE2IDYgMCAwIDEgMTIgMGMwIDctMTIgMTItMTIgMTJTLTEyIDEzLTEyIDZhNiA2IDAgMCAxIDEyIDB6IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNzAgNTgpIHJvdGF0ZSgxNikgc2NhbGUoMS4xOCkiLz48cGF0aCBkPSJNLTE0LTZoN2wzLTVoOGwzIDVoN3YxNmgtMjh6TTAgMmE0IDQgMCAxIDAgMCAuMSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzcyIDI4KSByb3RhdGUoLTExKSBzY2FsZSgxLjIwKSIvPjxwYXRoIGQ9Ik0tMTIgNmE4IDggMCAwIDEgMi0xNCAxMCAxMCAwIDAgMSAxOSAyIDcgNyAwIDAgMSAzIDEyeiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTggMTM0KSByb3RhdGUoLTIxKSBzY2FsZSgxLjExKSIvPjxwYXRoIGQ9Ik0tMTAtOGgxOHYxNGE2IDYgMCAwIDEtNiA2aC02YTYgNiAwIDAgMS02LTZ6TTgtNGg0YTQgNCAwIDAgMSAwIDhoLTRNLTYtMTZ2NE0wLTE2djQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyNyAxMjApIHJvdGF0ZSgtMTMpIHNjYWxlKDEuMDApIi8+PHBhdGggZD0iTS0xMi0xMGgyNHYxNmgtMTRsLTggNnYtNmgtMnoiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIxOCAxMzMpIHJvdGF0ZSgxNykgc2NhbGUoMC45MCkiLz48cGF0aCBkPSJNLTE0LTZoN2wzLTVoOGwzIDVoN3YxNmgtMjh6TTAgMmE0IDQgMCAxIDAgMCAuMSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjcyIDEyOCkgcm90YXRlKDE3KSBzY2FsZSgxLjA4KSIvPjxwYXRoIGQ9Ik0wLTZhNiA2IDAgMSAwIDAgMTIgNiA2IDAgMSAwIDAtMTJNMC0xNnY0TTAgMTJ2NE0tMTYgMGg0TTEyIDBoNE0tMTEtMTFsMyAzTTggOGwzIDNNMTEtMTFsLTMgM00tOCA4bC0zIDMiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM1NyAxMjQpIHJvdGF0ZSgtMikgc2NhbGUoMC45OCkiLz48cGF0aCBkPSJNMC0xNGw0IDkgMTAgMS03IDcgMiAxMC05LTUtOSA1IDItMTAtNy03IDEwLTF6IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzMCAyMTIpIHJvdGF0ZSgtMjMpIHNjYWxlKDEuMTIpIi8+PHBhdGggZD0iTS0xNCAwbDI4LTEyLTggMjYtNi0xMHoiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDExMSAyMDEpIHJvdGF0ZSgxMCkgc2NhbGUoMC45NSkiLz48cGF0aCBkPSJNLTQgOGE0IDQgMCAxIDEtNC00aDRWLTEybDEyLTR2MTJhNCA0IDAgMSAxLTQtNGg0IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyMDcgMTgzKSByb3RhdGUoNykgc2NhbGUoMS4wNSkiLz48cGF0aCBkPSJNLTEyLTRoMjR2MTZoLTI0ek0tMTQtMTBoMjh2NmgtMjh6TTAtMTB2MjJNMC0xMGMtNi04LTEyIDAtNiAwTTAtMTBjNi04IDEyIDAgNiAwIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNjcgMTk3KSByb3RhdGUoLTkpIHNjYWxlKDEuMTApIi8+PHBhdGggZD0iTTAgNmE2IDYgMCAwIDEgMTIgMGMwIDctMTIgMTItMTIgMTJTLTEyIDEzLTEyIDZhNiA2IDAgMCAxIDEyIDB6IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNzYgMTg0KSByb3RhdGUoMTApIHNjYWxlKDEuMDApIi8+PHBhdGggZD0iTTAtMTRsNCA5IDEwIDEtNyA3IDIgMTAtOS01LTkgNSAyLTEwLTctNyAxMC0xeiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDMgMjk0KSByb3RhdGUoLTgpIHNjYWxlKDAuOTYpIi8+PHBhdGggZD0iTS0xMiAxMkMtMTItNCAwLTEyIDEyLTEyQzEyIDQgNCAxMi0xMiAxMnpNLTEyIDEybDEyLTEyIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMTggMjYyKSByb3RhdGUoLTIxKSBzY2FsZSgxLjI0KSIvPjxwYXRoIGQ9Ik0tMTIgNmE4IDggMCAwIDEgMi0xNCAxMCAxMCAwIDAgMSAxOSAyIDcgNyAwIDAgMSAzIDEyeiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTkxIDI4Nykgcm90YXRlKC0yNCkgc2NhbGUoMS4wMCkiLz48cGF0aCBkPSJNMC02YTYgNiAwIDEgMCAwIDEyIDYgNiAwIDEgMCAwLTEyTTAtMTZ2NE0wIDEydjRNLTE2IDBoNE0xMiAwaDRNLTExLTExbDMgM004IDhsMyAzTTExLTExbC0zIDNNLTggOGwtMyAzIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyOTkgMjkxKSByb3RhdGUoMTgpIHNjYWxlKDEuMjApIi8+PHBhdGggZD0iTS0xMi00aDI0djE2aC0yNHpNLTE0LTEwaDI4djZoLTI4ek0wLTEwdjIyTTAtMTBjLTYtOC0xMiAwLTYgME0wLTEwYzYtOCAxMiAwIDYgMCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzY3IDI2Mykgcm90YXRlKC0xNSkgc2NhbGUoMS4wNikiLz48cGF0aCBkPSJNLTEwLThoMTh2MTRhNiA2IDAgMCAxLTYgNmgtNmE2IDYgMCAwIDEtNi02ek04LTRoNGE0IDQgMCAwIDEgMCA4aC00TS02LTE2djRNMC0xNnY0IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNSAzNTUpIHJvdGF0ZSgtOCkgc2NhbGUoMC45MCkiLz48cGF0aCBkPSJNLTktOWEzIDMgMCAxIDAgMCAuMU05LTlhMyAzIDAgMSAwIDAgLjFNLTkgNGM0IDYgMTQgNiAxOCAwIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMDIgMzQ3KSByb3RhdGUoMTUpIHNjYWxlKDEuMjUpIi8+PHBhdGggZD0iTS00IDhhNCA0IDAgMSAxLTQtNGg0Vi0xMmwxMi00djEyYTQgNCAwIDEgMS00LTRoNCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjAzIDM1OCkgcm90YXRlKC00KSBzY2FsZSgwLjk3KSIvPjxwYXRoIGQ9Ik0tMTAtOGgxOHYxNGE2IDYgMCAwIDEtNiA2aC02YTYgNiAwIDAgMS02LTZ6TTgtNGg0YTQgNCAwIDAgMSAwIDhoLTRNLTYtMTZ2NE0wLTE2djQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI2MiAzNDIpIHJvdGF0ZSg1KSBzY2FsZSgxLjI0KSIvPjxwYXRoIGQ9Ik0tMTItNGgyNHYxNmgtMjR6TS0xNC0xMGgyOHY2aC0yOHpNMC0xMHYyMk0wLTEwYy02LTgtMTIgMC02IDBNMC0xMGM2LTggMTIgMCA2IDAiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM2NCAzNjIpIHJvdGF0ZSgtMTMpIHNjYWxlKDEuMjUpIi8+PC9nPjwvc3ZnPg==") 0 0/400px 400px; }
@@ -447,7 +450,9 @@
 </div>
 
 <div id="endCard"><div id="logoE"></div><div class="w">StarSends</div>
-  <div class="l">Agree it on WhatsApp.<br><em>Pay on WhatsApp.</em></div>
+  <div class="l">One star sends.<br><em>Another receives.</em></div>
+  <div class="l3" id="orbitLine"></div>
+  <div class="l2">Agree it on WhatsApp. Pay on WhatsApp.</div>
   <div class="u">starsends.vercel.app/try</div>
   <div class="tn">Built on Stellar · Shown on the Stellar test network<br>Names in this film are illustrative</div>
 </div>
@@ -481,6 +486,7 @@ const YS = '141.0,301.7 156.4,338.6 196.2,341.8 165.8,367.8 175.1,406.7 141.0,38
 const GS = '402.2,114.7 417.5,151.6 457.3,154.8 427.0,180.7 436.3,219.6 402.2,198.8 368.1,219.6 377.3,180.7 347.0,154.8 386.8,151.6';
 const MARK = (c) => `<circle r="47" fill="#0b1020"/><circle r="33" fill="none" stroke="${c}" stroke-width="7"/><path d="M-34 6 L52 -30 M-52 30 L34 -6" stroke="#0b1020" stroke-width="16.8"/><path d="M-34 6 L52 -30 M-52 30 L34 -6" stroke="${c}" stroke-width="7"/>`;
 const NM = 15;
+window.GLOBE_ON = false;
 const ROT = -24 * Math.PI / 180;
 const E = (th) => { const x = 170 * Math.cos(th), y = 96 * Math.sin(th); return [256 + x * Math.cos(ROT) - y * Math.sin(ROT), 256 + x * Math.sin(ROT) + y * Math.cos(ROT)]; };
 const nearest = (px, py) => { let best = 0, bd = 1e9; for (let i = 0; i < 3600; i++) { const th = i / 3600 * 2 * Math.PI, [x, y] = E(th); const d = (x - px) ** 2 + (y - py) ** 2; if (d < bd) { bd = d; best = th; } } return best; };
@@ -490,9 +496,48 @@ function logoSVG(id, opts = {}) {
   for (let i = 0; i < NM; i++) m += `<g id="${id}m${i}"><g class="y">${MARK('#ffd65a')}</g><g class="g">${MARK('#25d366')}</g></g>`;
   return `<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">${opts.bg === false ? '' : '<rect width="512" height="512" rx="112" fill="#0b1020"/>'}
     <ellipse cx="256" cy="256" rx="170" ry="96" fill="none" stroke="#2a3560" stroke-width="14" transform="rotate(-24 256 256)"/>
+    ${opts.globe ? `<defs><radialGradient id="${id}oc" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#3f7cf0"/><stop offset=".55" stop-color="#1c4fc4"/><stop offset="1" stop-color="#0b2470"/></radialGradient>
+      <radialGradient id="${id}sh" cx="35%" cy="30%" r="80%"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+      <radialGradient id="${id}at" cx="50%" cy="50%" r="50%"><stop offset=".78" stop-color="#6fb6ff" stop-opacity="0"/><stop offset=".9" stop-color="#6fb6ff" stop-opacity=".35"/><stop offset="1" stop-color="#6fb6ff" stop-opacity="0"/></radialGradient>
+      <clipPath id="${id}cl"><circle cx="256" cy="256" r="${GR}"/></clipPath></defs>
+      <g id="${id}globe"><circle cx="256" cy="256" r="${GR * 1.05}" fill="url(#${id}at)"/>
+      <circle cx="256" cy="256" r="${GR}" fill="url(#${id}oc)"/>
+      <g clip-path="url(#${id}cl)"><g id="${id}grat" fill="none" stroke="#9cc4ff" stroke-opacity=".22" stroke-width="1.2"></g><g id="${id}land" fill="#3ecf8e" stroke="#2fae66" stroke-width="1.5" stroke-linejoin="round"></g></g>
+      <circle cx="256" cy="256" r="${GR}" fill="url(#${id}sh)"/></g>
+` : ''}
     <g id="${id}marks">${m}</g>
     <polygon id="${id}ys" points="${YS}" fill="#ffd65a" stroke="#ffd65a" stroke-width="8" stroke-linejoin="round"/>
     <polygon id="${id}gs" points="${GS}" fill="#25d366" stroke="#25d366" stroke-width="8" stroke-linejoin="round"/></svg>`;
+}
+const GR = 87;
+// the front half of the orbit (the part that passes in front of the globe)
+const FRONT = (() => { let d = ''; for (let i = 0; i <= 180; i++) { const th = i / 180 * Math.PI; const [x, y] = E(th); d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); } return d; })();
+// rough continent outlines (lat, lon), drawn as our own simple shapes
+const LAND = [
+  [[35,-6],[37,10],[32,32],[30,33],[12,44],[11,51],[-4,40],[-15,41],[-26,33],[-34,26],[-34,18],[-17,12],[-6,12],[4,9],[5,-4],[5,-10],[10,-15],[15,-17],[21,-17],[28,-13]],
+  [[12,-72],[10,-62],[5,-52],[-5,-35],[-10,-37],[-23,-42],[-34,-54],[-40,-62],[-52,-68],[-55,-70],[-46,-75],[-30,-71],[-18,-70],[-5,-81],[1,-80],[8,-77]],
+  [[8,-77],[15,-88],[19,-96],[22,-106],[30,-113],[32,-117],[40,-124],[48,-124],[60,-140],[70,-160],[72,-120],[70,-90],[62,-78],[60,-64],[47,-53],[45,-66],[41,-70],[35,-76],[30,-81],[25,-80],[30,-85],[29,-95],[21,-97],[18,-88]],
+  [[36,-9],[43,-9],[48,-4],[51,2],[54,8],[55,12],[58,5],[63,8],[70,20],[70,30],[60,30],[46,30],[41,29],[40,20],[38,22],[37,15],[44,12],[43,5],[36,-5]],
+  [[60,-45],[70,-25],[82,-30],[82,-60],[76,-70],[66,-55]],
+];
+const D2R = Math.PI / 180;
+function proj(lat, lon, lon0, lat0) {
+  const la = lat * D2R, lo = (lon - lon0) * D2R, l0 = lat0 * D2R;
+  let x = Math.cos(la) * Math.sin(lo), y = Math.cos(l0) * Math.sin(la) - Math.sin(l0) * Math.cos(la) * Math.cos(lo);
+  const z = Math.sin(l0) * Math.sin(la) + Math.cos(l0) * Math.cos(la) * Math.cos(lo);
+  if (z < 0) { const r = Math.hypot(x, y) || 1; x /= r; y /= r; }   // behind: pinned to the edge
+  return [256 + GR * x, 256 - GR * y];
+}
+function globeTick(id, t, spin = 9) {
+  const g = document.getElementById(id + 'land'); if (!g) return;
+  const lon0 = -40 + t * spin, lat0 = 8;
+  g.innerHTML = LAND.map((poly) => { const pts = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length];
+      for (let k = 0; k < 4; k++) { const q = k / 4; pts.push(proj(a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, lon0, lat0)); } }
+    return `<path d="M${pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')}Z"/>`; }).join('');
+  let gr = '';
+  for (let lat = -60; lat <= 60; lat += 30) { const pts = []; for (let lon = -180; lon <= 180; lon += 6) { const la = lat * D2R, lo = (lon - lon0) * D2R, l0 = lat0 * D2R; const z = Math.sin(l0) * Math.sin(la) + Math.cos(l0) * Math.cos(la) * Math.cos(lo); if (z >= 0) pts.push(proj(lat, lon, lon0, lat0)); else if (pts.length) { gr += 'M' + pts.map((p) => p.join(' ')).join('L'); pts.length = 0; } } if (pts.length) gr += 'M' + pts.map((p) => p.join(' ')).join('L'); }
+  for (let lon = -180; lon < 180; lon += 30) { const pts = []; for (let lat = -90; lat <= 90; lat += 6) { const la = lat * D2R, lo = (lon - lon0) * D2R, l0 = lat0 * D2R; const z = Math.sin(l0) * Math.sin(la) + Math.cos(l0) * Math.cos(la) * Math.cos(lo); if (z >= 0) pts.push(proj(lat, lon, lon0, lat0)); else if (pts.length) { gr += 'M' + pts.map((p) => p.join(' ')).join('L'); pts.length = 0; } } if (pts.length) gr += 'M' + pts.map((p) => p.join(' ')).join('L'); }
+  document.getElementById(id + 'grat').innerHTML = `<path d="${gr}"/>`;
 }
 const angDist = (a, b) => { let d = (a - b) % (2 * Math.PI); if (d < 0) d += 2 * Math.PI; return d; }; // how far a is past b, going forward
 // t: clock; speed: radians per second; size: mark size in logo units
@@ -509,7 +554,8 @@ function logoTick(id, t, speed = .55, size = 26, grow = 1) {
     const el = $(`${id}m${i}`); if (!el) continue;
     const s = size / 110 * (.25 + .75 * eo(sc));
     el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(3)})`);
-    el.style.opacity = sc <= 0.001 ? 0 : 1;
+    const behind = window.GLOBE_ON && Math.sin(th) < 0 && Math.hypot(x - 256, y - 256) < GR + 6;
+    el.style.opacity = sc <= 0.001 || behind ? 0 : 1;
     const cy = fromY ? 1 : 0;
     el.querySelector('.y').style.opacity = cy * k + (1 - cy) * (1 - k);
     el.querySelector('.g').style.opacity = 1 - (cy * k + (1 - cy) * (1 - k));
@@ -532,7 +578,7 @@ function starPulse(id, t, at) { const k = p(t, at, at + .5); const s = 1 + .18 *
     for (const c of row) h2 += `<div class="key" data-k="${c}">${c}</div>`;
     if (i === 2) h2 += '<div class="key g" style="width:120px">⌫</div>';
     $('r' + (i + 1)).innerHTML = h2; });
-  $('logoA').innerHTML = logoSVG('LA'); $('logoE').innerHTML = logoSVG('LE');
+  $('logoA').innerHTML = logoSVG('LA', { globe: true }); $('logoE').innerHTML = logoSVG('LE');
 })();
 
 // ---- captions ----
@@ -542,8 +588,8 @@ const CAPS = [
   [T.chatsIn, T.ask, 'Pay inside WhatsApp', 'Open your <em>StarSends chat</em> and share their contact.'],
   [T.ask, T.tapSendNow - .2, 'One tap', 'Straight from your <em>StarSends balance.</em>'],
   [T.tapSendNow - .2, T.sending, 'Only you can say yes', 'Your <em>face or fingerprint</em> approves it.'],
-  [T.sending, T.vaultIn, 'Paid', 'Without ever <em>leaving WhatsApp.</em>'],
-  [T.lockIn, T.chatBIn, 'The seller', 'Gets it <em>right away.</em>'],
+  [T.sending, T.vaultIn, 'One star sends', 'Paid, without ever <em>leaving WhatsApp.</em>'],
+  [T.lockIn, T.chatBIn, 'Another receives', 'The seller gets it <em>right away.</em>'],
   [T.chatBIn, T.tapBank, 'Their choice', 'Keep it as <em>dollars,</em> or send it to <em>their bank.</em>'],
   [T.tapBank, T.done, 'Their favourite bank', 'Paid out in <em>their own money.</em>'],
   [T.done, T.backDeal, 'Done', '<em>60,000 NGN</em> on its way to their bank.'],
@@ -623,10 +669,13 @@ function render(t) {
   $('logoStage').style.opacity = Math.max(ls, lv);
   const inVault = t >= T.vaultIn - .1;
   $('lsw').style.display = inVault ? 'none' : ''; $('lss').style.display = inVault ? '' : 'none';
-  $('lsl').innerHTML = inVault ? 'Held in a <em>Stellar contract</em><br>until it\'s delivered.' : 'What if you could pay<br><em>without leaving WhatsApp?</em>';
-  $('lss').textContent = 'Soroban · CDQSRL…SOP5ZI';
+  $('lsl').innerHTML = inVault ? 'Stars transacting<br>in <em>Stellar\'s Orbit</em>' : 'What if you could pay<br><em>without leaving WhatsApp?</em>';
+  $('lsl').style.font = inVault ? '800 66px/1.2 Inter' : '';
+  $('lsl').style.color = inVault ? '#fff' : '';
+  $('lss').textContent = 'Held in a Stellar contract until it\'s delivered';
   const la = inVault ? p(t, T.vaultIn, T.vaultIn + .7) : p(t, T.logoIn, T.logoIn + .7);
   $('logoA').style.transform = `rotate(${-12 + 12 * back(la)}deg) scale(${.3 + .7 * back(la)})`;
+  if ($('LAglobe')) globeTick('LA', inVault ? t - T.vaultIn : t - T.logoIn);
   logoTick('LA', t, inVault ? 1.1 : .7, 26, 1);
   starPulse('LA', t, inVault ? T.latch : T.logoIn + .2);
 
@@ -704,8 +753,10 @@ function render(t) {
   starPulse('LE', t, T.end + .5);
   document.querySelector('#endCard .l').style.opacity = p(t, T.end + .7, T.end + 1);
   document.querySelector('#endCard .l').style.transform = `translateY(${(1 - eo(p(t, T.end + .7, T.end + 1.1))) * 30}px)`;
-  document.querySelector('#endCard .u').style.opacity = p(t, T.end + 1.4, T.end + 1.7);
-  document.querySelector('#endCard .tn').style.opacity = p(t, T.end + 1.6, T.end + 1.9);
+  document.querySelector('#endCard .l3').style.opacity = p(t, T.end + 1.0, T.end + 1.3);
+  document.querySelector('#endCard .l2').style.opacity = p(t, T.end + 1.3, T.end + 1.6);
+  document.querySelector('#endCard .u').style.opacity = p(t, T.end + 1.8, T.end + 2.1);
+  document.querySelector('#endCard .tn').style.opacity = p(t, T.end + 2.0, T.end + 2.3);
 }
 render(0);
 </script>
