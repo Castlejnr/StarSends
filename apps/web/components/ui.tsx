@@ -195,7 +195,7 @@ export function Frame({ children }: { children: React.ReactNode }) {
     <>
       <header className="topbar">
         {path === "/" ? (
-          <span className="brand"><span className="star">★</span> StarSends</span>
+          <span className="brand"><img className="brand-logo" src="/logo-small.svg" alt="" width={22} height={22} /> StarSends</span>
         ) : (
           <button
             type="button"

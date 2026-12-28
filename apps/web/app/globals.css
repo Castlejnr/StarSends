@@ -253,3 +253,5 @@ details.proof > summary:active { background: var(--card-press); }
 .balance-head .link-btn { padding: 0; min-height: 32px; }
 .auto-topup { margin: 1.2rem 0; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--card, transparent); }
 .auto-topup .row-label { display: block; margin: .4rem 0 0; }
+.brand-logo { width: 22px; height: 22px; border-radius: 6px; vertical-align: -5px; margin-right: .3rem; }
+.hero-logo { display: block; width: 88px; height: 88px; border-radius: 20px; margin: .5rem 0 1rem; }

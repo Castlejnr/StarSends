@@ -4,7 +4,8 @@ import { Quote } from "../components/Quote";
 export default function Home() {
   return (
     <main>
-      <h1><span>★</span> Send money on WhatsApp</h1>
+      <img className="hero-logo" src="/logo.svg" alt="StarSends logo: money moving between two stars" width={88} height={88} />
+      <h1>Send money on WhatsApp</h1>
       <p>It arrives as promised, or it comes back to you.</p>
       <Quote />
       <div className="steps">

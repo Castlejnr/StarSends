@@ -1,4 +1,6 @@
-# ★ StarSends
+<img src="docs/logo.png" alt="StarSends logo" width="120" />
+
+# StarSends
 
 **Send money to anyone on WhatsApp. It arrives as promised, or it comes back to you.**
 
