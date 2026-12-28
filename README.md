@@ -6,9 +6,11 @@
 
 Send money to anyone on WhatsApp, without leaving WhatsApp. It arrives as promised, or it comes back to you.
 
+**Same app, two chats.** You agree the deal in your usual WhatsApp chat with the seller. You pay in a separate chat, your own chat with the StarSends bot, in the same WhatsApp app. The seller's chat never sees the payment, and neither of you opens a bank app.
+
 StarSends is a WhatsApp money bot built on [Stellar](https://stellar.org). Your phone number is your account, like Telegram's built-in wallet but for WhatsApp. Every send is held by a Soroban smart contract that pays out only once delivery is confirmed, and refunds the sender if it isn't delivered in 3 days.
 
-Everything runs on Stellar **testnet**; no real money moves. Four parts are simulated and labelled wherever they appear: the exchange rates, the bank side of local payments in, the card charge behind auto top-up, and bank payouts ([details](#what-is-real-and-what-is-simulated)).
+Everything runs on Stellar **testnet**; no real money moves. Five parts are simulated and labelled wherever they appear: the exchange rates, the bank side of local payments in, the card charge behind auto top-up, the account name check, and bank payouts ([details](#what-is-real-and-what-is-simulated)).
 
 | | |
 | --- | --- |
@@ -22,16 +24,16 @@ Everything runs on Stellar **testnet**; no real money moves. Four parts are simu
 
 ## The problem
 
-A lot of buying and selling already happens inside WhatsApp. People agree a deal in the chat with a vendor, then have to leave WhatsApp for a banking app to pay, copy an account number, wait for a code and send a screenshot as proof. The seller has to leave too, to check that the money came in. People sending money home have the same problem, and no way to get it back if it goes wrong.
+A lot of buying and selling already happens inside WhatsApp. People agree a deal in their WhatsApp chat with a vendor, then have to leave WhatsApp for a banking app to pay, copy an account number, wait for a code and send a screenshot as proof. The seller has to leave too, to check that the money came in. People sending money home have the same problem, and no way to get it back if it goes wrong.
 
-StarSends removes that step. The buyer opens their StarSends chat, shares the seller's contact, taps the amount and approves it, with their face or fingerprint if they turned that on. The seller is told on WhatsApp straight away and chooses where it goes: kept as dollars, or sent to their bank or mobile money in their own money. Neither of them leaves WhatsApp, and the guarantee contract holds the money until it's delivered.
+StarSends removes that step. The buyer switches to their StarSends chat (a separate chat with the StarSends bot, still inside WhatsApp), shares the seller's contact, taps the amount and approves it, with their face or fingerprint if they turned that on. The seller is told straight away in their own StarSends chat and chooses where it goes: kept as dollars, or sent to their bank or mobile money in their own money. Neither of them leaves WhatsApp, and the guarantee contract holds the money until it's delivered.
 
 ## For the judges, in one table
 
 | Judging question | What to check |
 | --- | --- |
 | **Working product:** does it run and do what this README says? | Open [/try](https://starsends.online/try): it talks to the same live bot on testnet. Every receipt links each step to its transaction on stellar.expert. 49 bot tests and 13 contract tests run in CI. |
-| **Innovation:** is it new for Stellar? | A Telegram-Wallet-style money account inside WhatsApp, where crypto never shows in the chat; delivery guaranteed by a Soroban contract with an on-chain rate check; phone-number and WhatsApp-username Stellar addresses (SEP-2 federation); passkey (fingerprint or face) approval of each send. |
+| **Innovation:** is it new for Stellar? | A Telegram-Wallet-style money account inside WhatsApp, where crypto never shows in WhatsApp; delivery guaranteed by a Soroban contract with an on-chain rate check; phone-number and WhatsApp-username Stellar addresses (SEP-2 federation); passkey (fingerprint or face) approval of each send. |
 | **Market fit:** who would use it? | WhatsApp sellers and buyers, and people sending money home, in 7 countries where WhatsApp is the main messaging app and Stellar is already used to move money. Built to follow WhatsApp's rules for businesses ([what we checked](docs/FEATURES.md#built-to-follow-whatsapps-rules-for-businesses)). |
 | **Code quality:** would another developer build on it? | A small Rust contract with unit tests, a typed Node bot server with tests and end-to-end scripts that run in GitHub Actions, and `AGENTS.md` for a quick tour. Everything unfinished is listed under [Not done yet](#not-done-yet). |
 
@@ -90,7 +92,7 @@ Every feature, the Stellar wallet integrations and the WhatsApp rules we checked
 
 ## Who it's for
 
-- **WhatsApp sellers and their customers**, who already agree deals in the chat and want to pay and get paid there too.
+- **WhatsApp sellers and their customers**, who already agree deals in their WhatsApp chat with each other and want to pay and get paid without leaving WhatsApp: the buyer pays from their own StarSends chat, not the deal chat.
 - **People sending money home**, who already live in WhatsApp and don't want a wallet app, a seed phrase or a token name. They want to know the money arrives, and to get it back if it doesn't.
 
 StarSends pays out in **7 countries: Nigeria (NGN), Mexico (MXN), Colombia (COP), Argentina (ARS), Brazil (BRL), Ecuador and El Salvador (both USD)**. They follow where Stellar is already used to move and cash out money: MoneyGram names Mexico, Colombia and Ecuador among its busiest countries on Stellar, its Stellar stablecoin balance launched first in Colombia and then El Salvador, and the Stellar Development Foundation's regional push names Mexico, Argentina, Colombia and Brazil. Nigeria is one of the largest stablecoin markets. In all seven, WhatsApp is the main messaging app. Ecuador and El Salvador use the US dollar, so their receivers get dollars with no exchange. The receiver's country code picks the money (demo numbers name it: `send 5 to +1… mxn`). Each currency has its own payout partner registered in the contract.

@@ -146,7 +146,7 @@ export default function Chat() {
           </button>
         ))}
       </div>
-      <p><small>Easiest: tap <b>+</b> in your chat, share your friend&apos;s contact, then tap an amount. Or type it:</small></p>
+      <p><small>Easiest: tap <b>+</b> in your StarSends chat, share your friend&apos;s contact, then tap an amount. Or type it:</small></p>
       <div className="copyline">
         <small style={{ flex: 1 }}>Try <span className="code-inline">send 5 to +{pair[1]} {cur.toLowerCase()}</span></small>
         <CopyButton value={`send 5 to +${pair[1]} ${cur.toLowerCase()}`} />

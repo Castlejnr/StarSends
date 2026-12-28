@@ -1,6 +1,6 @@
 # StarSends deal film (46 s, 1080×1920, 30 fps)
 
-A vertical film for X: a buyer and a seller agree a deal on WhatsApp, the buyer pays inside the chat with StarSends (one tap from their balance, approved with face or fingerprint), and the seller gets it right away and sends it to their bank.
+A vertical film for X: a buyer and a seller agree a deal on WhatsApp, the buyer switches to their own StarSends chat in the same WhatsApp app and pays there (one tap from their balance, approved with face or fingerprint), and the seller gets it right away and sends it to their bank.
 
 - `film.src.html` → `build.py` → `film.html`: the film. `render(t)` draws any moment. The phone is an iPhone with WhatsApp's released Liquid Glass look (transparent header, floating glass chat bar, rounder bubbles, frameless photos). No WhatsApp logo or wallpaper art.
 - The logo is drawn live: the Stellar marks travel round the orbit, into each star, and come out in that star's colour.
