@@ -26,7 +26,7 @@ const until = async (code, status) => {
 
 const status = await api("/api/status");
 log(`## New payout countries on the test bot\n\nPartners: ${Object.keys(status.chain.payoutPartners).join(", ")}`);
-for (const [to, cur, payout] of [["13035550181", "brl", "bank"], ["13035550182", "usd", "wallet"]]) {
+for (const [to, cur, payout] of [["13035550181", "brl", "bank"], ["13035550182", "usd", "wallet"], ["13035550183", "ngn", "bank"]]) {
   const q = await api(`/api/quote?usd=1&currency=${cur.toUpperCase()}`);
   log(`- Quote $1 to ${cur.toUpperCase()}: rate ${q.rate}, they get ${q.gets}`);
   const m = await chat(S, `send 1 to +${to} ${cur}`);
@@ -41,6 +41,14 @@ for (const [to, cur, payout] of [["13035550181", "brl", "bank"], ["13035550182",
   log(`- ${code} locked at rate ${f.quotedRate}: ${f.txHashes.find((h) => h.label.startsWith("Money locked")).hash}`);
   const c = await chat(to, `claim ${code}`);
   const k = new URL(last(c.messages, /\/claim\//).link.url).searchParams.get("k");
+  if (payout === "bank") {
+    const acct = { NGN: "0123456789", MXN: "012180001234567891", ARS: "0110599520000012345678" }[f.currency] ?? "0123456789";
+    const bad = await fetch(`${BOT}/api/transfers/${code}/name-check`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k, account: "12", provider: "Test bank" }) });
+    if (bad.ok) throw new Error("name check took a short number");
+    const nc = await api(`/api/transfers/${code}/name-check`, { k, account: acct, provider: "Test bank" });
+    if (!nc.name || !nc.simulated) throw new Error("name check gave no name");
+    log(`- ${code} name check: ${nc.name} at ${nc.bank} (simulated; mainnet: ${nc.via})`);
+  }
   await api(`/api/transfers/${code}/claim`, payout === "bank" ? { k, method: "bank", account: { NGN: "0123456789", MXN: "012180001234567891", ARS: "0110599520000012345678" }[f.currency] ?? "0123456789", provider: "Test bank", name: "Test Receiver" } : { k, method: "wallet", address: W.publicKey() });
   const d = await until(code, "delivered");
   log(`- ${code} delivered (${payout}): ${d.txHashes.at(-1).label} ${d.txHashes.at(-1).hash}`);
