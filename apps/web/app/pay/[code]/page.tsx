@@ -21,8 +21,25 @@ export default async function Pay({ params }: { params: Promise<{ code: string }
   if (t.status !== "awaiting_payment") {
     return (
       <main>
-        <h1>Already paid</h1>
+        <h1>{t.kind === "topup" ? "Already added" : "Already paid"}</h1>
         <Link className="cta" href={`/r/${t.code}`}>See receipt</Link>
+      </main>
+    );
+  }
+  if (t.kind === "topup") {
+    return (
+      <main>
+        <Person label="Adding money to" who="Your StarSends balance" />
+        <h1 className="big"><Money>{money(t.amountUsd)}</Money></h1>
+        <ul className="facts">
+          <li>No StarSends fee to add money. By card, the payment partner shows its own fee first.</li>
+          <li>After this, your sends from the balance take one tap in WhatsApp, with no page to open.</li>
+          <li>It stays yours: dollars (USDC) in your own Stellar account. Move it to your bank or any Stellar wallet anytime.</li>
+        </ul>
+        <LocalPay code={t.code} amount={money(t.amountUsd)} />
+        <p className="fee-note"><small>Bank transfer, OPay, PalmPay, Pix, SPEI, PSE, Nequi, Mercado Pago, USSD or card.</small></p>
+        <WalletPay code={t.code} amount={money(t.amountUsd)} />
+        <p><small>Test network. Bank and app payments are simulated, and Stellar&apos;s test partner stands in for cards. No real money moves.</small></p>
       </main>
     );
   }

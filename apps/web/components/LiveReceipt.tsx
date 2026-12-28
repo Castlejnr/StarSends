@@ -5,7 +5,7 @@ import { CopyButton, Icons, Money, Row, haptic } from "./ui";
 import { Breakdown, Person, TimeLeft } from "./money";
 
 const EXPERT = "https://stellar.expert/explorer/testnet";
-const FINAL: TransferView["status"][] = ["delivered", "refunded", "cancelled"];
+const FINAL: TransferView["status"][] = ["delivered", "refunded", "cancelled", "added"];
 const short = (s: string, a = 6, b = 6) => (s.length > a + b + 1 ? `${s.slice(0, a)}…${s.slice(-b)}` : s);
 
 function steps(t: TransferView) {
@@ -28,6 +28,7 @@ const headline: Record<TransferView["status"], string> = {
   delivered: "Delivered",
   refunded: "Refunded to the sender",
   cancelled: "Cancelled",
+  added: "Added to your balance",
 };
 
 export function LiveReceipt({ initial }: { initial: TransferView }) {
@@ -42,7 +43,7 @@ export function LiveReceipt({ initial }: { initial: TransferView }) {
         const r = await fetch(`${API}/api/transfers/${encodeURIComponent(t.code)}`, { cache: "no-store" });
         if (!r.ok) return;
         const next = (await r.json()) as TransferView;
-        if (next.status === "delivered") { haptic(); setJustDone(true); }
+        if (next.status === "delivered" || next.status === "added") { haptic(); setJustDone(true); }
         setT(next);
       } catch {}
     }, 3000);
@@ -60,6 +61,52 @@ export function LiveReceipt({ initial }: { initial: TransferView }) {
       if (navigator.share) await navigator.share({ title: "StarSends receipt", url });
       else await navigator.clipboard.writeText(url);
     } catch {}
+  }
+
+  if (t.kind === "topup") {
+    const added = t.status === "added";
+    const topSteps = [
+      { label: t.paidFromWallet ? `Paid from Stellar wallet ${t.paidFromWallet}` : t.paying === "card" ? "Paying by card, finish in the card partner's tab" : "Paid", done: added },
+      { label: "Added to your StarSends balance", done: added },
+    ];
+    return (
+      <>
+        <div className="receipt-head">
+          <Person label="Adding money to" who="Your StarSends balance" />
+          {t.error ? <span className="badge bad">Problem</span> : null}
+        </div>
+        {added ? <div className={`done-mark ${justDone ? "" : "still"}`} aria-hidden>{Icons.check}</div> : null}
+        <p className={`status-line ${added ? "ok" : ""}`} aria-live="polite">{added ? "Added to your balance" : "Waiting for payment"}</p>
+        <h1 className="big"><Money>{money(t.amountUsd)}</Money></h1>
+        {t.error ? <p className="error" role="alert">{t.error}</p> : null}
+        <ol className="progress">
+          {topSteps.map((s, i) => (
+            <li key={s.label} className={s.done ? "done" : i === topSteps.findIndex((x) => !x.done) ? "now" : ""}>
+              <span className="dot" aria-hidden>{s.done ? Icons.check : null}</span>
+              <span>{s.label}</span>
+            </li>
+          ))}
+        </ol>
+        {added ? <p>Your sends from the balance now take one tap in WhatsApp: type <span className="code-inline">send 20 to Ana</span> and tap <b>Send now</b>.</p> : null}
+        {added && t.partnerFeeUsd ? <Breakdown rows={[{ label: "You paid", value: money(t.amountUsd + t.partnerFeeUsd) }, { label: "Card partner fee", value: money(t.partnerFeeUsd) }, { label: "Added to balance", value: money(t.amountUsd), strong: true }]} /> : null}
+        <div className="copyline">
+          <span className="row-label">Code</span>
+          <span className="mono-inline" style={{ flex: 1 }}>{t.code}</span>
+          <CopyButton value={t.code} />
+        </div>
+        {t.txHashes.length ? (
+          <details className="proof">
+            <summary>Proof on Stellar · {t.txHashes.length}</summary>
+            <div className="rows">
+              {t.txHashes.map((h) => (
+                <Row key={h.hash} href={`${EXPERT}/tx/${h.hash}`} label={h.label} value={short(h.hash)} copy={h.hash} />
+              ))}
+            </div>
+          </details>
+        ) : null}
+        <p><small>Your balance is dollars (USDC) in your own Stellar account. Move it to your bank or any Stellar wallet anytime from your account page.</small></p>
+      </>
+    );
   }
 
   return (

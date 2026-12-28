@@ -4,6 +4,8 @@
 export type Command =
   | { kind: "help" }
   | { kind: "balance" }
+  | { kind: "add"; amount?: number } // add money to their own StarSends balance (paid on the web page, never in the chat)
+  | { kind: "other"; code: string } // pay a send another way than the balance
   | { kind: "send"; amount: number; to: string; currency?: string }
   | { kind: "claim"; code: string }
   | { kind: "pay"; code: string }
@@ -35,7 +37,11 @@ const CLAIM = /^\s*claim\s+([A-Z0-9]{6,12})\s*$/i;
 export function parse(text: string): Command {
   const t = text.trim();
   if (/^(hi|hello|hey|help|menu|start|\?)$/i.test(t)) return { kind: "help" };
-  if (/^(balance|bal)$/i.test(t)) return { kind: "balance" };
+  if (/^(balance|bal|my balance)$/i.test(t)) return { kind: "balance" };
+  const add = /^\s*(?:add|add money|add cash|top\s?up|deposit|fund)(?:\s+(?:my\s+balance\s+)?\$?\s*(\d+(?:[.,]\d{1,2})?)\s*(?:usd|dollars?)?)?\s*$/i.exec(t);
+  if (add) return add[1] ? { kind: "add", amount: num(add[1]) } : { kind: "add" };
+  const oth = /^\s*other\s+([A-Z0-9]{6,12})\s*$/i.exec(t);
+  if (oth) return { kind: "other", code: oth[1].toUpperCase() };
   if (/^(account|my account|keys?|wallet)$/i.test(t)) return { kind: "account" };
   if (/^(history|activity)$/i.test(t)) return { kind: "history" };
   if (/^(my\s+)?(stellar\s+)?address$/i.test(t)) return { kind: "address" };

@@ -20,6 +20,9 @@ export interface Ledger {
 }
 
 const money = (n: number) => `$${n.toFixed(2)}`;
+// Button titles: "$20" for whole dollars, "$12.50" otherwise.
+const cash = (n: number) => (Number.isInteger(n) ? `$${n}` : money(n));
+const MAX_ADD = 1000;
 // Dollars (Ecuador, El Salvador) keep cents; other money is shown whole.
 const local = (n: number, c: string) => (c === "USD" ? `$${n.toFixed(2)}` : `${new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(n)} ${c}`);
 
@@ -32,6 +35,27 @@ export class Bot {
     private ledger: Ledger,
     private secret: string,
   ) {}
+
+  /** A top-up: money the person adds to their own StarSends balance. It is paid on the web page and never locked in the contract. */
+  async newTopup(phone: string, amountUsd: number): Promise<PendingTransfer> {
+    const user = await this.userFor(phone);
+    const t: PendingTransfer = {
+      code: randomCode(),
+      kind: "topup",
+      fromPhone: phone,
+      toPhone: phone,
+      fromName: user.username ? `@${user.username}` : null,
+      amountUsd: Math.round(amountUsd * 100) / 100,
+      currency: "USD",
+      quotedRate: null,
+      contractTransferId: null,
+      status: "awaiting_payment",
+      txHashes: [],
+      createdAt: Date.now(),
+    };
+    await this.store.putTransfer(t);
+    return t;
+  }
 
   /** Proves a claim link was handed to the receiver's own WhatsApp. */
   claimKey(code: string, phone: string): string {
@@ -145,7 +169,7 @@ export class Bot {
         }
         return this.wa.buttons(
           from,
-          `★ Welcome to StarSends. Send money to anyone on WhatsApp. It arrives as promised, or it comes back to you.\n\nPays out in ${CURRENCIES.map((c) => c.country).join(", ")}.\n\nTo send, tap + below, choose Contact and pick someone. Or type: send 20 to Ana, send 20 to +2348012345678, or send 20 to @username\nTo get money from any Stellar wallet, type: my address\nOptional: to have money sent to you go to one place on its own, type: my default`,
+          `★ Welcome to StarSends. Send money to anyone on WhatsApp. It arrives as promised, or it comes back to you.\n\nPays out in ${CURRENCIES.map((c) => c.country).join(", ")}.\n\nTo send, tap + below, choose Contact and pick someone. Or type: send 20 to Ana, send 20 to +2348012345678, or send 20 to @username\nTo add money to your balance for one-tap sends, type: add 20\nTo get money from any Stellar wallet, type: my address\nOptional: to have money sent to you go to one place on its own, type: my default`,
           [
             { id: "balance", title: "My balance" },
             { id: "history", title: "History" },
@@ -155,7 +179,33 @@ export class Bot {
       }
       case "balance": {
         const usd = await this.ledger.balanceUsd(user.publicKey);
-        return this.wa.text(from, `Your StarSends balance is ${money(usd)}.`);
+        return this.wa.buttons(
+          from,
+          `★ Your StarSends balance is ${money(usd)}.\n\n${usd > 0 ? "Sends from your balance take one tap, with no card or bank step." : "Add money once, and every send after that takes one tap."}`,
+          [
+            { id: "add", title: "Add money" },
+            { id: "send", title: "Send money" },
+            { id: "history", title: "History" },
+          ],
+        );
+      }
+      case "add": {
+        if (!cmd.amount) {
+          return this.wa.buttons(from, "How much do you want to add to your StarSends balance? Tap one, or type any amount, like: add 15", [10, 20, 50].map((n) => ({ id: `add ${n}`, title: `$${n}` })));
+        }
+        if (cmd.amount < 1 || cmd.amount > MAX_ADD) return this.wa.text(from, `You can add from $1 to ${money(MAX_ADD)} at a time.`);
+        const t = await this.newTopup(from, cmd.amount);
+        return this.wa.link(
+          from,
+          `Add ${money(t.amountUsd)} to your StarSends balance. Pay on the StarSends page by bank, app, card or a Stellar wallet, and I'll tell you here when it's in.\n\nYour balance is yours: send from it in one tap, or move it to your bank or any Stellar wallet anytime.`,
+          `Add ${cash(t.amountUsd)}`,
+          `${this.cfg.WEB_URL}/pay/${t.code}`,
+        );
+      }
+      case "other": {
+        const t = await this.store.getTransfer(cmd.code);
+        if (!t || t.fromPhone !== from || t.status !== "awaiting_payment") return this.wa.text(from, "That send isn't waiting for payment.");
+        return this.wa.link(from, `Pay ${money(t.amountUsd)} by bank, app, card or a Stellar wallet on the StarSends page.`, `Pay ${cash(t.amountUsd)}`, `${this.cfg.WEB_URL}/pay/${t.code}`);
       }
       case "account":
         return this.wa.link(
@@ -199,7 +249,9 @@ export class Bot {
         if (!list.length) return this.wa.text(from, "No transfers yet. To send, type: send 20 to +2348012345678");
         const lines = list.map(
           (t) =>
-            `${t.fromPhone === from ? "Sent" : "Received"} ${money(t.amountUsd)} · ${t.status.replace("_", " ")} · ${this.cfg.WEB_URL}/r/${t.code}`,
+            t.kind === "topup"
+              ? `Added ${money(t.amountUsd)} to your balance · ${t.status === "added" ? "done" : t.status.replace("_", " ")} · ${this.cfg.WEB_URL}/r/${t.code}`
+              : `${t.fromPhone === from ? "Sent" : "Received"} ${money(t.amountUsd)} · ${t.status.replace("_", " ")} · ${this.cfg.WEB_URL}/r/${t.code}`,
         );
         return this.wa.text(from, lines.join("\n"));
       }
@@ -254,17 +306,16 @@ export class Bot {
         const newName = (await this.reach(to))
           ? `\n\nI'll tell ${label} on WhatsApp as soon as you pay.`
           : `\n\n${label} hasn't used StarSends yet. After you pay, you can tell them in one tap.${pendingName ? ` Only ${toName} can collect it.` : ""}`;
-        await this.wa.link(
-          from,
-          `Send ${money(cmd.amount)} to ${label}.${gets}${newName}\n\nYour money is held safely until it's delivered. If it isn't delivered in time, it comes back to you.`,
-          `Pay ${money(cmd.amount)}`,
-          `${this.cfg.WEB_URL}/pay/${t.code}`,
-        );
+        const summary = `Send ${money(cmd.amount)} to ${label}.${gets}${newName}\n\nYour money is held safely until it's delivered. If it isn't delivered in time, it comes back to you.`;
         const bal = await this.ledger.balanceUsd(user.publicKey).catch(() => 0);
+        // Enough in their balance: one tap sends it, with no page to open.
         if (bal + 1e-7 >= cmd.amount) {
-          return this.wa.buttons(from, `Or pay from your StarSends balance (${money(bal)}).`, [{ id: `pay ${t.code}`, title: "Pay from balance" }]);
+          return this.wa.buttons(from, `${summary}\n\nYour balance: ${money(bal)}.`, [
+            { id: `pay ${t.code}`, title: `Send ${cash(cmd.amount)} now` },
+            { id: `other ${t.code}`, title: "Pay another way" },
+          ]);
         }
-        return;
+        return this.wa.link(from, `${summary}\n\nTip: type add 20 to keep dollars in StarSends, and your next sends take one tap.`, `Pay ${cash(cmd.amount)}`, `${this.cfg.WEB_URL}/pay/${t.code}`);
       }
       case "claim": {
         const t = await this.store.getTransfer(cmd.code);
@@ -280,7 +331,7 @@ export class Bot {
       case "pay": {
         if (!this.payments) return this.wa.text(from, "Payments are starting up. Try again in a minute.");
         try {
-          await this.wa.text(from, "Paying from your balance…");
+          await this.wa.text(from, "Sending from your balance…");
           await this.payments.payFromBalance(cmd.code, from);
         } catch (e: any) {
           return this.wa.text(from, `That didn't go through: ${e?.message ?? "unknown error"}.`);

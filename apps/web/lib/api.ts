@@ -7,10 +7,11 @@ export const CLIENT_API = API ? "/bot" : "";
 
 export interface TransferView {
   code: string;
+  kind?: "send" | "topup"; // topup: money added to the person's own StarSends balance
   amountUsd: number;
   currency: string;
   quotedRate: number | null;
-  status: "awaiting_payment" | "funded" | "claimed" | "delivered" | "refunded" | "cancelled";
+  status: "awaiting_payment" | "funded" | "claimed" | "delivered" | "refunded" | "cancelled" | "added";
   fromMasked: string;
   toMasked: string;
   contractId: string | null;
@@ -48,6 +49,7 @@ export const statusText: Record<TransferView["status"], string> = {
   delivered: "Delivered",
   refunded: "Refunded to the sender",
   cancelled: "Cancelled",
+  added: "Added to your balance",
 };
 
 // Payout countries (same list as the bot's currencies.ts).

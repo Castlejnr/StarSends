@@ -353,3 +353,52 @@ describe("delete my data", () => {
     expect(await b.store.getUser("2348011110000")).not.toBeNull();
   });
 });
+
+describe("adding money to the balance", () => {
+  const setup = (balance = 0) => {
+    const store = new FileStore(null);
+    const sent: { kind: string; to: string; text: string; url?: string; buttons?: { id: string; title: string }[] }[] = [];
+    const wa: any = {
+      text: async (to: string, text: string) => sent.push({ kind: "text", to, text }),
+      link: async (to: string, text: string, _l: string, url: string) => sent.push({ kind: "link", to, text, url }),
+      buttons: async (to: string, text: string, buttons: { id: string; title: string }[]) => sent.push({ kind: "buttons", to, text, buttons }),
+    };
+    const ledger: any = { ensureAccount: async () => undefined, balanceUsd: async () => balance, quote: async () => 20 };
+    const cfg: any = { WEB_URL: "https://starsends.vercel.app", PAYOUT_CURRENCY: "NGN", BOT_NUMBER: "15550000000" };
+    return { store, sent, bot: new Bot(cfg, store, wa, ledger, "22".repeat(32)) };
+  };
+  it("reads add money in plain words", () => {
+    expect(parse("add")).toEqual({ kind: "add" });
+    expect(parse("Add money")).toEqual({ kind: "add" });
+    expect(parse("add 20")).toEqual({ kind: "add", amount: 20 });
+    expect(parse("top up $12.50")).toEqual({ kind: "add", amount: 12.5 });
+    expect(parse("other ab12cd34")).toEqual({ kind: "other", code: "AB12CD34" });
+  });
+  it("offers amounts, then a page link to pay, never asking for card or bank details in the chat", async () => {
+    const { store, sent, bot } = setup();
+    await bot.handle("2348011110000", "add");
+    expect(sent.at(-1)!.buttons!.map((b) => b.title)).toEqual(["$10", "$20", "$50"]);
+    await bot.handle("2348011110000", "add 20");
+    const t = (await store.transfersFor("2348011110000"))[0];
+    expect(t).toMatchObject({ kind: "topup", toPhone: "2348011110000", amountUsd: 20, status: "awaiting_payment" });
+    expect(sent.at(-1)).toMatchObject({ kind: "link", url: `https://starsends.vercel.app/pay/${t.code}` });
+    expect(sent.at(-1)!.text).not.toMatch(/card number|account number/i);
+    await bot.handle("2348011110000", "add 5000");
+    expect(sent.at(-1)!.text).toContain("from $1 to $1000.00");
+  });
+  it("sends in one tap when the balance covers it", async () => {
+    const { store, sent, bot } = setup(30);
+    await bot.handle("2348011110000", "send 20 to +2348099990000");
+    const t = (await store.transfersFor("2348011110000"))[0];
+    expect(sent.at(-1)!.kind).toBe("buttons");
+    expect(sent.at(-1)!.buttons).toEqual([{ id: `pay ${t.code}`, title: "Send $20 now" }, { id: `other ${t.code}`, title: "Pay another way" }]);
+    await bot.handle("2348011110000", `other ${t.code}`);
+    expect(sent.at(-1)).toMatchObject({ kind: "link", url: `https://starsends.vercel.app/pay/${t.code}` });
+  });
+  it("shows the balance with Add money first", async () => {
+    const { sent, bot } = setup(7.5);
+    await bot.handle("2348011110000", "balance");
+    expect(sent.at(-1)!.text).toContain("$7.50");
+    expect(sent.at(-1)!.buttons!.map((b) => b.title)).toEqual(["Add money", "Send money", "History"]);
+  });
+});

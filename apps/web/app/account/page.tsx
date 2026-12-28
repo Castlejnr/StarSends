@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { CopyButton, haptic, Money } from "../../components/ui";
 import { DefaultPayout } from "../../components/DefaultPayout";
 
@@ -25,6 +26,10 @@ export default function Account() {
   const [error, setError] = useState("");
   const [ask, setAsk] = useState<null | "reveal" | "control">(null);
   const [busy, setBusy] = useState(false);
+  const router = useRouter();
+  const [hide, setHide] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [amount, setAmount] = useState("20");
 
   async function call(path: string, body: object) {
     setError("");
@@ -83,8 +88,39 @@ export default function Account() {
 
       {step === "account" && acct && (
         <>
-          <p className="eyebrow">Balance</p>
-          <p className="big"><Money>${acct.balanceUsd.toFixed(2)}</Money></p>
+          <div className="balance-head">
+            <p className="eyebrow">Balance</p>
+            <button className="link-btn" onClick={() => setHide(!hide)} aria-pressed={hide}>{hide ? "Show" : "Hide"}</button>
+          </div>
+          <p className="big"><Money>{hide ? "$••••" : `$${acct.balanceUsd.toFixed(2)}`}</Money></p>
+          {adding ? (
+            <form
+              className="confirm"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                haptic(); setBusy(true);
+                try {
+                  const d = await call("/api/account/topup", { amount: Number(amount) });
+                  router.push(`/pay/${d.code}`);
+                } catch (err) { setError((err as Error).message); setBusy(false); }
+              }}
+            >
+              <p>How much do you want to add?</p>
+              <div className="chips" role="group" aria-label="Amount">
+                {["10", "20", "50", "100"].map((a) => (
+                  <button type="button" key={a} className={`chip-pick ${amount === a ? "on" : ""}`} aria-pressed={amount === a} onClick={() => { haptic(); setAmount(a); }}>${a}</button>
+                ))}
+              </div>
+              <label>Or type an amount<input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" required /></label>
+              <div className="btn-row">
+                <button type="button" className="btn-ghost" onClick={() => setAdding(false)}>Not now</button>
+                <button className="cta" type="submit" disabled={busy || !(Number(amount) >= 1 && Number(amount) <= 1000)} aria-busy={busy}>{busy ? <><span className="spin" aria-hidden /> Opening…</> : `Add $${Number(amount) || 0}`}</button>
+              </div>
+              <p><small>You pay on the next page by bank, app, card or a Stellar wallet. Sends from your balance then take one tap in WhatsApp.</small></p>
+            </form>
+          ) : (
+            <button className="cta" onClick={() => { haptic(); setAdding(true); }}>Add money</button>
+          )}
 
           <DefaultPayout current={acct.defaultPayout ?? null} save={async (b) => { const d = await call("/api/account/default", b); setAcct({ ...acct, defaultPayout: d.defaultPayout }); }} />
 

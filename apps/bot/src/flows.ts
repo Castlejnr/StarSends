@@ -88,15 +88,44 @@ export class Payments {
     const t = await this.store.getTransfer(code);
     if (!t || t.fromPhone !== phone) throw new Error("not yours");
     if (t.status !== "awaiting_payment") throw new Error(`already ${t.status}`);
+    if (t.kind === "topup") throw new Error("money you add is paid on the StarSends page");
     const u = await this.bot.userFor(phone);
     const bal = await this.ledger.balanceUsd(u.publicKey);
     if (bal + 1e-7 < t.amountUsd) throw new Error(`balance ${money(bal)} is less than ${money(t.amountUsd)}`);
     await this.lock(t);
   }
 
+  /** A top-up has landed in the person's own Stellar account: it stays there as their balance. */
+  private async finishTopup(t: PendingTransfer): Promise<void> {
+    t.status = "added";
+    t.error = null;
+    await this.save(t);
+    const u = await this.bot.userFor(t.fromPhone);
+    const bal = await this.ledger.balanceUsd(u.publicKey).catch(() => null);
+    const fee = t.partnerFeeUsd ? ` The card payment partner kept a ${money(t.partnerFeeUsd)} fee.` : "";
+    await this.wa.buttons(
+      t.fromPhone,
+      `★ ${money(t.amountUsd)} added to your StarSends balance.${fee}${bal != null ? ` Your balance is ${money(bal)}.` : ""}\n\nSends from your balance now take one tap.`,
+      [
+        { id: "send", title: "Send money" },
+        { id: "balance", title: "My balance" },
+      ],
+    );
+  }
+
   /** Moves the sender's dollars into the guarantee contract. */
   private async lock(t: PendingTransfer): Promise<void> {
     if (this.busy.has(t.code)) return;
+    if (t.kind === "topup") {
+      this.busy.add(t.code);
+      try {
+        const now = await this.store.getTransfer(t.code);
+        if (now?.status !== "added") await this.finishTopup(t);
+      } finally {
+        this.busy.delete(t.code);
+      }
+      return;
+    }
     this.busy.add(t.code);
     try {
       const u = await this.bot.userFor(t.fromPhone);
@@ -285,7 +314,7 @@ export class Payments {
    */
   private async coverFee(t: PendingTransfer, u: User): Promise<boolean> {
     const fee = t.partnerFeeUsd ?? 0;
-    if (fee <= 0 || t.amountUsd >= FEE_COVER_UNDER_USD || t.feeCoveredUsd) return false;
+    if (fee <= 0 || t.amountUsd >= FEE_COVER_UNDER_USD || t.feeCoveredUsd || t.kind === "topup") return false;
     try {
       const acct = await this.chain.horizon.loadAccount(this.chain.treasury.publicKey());
       const held = this.usdcHeld(acct) ?? 0;
@@ -419,7 +448,7 @@ export class Payments {
       asset_issuer: this.chain.usdc.getIssuer() ?? "",
       memo,
       memo_type: "MEMO_TEXT",
-      msg: `StarSends: ${money(t.amountUsd)} send, held in a Stellar contract until it's collected`,
+      msg: t.kind === "topup" ? `StarSends: add ${money(t.amountUsd)} to your StarSends balance` : `StarSends: ${money(t.amountUsd)} send, held in a Stellar contract until it's collected`,
       network_passphrase: String(Networks.TESTNET),
     });
     t.linkSince = t.linkSince ?? Date.now();

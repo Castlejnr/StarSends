@@ -16,6 +16,7 @@ const mask = (p: string, name?: string | null) => (name ? name : p.startsWith("@
 export function transferView(t: PendingTransfer, contractId: string) {
   return {
     code: t.code,
+    kind: t.kind ?? "send",
     amountUsd: t.amountUsd,
     currency: t.currency,
     quotedRate: t.quotedRate,
@@ -341,6 +342,17 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     await store.putUser({ ...u, defaultPayout: d });
     await wa.text(phone, d ? `Done. Money sent to you now goes to ${bot.payoutLabel(d)}, on its own. If that wasn't you, message us now.` : "Done. I'll ask you each time where money sent to you goes.");
     return c.json({ ok: true, defaultPayout: d ? { method: d.method, label: bot.payoutLabel(d) } : null });
+  });
+
+  // Add money to your own balance from the account page. Payment happens on the pay page, like a send.
+  app.post("/api/account/topup", async (c) => {
+    const phone = authed(c);
+    if (!phone) return c.json({ error: "Please sign in again." }, 401);
+    const f = await body(c);
+    const amount = Math.round(Number(f.amount) * 100) / 100;
+    if (!(amount >= 1 && amount <= 1000)) return c.json({ error: "You can add from $1 to $1,000 at a time." }, 400);
+    const t = await bot.newTopup(phone, amount);
+    return c.json({ code: t.code });
   });
 
   app.post("/api/account/take-control", async (c) => {
