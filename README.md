@@ -4,7 +4,7 @@
 
 StarSends is a WhatsApp money bot built on [Stellar](https://stellar.org). Your phone number is your account, like Telegram's built-in wallet but for WhatsApp, where most of Stellar's real users already chat. Every transfer is held by a Soroban smart contract that only pays out once delivery is confirmed, and refunds the sender if it isn't delivered in time.
 
-Built for **Stellar Hacks: Full Orbit**. Everything runs on Stellar **testnet**; no real money moves. Three parts are simulated, and said so wherever they appear: the exchange rates come from a labelled mock price feed, the bank side of local payments in (bank transfer, OPay, Pix and the rest) is played by StarSends' test money, and bank and mobile money payouts are a recorded reference rather than a real bank transfer (see [What is real and what is simulated](#what-is-real-and-what-is-simulated)).
+Built for **Stellar Hacks: Full Orbit**. Everything runs on Stellar **testnet**; no real money moves. Four parts are simulated, and said so wherever they appear: the exchange rates come from a labelled mock price feed, the bank side of local payments in (bank transfer, OPay, Pix and the rest) is played by StarSends' test money, the card charge behind auto top-up is played by StarSends' test money, and bank and mobile money payouts are a recorded reference rather than a real bank transfer (see [What is real and what is simulated](#what-is-real-and-what-is-simulated)).
 
 | | |
 | --- | --- |
@@ -80,16 +80,18 @@ Every step leaves a transaction hash on the receipt page.
 3. **See every number before paying**: the amount, the 1% StarSends fee, the live rate read from the contract, and what the receiver gets in local money.
 4. **Pay by bank, app or card, the way each country pays.** Nigeria: bank transfer, OPay, PalmPay, Moniepoint or Kuda, USSD, or a Verve, Visa or Mastercard card. Brazil: Pix QR or copy-and-paste. Mexico: SPEI with a CLABE. Colombia: PSE or Nequi. Argentina: Mercado Pago or any bank app by CVU or alias. Ecuador and El Salvador: bank transfer. Cards go through a Stellar anchor (SEP-10 + SEP-24); on sends under $20 StarSends pays the card partner's fee.
 5. **Pay from any Stellar wallet**, such as LOBSTR, xBull, Albedo or Varial, through Stellar Wallets Kit, with no card fee.
-6. **Pay from their StarSends balance**, with the "Pay from balance" button the bot offers when there is enough.
-7. **Nothing to forward.** If the receiver has used StarSends, the bot tells them itself. If they're new, one "Tell on WhatsApp" tap opens their chat with the note already written (WhatsApp only lets a business message people who wrote to it first).
-8. **Cancel** with `cancel CODE` until a payout partner accepts it, and the money goes back to their StarSends balance.
-9. **Know it's guaranteed.** The money is either delivered or comes back in full after 3 days. They're told on WhatsApp when it's delivered, the receipt shows every step as a Stellar transaction, and `history` lists their sends.
+6. **Keep a dollar balance and send in one tap.** `add 20` (or the Add money button under `balance`) opens the StarSends page to pay by bank, app, card or Stellar wallet, and the dollars land as USDC in their own Stellar account. After that, when the balance covers a send, the bot shows **Send $20 now** and **Pay another way**: one tap locks the money in the guarantee contract, with no page to open.
+7. **Auto top-up, optional.** `auto top-up` (or the account page) turns it on: when the balance drops below their mark ($5 by default), StarSends adds their chosen amount ($20 by default) and tells them, so a send never waits. On testnet no card can be saved, so StarSends' test money stands in for the card charge, and the message and receipt say so.
+8. **Approve sends with a fingerprint or face, optional.** On the account page they can turn on passkey approval. It works with Android fingerprint, Face ID, Touch ID and Windows Hello. After that, Send now opens a short Approve page, their phone signs that one send, and the server checks the signature before the balance moves.
+9. **Nothing to forward.** If the receiver has used StarSends, the bot tells them itself. If they're new, one "Tell on WhatsApp" tap opens their chat with the note already written (WhatsApp only lets a business message people who wrote to it first).
+10. **Cancel** with `cancel CODE` until a payout partner accepts it, and the money goes back to their StarSends balance.
+11. **Know it's guaranteed.** The money is either delivered or comes back in full after 3 days. They're told on WhatsApp when it's delivered, the receipt shows every step as a Stellar transaction, and `history` lists their sends.
 
 ### Everything the receiver can do
 
 1. **Get it in their own money**, to a bank account or a mobile money account: naira, Mexican pesos, Colombian pesos, Argentine pesos or Brazilian reais, and dollars in Ecuador and El Salvador.
 2. **Send it to their own Stellar wallet** as USDC: LOBSTR, Vesseo, Beans, Varial, xBull, an exchange, or any `G…` or `name*domain` address. The page checks the address can take USDC first, and takes a memo when an exchange needs one.
-3. **Keep it as dollars** in StarSends: `balance` shows it, "Pay from balance" spends it on their next send, and they can move it to any Stellar wallet by exporting their recovery phrase on the account page.
+3. **Keep it as dollars** in StarSends: `balance` shows it, "Send now" spends it on their next send in one tap, and they can move it to any Stellar wallet by exporting their recovery phrase on the account page.
 4. **Send it back**: "Not for me, send it back" on the collect page, or `decline CODE`. The contract returns the money to the sender at once.
 5. **Do nothing**: if nobody collects it in 3 days, the contract refunds the sender in full.
 6. **Optional: choose a usual place.** Tick "send money here from now on" while collecting, or type `my default`. Later money then goes there on its own, and both sides are told. `default ask`, `default keep` or the account page change or clear it. Left unticked, they pick each time and the money waits for them.
@@ -115,6 +117,19 @@ On testnet the dollars are Circle's testnet USDC (free from faucet.circle.com), 
 
 WhatsApp's rules don't allow currency bots to talk crypto, so the bot only speaks dollars and local money. On the web, each user can sign in with a code sent to their own WhatsApp, reveal their standard Stellar 12-word phrase (SEP-5) or secret key, import it into Freighter, LOBSTR or any Stellar wallet, and tell StarSends to delete its copy.
 
+### Built to follow WhatsApp's rules for businesses
+
+We checked StarSends against [WhatsApp's Business Messaging and Commerce policies](https://whatsappbusiness.com/policy/) and found nothing in the build that breaks them. Meta hasn't reviewed StarSends yet; a mainnet launch would go through Meta's business verification and a licensed money partner, the way other WhatsApp money services run. What we checked:
+
+| WhatsApp's rule | How StarSends follows it |
+| --- | --- |
+| Don't ask people to share full card or bank account numbers in the chat | The chat never asks for them. Paying, adding money and saving a payout account all happen on the StarSends page or the payment partner's page. |
+| No buying, selling or trading of currency, including crypto, through WhatsApp | The chat offers no currency trading, coins or tokens. It only shows dollar amounts, buttons and receipts. Paying and converting happen on the web page and on Stellar. |
+| No lending, payday loans or peer-to-peer lending | StarSends lends nothing and pays no interest or earnings on the balance. The balance is the person's own dollars in their own Stellar account. |
+| Businesses only message people who wrote first, or with an approved template | The bot replies inside WhatsApp's 24-hour window. A new receiver is told by the sender's own one-tap "Tell on WhatsApp" message, or by the `money_waiting` template once it is approved. |
+| Respect people's data and choices | `delete my data` removes what StarSends keeps, and the [privacy page](https://starsends.vercel.app/privacy) says what is stored. Auto top-up and fingerprint or face approval are off until the person turns them on. |
+| The business is responsible for its own transactions and terms | Every step is a public Stellar transaction on the receipt, and the guarantee contract refunds anything not delivered in 3 days. |
+
 ## What is real and what is simulated
 
 | Part | On testnet |
@@ -123,6 +138,9 @@ WhatsApp's rules don't allow currency bots to talk crypto, so the bot only speak
 | Local bank and app payments (bank transfer, OPay, PalmPay, Moniepoint, Kuda, USSD, Pix, SPEI, PSE, Nequi, Mercado Pago) | **Bank side simulated.** No Stellar testnet anchor moves real naira, reais or pesos, so the pay page shows each country's real steps with test details that start with TEST (no real bank accepts them), and when the sender taps "I've sent it", StarSends' treasury sends the USDC a deposit anchor would, then the send is locked in the guarantee contract as usual (receipt label: "bank side simulated on the test network"). On mainnet this step becomes a SEP-24 deposit at a licensed local anchor, for example [Cowrie](https://www.stellar.org/blog/cowries-cross-border-payment-services-for-nigeria-powered-by-stellar), which takes naira by bank transfer, or [MoneyGram](https://www.stellar.org/moneygram) for cash. |
 | Card payment | Real SEP-10 + SEP-24 flow with **Stellar's test anchor** (testanchor.stellar.org). It sends real testnet USDC; the card itself is simulated by the anchor. The test anchor keeps a 10% fee. When the test anchor fails (in late December 2026 it ran out of test USDC), StarSends' treasury pays the send so it never gets stuck, and the receipt says so. On sends under $20 StarSends pays that fee from its treasury, so the full amount is locked (the receipt shows "Card partner fee: Paid by StarSends"); on bigger sends what arrived is locked and the bot tells the sender. |
 | Dollars | Circle's testnet USDC (the anchor's asset), through its Stellar Asset Contract. |
+| Dollar balance, Add money and one-tap send | Real. A top-up is paid like a send (bank, app, card or Stellar wallet) and lands as USDC in the person's own Stellar account; "Send now" locks it from there into the guarantee contract. |
+| Auto top-up | **Card charge simulated.** The trigger and the top-up are real (USDC lands in their account), but no card can be saved on testnet, so StarSends' treasury pays it (receipt label: "card charge simulated on the test network"). On mainnet the saved card would sit with a licensed payment partner. |
+| Fingerprint or face approval | Real passkeys (WebAuthn, the same standard Stellar passkey wallets use). The phone signs each send, and the bot server checks the signature, the face or fingerprint check, and a one-time challenge before the balance moves (`apps/bot/src/passkeys.ts`, tested with a software device in `test/passkeys.test.ts`). The check runs on StarSends' server, not yet in a Soroban smart wallet. |
 | Guarantee contract | Real Soroban contract, deployed by the server on first start. |
 | Exchange rate | **Simulated.** Reflector's testnet FX feed has none of these currencies, so the server deploys a labelled mock SEP-40 feed (`contracts/mock-oracle`) with mid-market rates from Dec 24-25, 2026 (about 1,515 NGN, 19.93 MXN, 3,480 COP, 1,629 ARS, 5.65 BRL per USD, and 1 for the US dollar; `apps/bot/src/currencies.ts`) and refreshes it every 6 hours. Point it at Reflector for a currency it covers. |
 | Payout partner | **Simulated by StarSends' own key.** "Keep as dollars" is a real on-chain payment to the receiver. Bank or mobile money payout is a simulated reference (`SIM-…`) recorded as the delivery proof; a licensed partner (SEP-31 receiving anchor) would pay it and put its own receipt there. |
@@ -184,6 +202,8 @@ States: `Funded -> Accepted -> Delivered`, or `Refunded` (after the deadline, an
 - Real payout partners per country (SEP-31) and live price feeds for the 7 currencies.
 - Muxed (`M…`) addresses.
 - Real local deposit anchors per country (bank transfer, Pix, SPEI and the rest are simulated on testnet).
+- Passkey smart wallets on Soroban (secp256r1 signatures checked on chain), so the fingerprint or face approval is enforced by the contract and not only by StarSends' server.
+- A real saved card for auto top-up, held by a licensed payment partner.
 - Sponsored account reserves instead of friendbot.
 - Postgres instead of a JSON file for the bot's store.
 
