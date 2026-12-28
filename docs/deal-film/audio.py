@@ -14,70 +14,43 @@ from scipy.io import wavfile
 import sfxlib as L
 from sfxlib import SR, put, click, thump, whoosh, coin_clink, tap, haptic, blip, bell, latch, note_hz, filt, env_exp, fade_in, rng
 
-BPM = 118
+BPM = 124
 B = 60 / BPM
 BAR = 4 * B
-O = 0.24                      # bar 0 starts here, so bar 18 lands on "Done" (36.85 s)
-def bar(b): return O + b * BAR
+def bar(b): return b * BAR
 
-# film times (same as film.src.html)
-T = dict(d1=.25, d1b=.7, d2=1.25, d3=1.85, d4=2.55, d5=3.3, hardIn=4.6, h=[5.0, 5.55, 6.1, 6.65, 7.2, 7.75], sweep=8.55, logoIn=9.0,
-         chatIn=11.7, tapPlus=12.3, attUp=12.45, tapContact=13.1, pickUp=13.25, tapAda=14.0, pickDown=14.15, sent=14.35, ask=14.95,
-         kbUp=15.55, k4=15.85, k0=16.1, tapSendK=16.4, amt=16.5, kbDown=16.55, summary=17.05, tapSendNow=19.6, sendNow=19.75,
-         approveBub=20.25, tapApprove=21.1, shUp=21.25, tapBtn=22.25, fidIn=22.4, fidOk=23.45, approved=23.65, shDown=24.35,
-         sending=24.55, paid=25.0, vaultIn=26.6, latch=28.88, vaultOut=29.4, lockIn=29.5, ping=30.0, tapNtf=31.7, chatBIn=31.9,
-         tapGet=32.7, shBUp=32.85, tapBank=33.6, f1=33.85, f2=34.35, f3=34.75, tapCont=35.3, checkIn=35.45, tapSendB=36.35,
-         shBDown=36.6, done=36.85, backDeal=38.6, d6=39.1, d7=39.8, end=40.92)
-DUR = T['end'] + 2.5 * BAR
+# film times (same as film.src.html; the big moments sit on bar lines)
+T = dict(d1=.2, d1b=.6, d2=1.0, d3=1.45, d4=bar(1), d5=2.9, hardIn=bar(2), h=[bar(2) + B, bar(2) + 2 * B, bar(2) + 3 * B, bar(3), bar(3) + B, bar(3) + 2 * B],
+         sweep=bar(3) + 3 * B, logoIn=bar(4), chatsIn=10.0, tapStar=10.85,
+         chatIn=11.2, tapPlus=11.8, attUp=11.95, tapContact=12.6, pickUp=12.75, tapAda=13.5, pickDown=13.65, sent=13.85, ask=14.45,
+         kbUp=15.05, k4=15.35, k0=15.6, tapSendK=15.9, amt=16.0, kbDown=16.05, summary=16.55, tapSendNow=18.7, sendNow=18.85,
+         approveBub=19.35, tapApprove=20.2, shUp=20.35, tapBtn=21.35, fidIn=21.5, fidOk=22.55, approved=22.75, shDown=23.45,
+         sending=23.65, paid=24.1, vaultIn=26.0, latch=bar(15), vaultOut=29.45, lockIn=29.55, ping=29.95, tapNtf=31.3, chatBIn=31.5,
+         tapGet=32.2, shBUp=32.35, keepHi=32.9, tapBank=33.55, f1=33.8, f2=34.25, f3=34.6, tapCont=35.05, checkIn=35.2, tapSendB=35.95,
+         shBDown=36.2, done=bar(19), backDeal=38.45, d6=38.95, d7=39.65, end=bar(21))
+DUR = bar(23.5)
 N = int(SR * DUR)
 music, sfx = L.setup(N)
 
-# ---------------- instruments ----------------
-CH = [([58, 62, 65], 46), ([55, 58, 62], 43), ([51, 55, 58], 39), ([53, 57, 60], 41)]   # Bb, Gm, Eb, F
+# ---------------- instruments (the LiveBags recipe: four on the floor, claps, open hats, pumping bass,
+# bright stabs and a hooky lead with an echo; plus a shaker and log drum for a West African lift) ----------------
+CH = [([67, 71, 74], 43), ([66, 69, 74], 38), ([64, 67, 71], 40), ([64, 67, 72], 36)]   # G, D, Em, C
+HOOK_A = [74, 76, 79, 78, 76, 74, 71, 74]
+HOOK_B = [74, 76, 79, 83, 81, 79, 78, 79]
 
 
-def log_drum(t0, m, g=1.0, dur=0.42):
-    """Amapiano-style log drum: a pitched body that bends down, with a woody knock on top."""
+def log_drum(t0, m, g=1.0, dur=0.38):
     n = int(dur * SR); t = np.arange(n) / SR
     f = note_hz(m) * (1 + 0.6 * np.exp(-t / 0.018))
     ph = 2 * np.pi * np.cumsum(f) / SR
-    x = np.tanh(2.2 * np.sin(ph)) * np.exp(-t / 0.16)
-    x += np.sin(2 * ph) * 0.25 * np.exp(-t / 0.05)
-    k = click(2, 600, 2500) * 0.5; x[:len(k)] += k
-    put(music, t0, fade_in(x, 1), 0.34 * g)
-
-
-def marimba(t0, m, g=1.0):
-    n = int(0.6 * SR); t = np.arange(n) / SR; f = note_hz(m)
-    x = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.22) + 0.35 * np.sin(2 * np.pi * 4 * f * t) * np.exp(-t / 0.03) + 0.12 * np.sin(2 * np.pi * 10 * f * t) * np.exp(-t / 0.008)
-    put(music, t0, fade_in(x, 1), 0.12 * g, pan=rng.uniform(-.35, .35))
+    x = np.tanh(2.2 * np.sin(ph)) * np.exp(-t / 0.14)
+    put(music, t0, fade_in(x, 1), 0.2 * g)
 
 
 def shaker(t0, g=1.0, accent=False):
     n = int(0.07 * SR)
     x = filt(rng.normal(size=n), 'bandpass', [5000, 12000], 2) * np.sin(np.pi * np.linspace(0, 1, n)) ** (1.5 if accent else 3)
-    put(music, t0, x, (0.09 if accent else 0.055) * g, pan=0.35)
-
-
-def rim(t0, g=1.0):
-    n = int(0.12 * SR); t = np.arange(n) / SR
-    x = np.sin(2 * np.pi * 1700 * t) * np.exp(-t / 0.012) + filt(rng.normal(size=n), 'bandpass', [1500, 5000], 2) * np.exp(-t / 0.01) * 0.6
-    put(music, t0, x, 0.18 * g, pan=-0.2)
-
-
-def softkick(t0, g=1.0):
-    put(music, t0, thump(110, 48, 0.3, 0.08), 0.55 * g)
-
-
-def pad(t0, dur, notes, g, cutoff=1500):
-    n = int((dur + 1.0) * SR); t = np.arange(n) / SR; x = np.zeros(n)
-    for m in notes:
-        for d in (-0.004, 0, 0.004):
-            ph = 2 * np.pi * note_hz(m) * (1 + d) * t
-            x += signal.sawtooth(ph) * 0.15 + np.sin(ph) * 0.5
-    x = filt(x, 'lowpass', cutoff, 2)
-    e = np.minimum(1, t / 0.5) * np.where(t < dur, 1, np.exp(-(t - dur) / 0.4))
-    put(music, t0, x * e / len(notes), g)
+    put(music, t0, x, (0.08 if accent else 0.05) * g, pan=0.35)
 
 
 def snare(t0, g=1.0):
@@ -92,75 +65,82 @@ def tick(t0, g=1.0, hi=True):
     put(sfx, t0, x, 0.2 * g, pan=0.25)
 
 
-HOOK = [70, 72, 74, 77, 74, 72, 70, 72]       # the marimba melody in the celebration
-
-
-def groove(b, level=1.0, kick=True, logs=True, mar=True, hook=False):
+def groove(b, big=False, hook=None, kick=True, bass=True, lvl=1.0):
     t0 = bar(b); chord, root = CH[b % 4]
     for q in range(4):
         tq = t0 + q * B
-        if kick and q in (0, 2): softkick(tq, level)
-        if q in (1, 3): rim(tq, level)
-        for s in range(4): shaker(tq + s * B / 4, level, accent=(s == 2))
-    if logs:
-        for pos in (0, 0.75, 1.5, 2.5, 3.0, 3.5):
-            log_drum(t0 + pos * B, root + (12 if pos in (1.5, 3.5) else 0), level)
-    if mar:
-        arp = [chord[0] + 12, chord[1] + 12, chord[2] + 12, chord[1] + 12]
-        for e in range(8):
-            if e in (0, 3, 4, 6) or hook:
-                marimba(t0 + e * B / 2, (HOOK[e] + 12) if hook else arp[e % 4], level * (1.2 if hook else 1))
-    pad(t0, BAR * 0.98, chord, 0.08 * level)
+        if kick: L.kick(tq, (0.95 if big else 0.85) * lvl)
+        if q in (1, 3): L.clap(tq, 0.85 * lvl)
+        L.hat(tq + B / 2, 0.75 * lvl, open_=(q == 3))
+        for s in range(4): shaker(tq + s * B / 4, lvl, accent=(s == 2))
+        if bass:
+            for e in range(2): L.bassnote(tq + e * B / 2, root, B / 2 * 0.9, (0.3 if big else 0.25) * lvl)
+    for s4 in ((0, 0.75, 1.5, 2.5, 3, 3.5) if big else (0, 1.5, 3, 3.5)):
+        L.stab(t0 + s4 * B, chord, 0.16, (0.15 if big else 0.1) * lvl, 3500 if big else 2400)
+    for pos in (0.75, 2.75):
+        log_drum(t0 + pos * B, root + 12, lvl)
+    if hook:
+        for i, m in enumerate(hook): L.lead(t0 + i * B / 2, m, B / 2 * 0.9, 0.15 * lvl)
+        L.pad_chord(t0, BAR, [c + 12 for c in chord], 0.08 * lvl)
 
 
-# ---------------- the score ----------------
-for b in (0, 1):                                  # the deal: light and friendly
-    groove(b, 0.9, kick=True, logs=(b == 1))
-# leaving the chat: the groove drains away, a clock ticks
-pad(bar(2), 2 * BAR, [55, 58, 62], 0.13, 700)     # G minor, dull
-pad(bar(2), 2 * BAR, [43], 0.12, 400)
-for i in range(16):
-    tick(bar(2) + i * B / 2, 0.8, hi=(i % 2 == 0))
-# the logo: a rise into the groove
-L.riser(T['sweep'], bar(5), 0.5)
-for b in range(5, 13):                            # paying, in the chat
-    groove(b, 0.95 if b < 12 else 1.0, hook=(b in (8, 11)))
-# the contract: a snare build into the latch, then silence
-for i in range(16):
-    k = i / 16
-    snare(bar(13) + i * B / 4, 0.6 + 1.2 * k)
-    if i % 4 == 0: softkick(bar(13) + i * B / 4, 0.8)
-pad(bar(13), BAR, [58, 62, 65, 70], 0.12, 1200 + 2000 * (1))
-L.riser(bar(13), T['latch'], 0.45)
-# silence ... the seller's phone. Then a soft return that builds.
-for b in (15, 16, 17):
+# intro bar: bright stabs and shaker, a pickup into the "Deal" hit
+for s4 in (0, 0.75, 1.5, 2.5, 3, 3.5):
+    L.stab(bar(0) + s4 * B, CH[0][0], 0.14, 0.14, 3000)
+for q in range(4):
+    L.kick(bar(0) + q * B, 0.6); L.hat(bar(0) + q * B + B / 2, 0.6)
+for i in range(4): L.clap(bar(0) + 3 * B + i * B / 4, 0.3 + 0.15 * i)
+for s in range(16): shaker(bar(0) + s * B / 4, 0.8, accent=(s % 4 == 2))
+L.pad_chord(0.0, BAR * 0.95, [55, 59, 62, 67], 0.08)
+L.riser(1.0, bar(1), 0.3, pitch=False)
+groove(1, big=False, hook=HOOK_A)               # the deal is done
+# leaving the chat: a breakdown in E minor, a clock ticks, a heartbeat on each step
+L.pad_chord(bar(2), 2 * BAR, [52, 55, 59], 0.2)
+for i in range(16): tick(bar(2) + i * B / 2, 0.8, hi=(i % 2 == 0))
+L.kick(bar(2), 0.7); L.kick(bar(3), 0.7)
+L.riser(bar(3) + B, bar(4), 0.5)
+for i in range(4): snare(bar(3) + 2 * B + i * B / 2, 0.5 + 0.25 * i)
+# the logo: THE DROP
+groove(4, big=True, hook=HOOK_A); groove(5, big=True, hook=HOOK_B)
+# paying in WhatsApp: the groove keeps going, the hook comes back every few bars
+for b in range(6, 13):
+    groove(b, big=False, hook=(HOOK_A if b in (8, 10) else HOOK_B if b in (9, 11) else None), lvl=0.9)
+# the contract: build, then the latch on the bar line, then silence
+for q in range(4): L.kick(bar(13) + q * B, 0.85); L.hat(bar(13) + q * B + B / 2, 0.6)
+L.pad_chord(bar(13), 2 * BAR, [67, 71, 74, 79], 0.14)
+for i in range(16): snare(bar(14) + i * B / 4, 0.5 + 1.1 * i / 16)
+for q in range(8): L.kick(bar(14) + q * B / 2, 0.6 + 0.3 * q / 8)
+L.riser(bar(13), bar(15), 0.5)
+# the seller: a soft return that builds into "Done"
+for b in (16, 17, 18):
     chord, root = CH[b % 4]
-    lv = 0.45 + 0.2 * (b - 15)
-    pad(bar(b), BAR * 0.98, chord, 0.1 * lv * 2)
-    for e in range(8): marimba(bar(b) + e * B / 2, [chord[0] + 12, chord[1] + 12, chord[2] + 12, chord[1] + 12][e % 4], lv)
-    if b == 17:
-        for s in range(16): shaker(bar(b) + s * B / 4, 0.8)
-L.riser(bar(16.5), bar(18), 0.5)
-for b in (18, 19):                                # "Done": the drop and the celebration
-    groove(b, 1.15, hook=True)
-groove(20, 1.0)                                   # end card
-pad(bar(20), 2.4 * BAR, [58, 62, 65, 70, 74], 0.16, 2200)
-log_drum(bar(21), 46, 1.2); log_drum(bar(21) + 0.75 * B, 58, 1.0)
+    L.pad_chord(bar(b), BAR * 0.98, chord, 0.12 + 0.03 * (b - 16))
+    for s in range(8): L.stab(bar(b) + s * B / 2, chord, 0.1, 0.05 + 0.02 * (b - 16), 1400 + 500 * (b - 16))
+    for s in range(16): shaker(bar(b) + s * B / 4, 0.6 + 0.15 * (b - 16), accent=(s % 4 == 2))
+    if b >= 17:
+        for q in range(4): L.kick(bar(b) + q * B, 0.7)
+for i in range(16): snare(bar(18) + 2 * B + i * B / 8, 0.4 + 0.9 * i / 16)
+L.riser(bar(17), bar(19), 0.55)
+# "Done": the biggest drop, the hook twice, then the end card
+groove(19, big=True, hook=HOOK_A); groove(20, big=True, hook=HOOK_B)
+groove(21, big=True, hook=HOOK_A, lvl=0.95)
+L.pad_chord(bar(22), 3.0, [55, 62, 67, 71, 74], 0.2); L.bassnote(bar(22), 31, 1.6, 0.3)
+L.stab(bar(22), [67, 71, 74, 79], 0.5, 0.16, 3500)
 
-# sidechain-style duck on the beats in the groove sections
+# sidechain pump on every kick in the groove sections
 duck = np.ones(N)
-for b in list(range(1, 2)) + list(range(5, 13)) + [18, 19, 20]:
+for b in [1, 4, 5] + list(range(6, 13)) + [19, 20, 21]:
     for q in range(4):
-        i = int((bar(b) + q * B) * SR); n = int(0.2 * SR)
-        seg = duck[i:i + n]; duck[i:i + n] = np.minimum(seg, 1 - 0.35 * np.exp(-np.arange(len(seg)) / (0.07 * SR)))
+        i = int((bar(b) + q * B) * SR); n = int(0.22 * SR)
+        seg = duck[i:i + n]; duck[i:i + n] = np.minimum(seg, 1 - 0.5 * np.exp(-np.arange(len(seg)) / (0.07 * SR)))
 music *= duck[:, None]
-# the hard silence before the ping, and a gentle dip under the busiest taps
+# silence after the latch until the soft return, and a gentle dip while the approval and collect sheets are up
 gate = np.ones(N)
-s0, s1 = int((T['latch'] + 0.05) * SR), int(bar(15) * SR)
+s0, s1 = int((T['latch'] + 0.06) * SR), int(bar(16) * SR)
 gate[s0:s1] = 0
 f = int(0.04 * SR); gate[s0 - f:s0] = np.linspace(1, 0, f)
-for a, z in [(T['shUp'], T['shDown'] + .4), (T['shBUp'], T['shBDown'])]:
-    i, j = int(a * SR), int(z * SR); gate[i:j] = np.minimum(gate[i:j], 0.7)
+for a2, z in [(T['shUp'], T['shDown'] + .3), (T['shBUp'], T['shBDown'])]:
+    i, j = int(a2 * SR), int(z * SR); gate[i:j] = np.minimum(gate[i:j], 0.75)
 music *= gate[:, None]
 
 
@@ -199,8 +179,10 @@ for i, h in enumerate(T['h']):
     put(sfx, h + 0.02, thump(60, 40, 0.4, 0.12), 0.25)      # a low heartbeat under each step
 put(sfx, T['sweep'], whoosh(0.55, 400, 6000), 0.6)
 # the logo
-L.sparkle(T['logoIn'] + 0.1, 0.8); put(sfx, T['logoIn'] + 0.12, bell([note_hz(70), note_hz(77), note_hz(82)], 1.8, 0.6), 0.45)
-# paying in the chat
+L.sparkle(T['logoIn'] + 0.1, 0.8); put(sfx, T['logoIn'] + 0.12, bell([note_hz(79), note_hz(83), note_hz(86)], 1.8, 0.6), 0.45)
+# back to the chat list, then the StarSends chat: same app
+put(sfx, T['chatsIn'] - 0.05, whoosh(0.35, 3000, 400), 0.35)
+ttap(T['tapStar'])
 put(sfx, T['chatIn'] - 0.1, whoosh(0.4, 300, 3000), 0.4)
 ttap(T['tapPlus']); put(sfx, T['attUp'], whoosh(0.3, 500, 4000), 0.3)
 ttap(T['tapContact']); put(sfx, T['pickUp'], whoosh(0.4, 300, 3000), 0.35)
@@ -229,6 +211,7 @@ put(sfx, T['latch'], thump(70, 40, 0.5, 0.12), 0.6)
 ping(T['ping'], 1.25)
 ttap(T['tapNtf']); put(sfx, T['chatBIn'] - 0.05, whoosh(0.35, 400, 4000), 0.4)
 ttap(T['tapGet'], 1, True); put(sfx, T['shBUp'], whoosh(0.42, 250, 2200), 0.5)
+put(sfx, T['keepHi'], blip(1046.5, 0.1, 1.0), 0.15)
 ttap(T['tapBank'])
 for a, n in [(T['f1'], 10), (T['f2'], 12), (T['f3'], 10)]:
     for i in range(n): put(sfx, a + i * (0.4 / n), click(2.5, 1500, 6000), 0.22, pan=rng.uniform(-.2, .2))
@@ -242,7 +225,7 @@ put(sfx, T['backDeal'] - 0.1, whoosh(0.4, 300, 3000), 0.4)
 pop_in(T['d6'], 1.1); pop_in(T['d7'], 1.1, True); L.sparkle(T['d7'] + 0.05, 0.6)
 # the end card
 L.impact(T['end'], 0.8, big=False); L.sparkle(T['end'] + 0.2, 0.8)
-put(sfx, T['end'] + 0.25, bell([note_hz(70), note_hz(74), note_hz(77), note_hz(82)], 2.6, 0.9), 0.4)
+put(sfx, T['end'] + 0.25, bell([note_hz(79), note_hz(83), note_hz(86), note_hz(91)], 2.6, 0.9), 0.4)
 
 # one shared room for the sound effects
 ir_n = int(0.5 * SR); ir = rng.normal(size=ir_n) * env_exp(ir_n, 0.12); ir[0] = 6; ir /= np.abs(ir).sum() / 4

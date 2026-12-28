@@ -51,6 +51,30 @@
   #endCard .l em { font-style:normal; color:var(--star); }
   #endCard .u { margin-top:56px; color:var(--star); font:600 44px Inter; }
   #endCard .tn { margin-top:16px; color:#8e97b8; font:400 29px/1.5 Inter; }
+  .wa.doodle { background:#efe7de url("{{DOODLE}}") 0 0/400px 400px; }
+  .wa.stellarwall { background:#6e56ce url("wall-receiver.jpg") center/cover; }
+  .wa.stellarwall .nav { background:linear-gradient(rgba(110,86,206,.85), rgba(110,86,206,0)); }
+  .wa.stellarwall .date { color:#3b2f74; }
+  /* WhatsApp's chat list (iOS, Liquid Glass) */
+  .wl { position:absolute; inset:0; background:#fff; }
+  .wl .top { position:absolute; left:0; right:0; top:100px; height:90px; display:flex; justify-content:space-between; align-items:center; padding:0 26px; }
+  .wl .ttl { position:absolute; left:34px; top:196px; font:800 64px Inter; color:#000; letter-spacing:-.01em; }
+  .wl .srch2 { position:absolute; left:30px; right:30px; top:290px; height:76px; border-radius:38px; background:#eef0f1; display:flex; align-items:center; gap:14px; padding:0 26px; font:400 30px Inter; color:#8a9298; }
+  .wl .chips { position:absolute; left:30px; top:392px; display:flex; gap:14px; }
+  .wl .chip { height:60px; padding:0 26px; border-radius:30px; background:#f0f2f5; font:500 26px/60px Inter; color:#54656f; }
+  .wl .chip.on { background:#d9fdd3; color:#15603e; }
+  .wl .rows { position:absolute; left:0; right:0; top:480px; }
+  .wrow { display:flex; align-items:center; gap:24px; height:146px; padding:0 30px; }
+  .wrow.hl { background:#f0f2f5; }
+  .wrow .pav { width:96px; height:96px; border-radius:48px; font:600 40px/96px Inter; flex:none; overflow:hidden; }
+  .wrow .mid { flex:1; min-width:0; border-bottom:1.5px solid #eceff1; height:146px; display:flex; flex-direction:column; justify-content:center; }
+  .wrow .nm { display:flex; justify-content:space-between; font:600 31px Inter; color:#111; }
+  .wrow .nm span { font:400 23px Inter; color:#667781; }
+  .wrow .lm { margin-top:6px; font:400 26px Inter; color:#667781; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tabs { position:absolute; left:26px; right:26px; bottom:44px; height:120px; border-radius:60px; display:flex; justify-content:space-around; align-items:center; z-index:60; }
+  .tabs div { display:flex; flex-direction:column; align-items:center; gap:6px; font:500 19px Inter; color:#111; }
+  .tabs div.on { color:#15803d; }
+  .keepglow { box-shadow:0 0 0 4px rgba(255,214,90,.9); }
   .lock .lg { position:absolute; left:50%; top:470px; width:440px; height:440px; margin-left:-220px; opacity:.95; }
   .kbn .key { font-size:40px; }
 </style></head>
@@ -70,7 +94,7 @@
     <div class="sbar" id="sbar"><span id="clock">2:14</span>{{ICONS}}</div>
 
     <!-- the deal: buyer's chat with the seller -->
-    <div class="scr" id="sD"><div class="wa"><div class="paper"></div>
+    <div class="scr" id="sD"><div class="wa doodle">
       <div class="nav">
         <div class="circ glass">{{BACK}}</div>
         <div class="av ada">A</div><div class="who2"><div class="n">Ada Fabrics</div><div class="s">Business account</div></div>
@@ -96,8 +120,25 @@
       <div class="dock"><div class="app" style="background:#34c759"></div><div class="app" style="background:#007aff"></div><div class="app" style="background:#25d366;opacity:.35"></div><div class="app" style="background:#ff9500"></div></div>
     </div></div>
 
+    <!-- WhatsApp's chat list: the same app, a different chat -->
+    <div class="scr" id="sW"><div class="wl">
+      <div class="top"><div class="circ glass" style="width:84px;height:84px"><svg width="40" height="10" viewBox="0 0 40 10"><circle cx="6" cy="5" r="4" fill="#111"/><circle cx="20" cy="5" r="4" fill="#111"/><circle cx="34" cy="5" r="4" fill="#111"/></svg></div>
+        <div style="display:flex;gap:18px"><div class="circ glass" style="width:84px;height:84px">{{CAMSM}}</div><div class="circ" style="width:84px;height:84px;background:#25d366"><svg width="34" height="34" viewBox="0 0 34 34"><path d="M17 4v26M4 17h26" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg></div></div></div>
+      <div class="ttl">Chats</div>
+      <div class="srch2"><svg width="30" height="30" viewBox="0 0 28 28"><circle cx="12" cy="12" r="8" fill="none" stroke="#8a9298" stroke-width="3"/><path d="M18 18l7 7" stroke="#8a9298" stroke-width="3" stroke-linecap="round"/></svg>Search</div>
+      <div class="chips"><div class="chip on">All</div><div class="chip">Unread</div><div class="chip">Favourites</div><div class="chip">Groups</div></div>
+      <div class="rows">
+        <div class="wrow"><div class="pav" style="background:#c2410c;color:#fff">A</div><div class="mid"><div class="nm">Ada Fabrics<span>2:13</span></div><div class="lm">Great! Pay and I'll ship it today 📦</div></div></div>
+        <div class="wrow" id="wStar"><div class="pav">{{LOGO_ROW}}</div><div class="mid"><div class="nm">StarSends<span>Yesterday</span></div><div class="lm">★ $50.00 added to your StarSends balance.</div></div></div>
+        <div class="wrow"><div class="pav" style="background:#5856d6;color:#fff">M</div><div class="mid"><div class="nm">Mum<span>Yesterday</span></div><div class="lm">Call me when you're free</div></div></div>
+        <div class="wrow"><div class="pav" style="background:#ff9f0a;color:#fff">B</div><div class="mid"><div class="nm">Bola<span>Saturday</span></div><div class="lm">See you at church tomorrow</div></div></div>
+        <div class="wrow"><div class="pav" style="background:#30b0c7;color:#fff">D</div><div class="mid"><div class="nm">Dami Cakes<span>Friday</span></div><div class="lm">Your order is ready for pickup</div></div></div>
+      </div>
+      <div class="tabs glass"><div>{{T_UPD}}Updates</div><div>{{T_CALL}}Calls</div><div>{{T_COMM}}Communities</div><div class="on">{{T_CHAT}}Chats</div><div>{{T_YOU}}You</div></div>
+    </div></div>
+
     <!-- buyer: chat with StarSends -->
-    <div class="scr" id="sA"><div class="wa"><div class="paper"></div>
+    <div class="scr" id="sA"><div class="wa doodle">
       <div class="nav">
         <div class="circ glass">{{BACK}}</div>
         <div class="av" style="overflow:hidden;background:none">{{LOGO_SMALL}}</div><div class="who2"><div class="n">StarSends</div><div class="s">Business account</div></div>
@@ -109,7 +150,7 @@
         <div class="b" id="a1">How much to Ada Fabrics? Tap one, or type any amount, like 15.<span class="tm">2:14</span></div>
         <div class="rbtns" id="a1b"><div class="rbtn">{{REPLY}}$5</div><div class="rbtn">{{REPLY}}$10</div><div class="rbtn">{{REPLY}}$20</div></div>
         <div class="b o" id="a1c">40<span class="tm">2:14 {{TICK}}</span></div>
-        <div class="b" id="a2">Send $40.00 to Ada Fabrics. They get about <b>60,000 NGN</b> after a 1% fee.<br><br>I'll tell Ada Fabrics on WhatsApp as soon as you pay.<br><br>Your money is held safely until it's delivered. If it isn't delivered in time, it comes back to you.<br><br>Your balance: <b>$50.00</b>.<span class="tm">2:14</span></div>
+        <div class="b" id="a2">Send $40.00 to Ada Fabrics.<br><br>I'll tell Ada Fabrics on WhatsApp as soon as you pay.<br><br>Your money is held safely until it's delivered. If it isn't delivered in time, it comes back to you.<br><br>Your balance: <b>$50.00</b>.<span class="tm">2:14</span></div>
         <div class="rbtns" id="a2b"><div class="rbtn" id="sendNow">{{REPLY}}Send $40 now</div><div class="rbtn">{{REPLY}}Pay another way</div></div>
         <div class="b o" id="a2c">Send $40 now<span class="tm">2:14 {{TICK}}</span></div>
         <div class="b" id="a3">Approve sending $40.00 with your fingerprint or face. You turned this on, so money only leaves your balance once your phone approves it.<span class="tm">2:14</span>
@@ -130,11 +171,10 @@
       <div class="dim" id="dimA"></div>
       <div class="sheet" id="shA"><div class="top"><b>Done</b><span>🔒 starsends.vercel.app</span><span style="width:60px"></span></div>
         <div class="pg">
-          <div style="font:600 30px Inter;color:#4a5578">Approve this send</div>
-          <div class="pbig" style="margin-top:14px;color:#0e1426">$40.00</div>
-          <div class="pwho"><div class="a" style="background:#c2410c">A</div><div><div class="l">To</div><div class="n" style="font-family:Inter">Ada Fabrics</div></div></div>
-          <div class="pbox"><div class="prow"><span>From</span><b>Your StarSends balance</b></div><div class="prow"><span>They get</span><b>≈ 60,000 NGN</b></div></div>
-          <div class="apv">{{SHIELD}}Only your phone can approve this. Nothing leaves your balance until it does.</div>
+          <div class="pwho" style="margin-top:0"><div class="a" style="background:#c2410c">A</div><div><div class="l">Sending from your balance to</div><div class="n" style="font-family:Inter">Ada Fabrics</div></div></div>
+          <div class="pbig" style="margin-top:18px;color:#0e1426">$40.00</div>
+          <div class="apv">{{SHIELD}}You turned on fingerprint or face approval, so money only leaves your balance once your phone approves this send.</div>
+          <div class="apv" style="margin-top:12px">{{LOCKI}}Held in a Stellar contract until they collect, and back to you if they don't in 3 days.</div>
           <div class="apbtn" id="apbtn">{{FACE_SM}}Approve with fingerprint or face</div>
           <div class="apok" id="apok">{{CHECK_W}}Approved</div>
         </div>
@@ -153,7 +193,7 @@
     </div></div>
 
     <!-- seller: chat with StarSends -->
-    <div class="scr" id="sB"><div class="wa"><div class="paper"></div>
+    <div class="scr" id="sB"><div class="wa stellarwall">
       <div class="nav">
         <div class="circ glass">{{BACK}}</div>
         <div class="av" style="overflow:hidden;background:none">{{LOGO_SMALL}}</div><div class="who2"><div class="n">StarSends</div><div class="s">Business account</div></div>
@@ -173,7 +213,7 @@
           <div class="psub">That's about <b>60,000 NGN</b> to your bank or mobile money.</div>
           <div id="cpick">
             <div class="copt" id="cbk"><b>Bank or mobile money</b><span>About 60,000 NGN</span></div>
-            <div class="copt" id="cw"><b>My own Stellar wallet</b><span>As USDC to any Stellar wallet or exchange</span></div>
+            <div class="copt" id="cw"><b>My own Stellar wallet</b><span>$39.60 as USDC to LOBSTR, Vesseo, Beans, Varial, xBull or an exchange</span></div>
             <div class="copt" id="ck"><b>Keep as dollars</b><span>Spend or send it later from WhatsApp</span></div>
             <div id="cfields">
               <div class="cfl">Account or mobile money number</div><div class="cin" id="caddr"></div>
@@ -212,18 +252,19 @@
 </div>
 
 <script>
-// ---- timeline (seconds). 118 BPM: one bar = 2.034 s ----
-const BAR = 240 / 118;
+// ---- timeline (seconds). 124 BPM: one bar = 1.935 s; the big moments land on bar lines ----
+const BAR = 240 / 124, BT = BAR / 4;
 const T = {
-  dealIn: 0, d1: .25, d1b: .7, d2: 1.25, d3: 1.85, d4: 2.55, d5: 3.3,
-  hardIn: 4.6, h0: 5.0, h1: 5.55, h2: 6.1, h3: 6.65, h4: 7.2, h5: 7.75, sweep: 8.55, logoIn: 9.0, logoOut: 11.6,
-  chatIn: 11.7, tapPlus: 12.3, attUp: 12.45, tapContact: 13.1, pickUp: 13.25, tapAda: 14.0, pickDown: 14.15, sent: 14.35,
-  ask: 14.95, kbUp: 15.55, k4: 15.85, k0: 16.1, tapSendK: 16.4, amt: 16.5, kbDown: 16.55,
-  summary: 17.05, tapSendNow: 19.6, sendNow: 19.75, approveBub: 20.25, tapApprove: 21.1,
-  shUp: 21.25, tapBtn: 22.25, fidIn: 22.4, fidOk: 23.45, approved: 23.65, shDown: 24.35, sending: 24.55, paid: 25.0,
-  vaultIn: 26.6, vaultOut: 29.4, lockIn: 29.5, ping: 30.0, tapNtf: 31.7,
-  chatBIn: 31.9, tapGet: 32.7, shBUp: 32.85, tapBank: 33.6, fields: 33.75, f1: 33.85, f2: 34.35, f3: 34.75, tapCont: 35.3, checkIn: 35.45,
-  tapSendB: 36.35, shBDown: 36.6, done: 36.85, backDeal: 38.6, d6: 39.1, d7: 39.8, end: 40.92, dur: 40.92 + 2.5 * BAR,
+  dealIn: 0, d1: .2, d1b: .6, d2: 1.0, d3: 1.45, d4: BAR, d5: 2.9,
+  hardIn: 2 * BAR, h0: 2 * BAR + BT, h1: 2 * BAR + 2 * BT, h2: 2 * BAR + 3 * BT, h3: 3 * BAR, h4: 3 * BAR + BT, h5: 3 * BAR + 2 * BT, sweep: 3 * BAR + 3 * BT,
+  logoIn: 4 * BAR, logoOut: 9.95, chatsIn: 10.0, tapStar: 10.85,
+  chatIn: 11.2, tapPlus: 11.8, attUp: 11.95, tapContact: 12.6, pickUp: 12.75, tapAda: 13.5, pickDown: 13.65, sent: 13.85,
+  ask: 14.45, kbUp: 15.05, k4: 15.35, k0: 15.6, tapSendK: 15.9, amt: 16.0, kbDown: 16.05,
+  summary: 16.55, tapSendNow: 18.7, sendNow: 18.85, approveBub: 19.35, tapApprove: 20.2,
+  shUp: 20.35, tapBtn: 21.35, fidIn: 21.5, fidOk: 22.55, approved: 22.75, shDown: 23.45, sending: 23.65, paid: 24.1,
+  vaultIn: 26.0, latch: 15 * BAR, vaultOut: 29.45, lockIn: 29.55, ping: 29.95, tapNtf: 31.3,
+  chatBIn: 31.5, tapGet: 32.2, shBUp: 32.35, keepHi: 32.9, tapBank: 33.55, fields: 33.7, f1: 33.8, f2: 34.25, f3: 34.6, tapCont: 35.05, checkIn: 35.2,
+  tapSendB: 35.95, shBDown: 36.2, done: 19 * BAR, backDeal: 38.45, d6: 38.95, d7: 39.65, end: 21 * BAR, dur: 23.5 * BAR,
 };
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const p = (t, a, b) => clamp((t - a) / (b - a));
@@ -294,16 +335,17 @@ function starPulse(id, t, at) { const k = p(t, at, at + .5); const s = 1 + .18 *
 
 // ---- captions ----
 const CAPS = [
-  [T.dealIn, T.hardIn, 'The deal', 'You agree it <em>in the chat.</em>'],
+  [T.dealIn, T.hardIn, 'The deal', 'You agree it <em>on WhatsApp.</em>'],
   [T.hardIn, T.logoIn, 'Then, to pay', 'Everyone <em>leaves WhatsApp.</em>'],
-  [T.chatIn, T.ask, 'Pay right there', 'Share their contact <em>with StarSends.</em>'],
-  [T.ask, T.tapSendNow - .2, 'One tap', 'From your <em>StarSends balance.</em> They see what they get.'],
+  [T.chatsIn, T.ask, 'Pay inside WhatsApp', 'Open your <em>StarSends chat</em> and share their contact.'],
+  [T.ask, T.tapSendNow - .2, 'One tap', 'Straight from your <em>StarSends balance.</em>'],
   [T.tapSendNow - .2, T.sending, 'Only you can say yes', 'Your <em>face or fingerprint</em> approves it.'],
-  [T.sending, T.vaultIn, 'Paid', 'Without ever <em>leaving the chat.</em>'],
+  [T.sending, T.vaultIn, 'Paid', 'Without ever <em>leaving WhatsApp.</em>'],
   [T.lockIn, T.chatBIn, 'The seller', 'Gets it <em>right away.</em>'],
-  [T.chatBIn, T.done, 'Their favourite bank', 'They choose <em>where it lands.</em>'],
+  [T.chatBIn, T.tapBank, 'Their choice', 'Keep it as <em>dollars,</em> or send it to <em>their bank.</em>'],
+  [T.tapBank, T.done, 'Their favourite bank', 'Paid out in <em>their own money.</em>'],
   [T.done, T.backDeal, 'Done', '<em>60,000 NGN</em> on its way to their bank.'],
-  [T.backDeal, T.end, 'No app switching', 'The deal and the payment, <em>in one chat.</em>'],
+  [T.backDeal, T.end, 'No app switching', 'The deal and the payment, <em>in one app.</em>'],
 ];
 function caption(t) {
   const c = CAPS.find((c) => t >= c[0] && t < c[1]);
@@ -322,12 +364,13 @@ function scr(id, a, b, t) { const o = Math.min(p(t, a, a + .3), 1 - p(t, b - .3,
 
 // ---- camera: [time, scale, focus x, focus y] ----
 const CAM = [
-  [0, 1, 540, 1112], [3.9, 1, 540, 1112], [4.6, 1, 540, 1112],
-  [11.7, 1, 540, 1112], [12.3, 1.22, 540, 1330], [13.1, 1.22, 540, 1330], [13.35, 1.16, 540, 820], [14.1, 1.16, 540, 820], [14.6, 1, 540, 1112],
-  [17.0, 1, 540, 1112], [17.6, 1.34, 540, 1220], [19.3, 1.34, 540, 1220], [19.8, 1, 540, 1112],
-  [25.0, 1, 540, 1112], [25.5, 1.4, 540, 1320], [26.4, 1.4, 540, 1320],
-  [29.5, 1, 540, 1112], [30.3, 1, 540, 1112], [30.9, 1.3, 540, 1500], [31.6, 1.3, 540, 1500], [32.0, 1, 540, 1112],
-  [36.85, 1, 540, 1112], [37.3, 1.4, 540, 1350], [38.3, 1.4, 540, 1350], [38.7, 1, 540, 1112], [41, 1, 540, 1112],
+  [0, 1, 540, 1112], [T.hardIn, 1, 540, 1112],
+  [T.chatsIn, 1, 540, 1112], [10.4, 1.22, 540, 900], [10.95, 1.22, 540, 900], [11.25, 1, 540, 1112],
+  [11.6, 1, 540, 1112], [11.8, 1.22, 540, 1330], [12.6, 1.22, 540, 1330], [12.85, 1.16, 540, 820], [13.6, 1.16, 540, 820], [14.1, 1, 540, 1112],
+  [16.5, 1, 540, 1112], [17.1, 1.34, 540, 1250], [18.4, 1.34, 540, 1250], [18.9, 1, 540, 1112],
+  [24.1, 1, 540, 1112], [24.6, 1.4, 540, 1320], [25.6, 1.4, 540, 1320],
+  [29.55, 1, 540, 1112], [30.3, 1, 540, 1112], [30.8, 1.3, 540, 1500], [31.2, 1.3, 540, 1500], [31.6, 1, 540, 1112],
+  [T.done, 1, 540, 1112], [37.2, 1.4, 540, 1350], [38.1, 1.4, 540, 1350], [38.5, 1, 540, 1112], [41, 1, 540, 1112],
 ];
 function cam(t) {
   let i = 0; while (i < CAM.length - 2 && t > CAM[i + 1][0]) i++;
@@ -355,7 +398,7 @@ function render(t) {
   // status bar
   const onLock = t >= T.lockIn && t < T.chatBIn, onHome = t >= T.hardIn && t < T.logoIn;
   $('sbar').className = 'sbar' + (onLock || onHome ? ' w' : ''); $('home').className = 'home' + (onLock || onHome ? ' w' : '');
-  $('clock').textContent = onLock ? '' : t < T.chatIn ? '2:13' : t < T.sending ? '2:14' : t < T.backDeal ? '2:15' : '2:16';
+  $('clock').textContent = onLock ? '' : t < T.chatsIn ? '2:13' : t < T.sending ? '2:14' : t < T.backDeal ? '2:15' : '2:16';
 
   // the deal
   scr('sD', -1, T.hardIn + .15, t); if (t >= T.backDeal) scr('sD', T.backDeal, 99, t);
@@ -378,15 +421,21 @@ function render(t) {
   $('logoStage').style.opacity = Math.max(ls, lv);
   const inVault = t >= T.vaultIn - .1;
   $('lsw').style.display = inVault ? 'none' : ''; $('lss').style.display = inVault ? '' : 'none';
-  $('lsl').innerHTML = inVault ? 'Held in a <em>Stellar contract</em><br>until it\'s delivered.' : 'What if you could <em>pay<br>right there in the chat?</em>';
+  $('lsl').innerHTML = inVault ? 'Held in a <em>Stellar contract</em><br>until it\'s delivered.' : 'What if you could pay<br><em>without leaving WhatsApp?</em>';
   $('lss').textContent = 'Soroban · CDQSRL…SOP5ZI';
   const la = inVault ? p(t, T.vaultIn, T.vaultIn + .7) : p(t, T.logoIn, T.logoIn + .7);
   $('logoA').style.transform = `rotate(${-12 + 12 * back(la)}deg) scale(${.3 + .7 * back(la)})`;
   logoTick('LA', t, inVault ? 1.1 : .7, 26, 1);
-  starPulse('LA', t, inVault ? 28.88 : T.logoIn + .2);
+  starPulse('LA', t, inVault ? T.latch : T.logoIn + .2);
 
+  // the chat list: back out of the deal chat, open StarSends (same app)
+  scr('sW', T.chatsIn - .1, T.chatIn + .1, t);
+  $('sW').style.transform = `translateX(${(1 - eo(p(t, T.chatsIn - .1, T.chatsIn + .3))) * -120}px)`;
+  $('wStar').classList.toggle('hl', t > T.tapStar - .1 && t < T.chatIn + .1);
+  tapEl(t, T.tapStar, $('wStar'));
   // buyer chat with StarSends
-  scr('sA', T.chatIn - .3, T.vaultIn, t);
+  scr('sA', T.chatIn - .2, T.vaultIn, t);
+  $('sA').style.transform = `translateX(${(1 - eo(p(t, T.chatIn - .2, T.chatIn + .2))) * 200}px)`;
   pop($('a0'), t, T.sent); pop($('a1'), t, T.ask); pop($('a1b'), t, T.ask + .12); pop($('a1c'), t, T.amt);
   pop($('a2'), t, T.summary); pop($('a2b'), t, T.summary + .12); pop($('a2c'), t, T.sendNow);
   pop($('a3'), t, T.approveBub); pop($('a4'), t, T.sending); pop($('a5'), t, T.paid);
@@ -429,6 +478,8 @@ function render(t) {
   $('b1b').style.background = (t > T.tapGet - .1 && t < T.tapGet + .3) ? 'rgba(0,0,0,.05)' : '';
   const sb = sheet('shB', T.shBUp, T.shBDown, t); $('dimB').style.opacity = sb * .35;
   $('cbk').classList.toggle('on', t > T.tapBank);
+  $('ck').classList.toggle('keepglow', t > T.keepHi && t < T.tapBank - .1);
+  $('cw').style.opacity = t > T.keepHi && t < T.tapBank ? .45 : 1;
   $('cw').style.display = $('ck').style.display = t > T.fields ? 'none' : '';
   $('cfields').style.display = t > T.fields ? '' : 'none';
   typeIn($('caddr'), '0123456789', t, T.f1, T.f1 + .4); typeIn($('cprov'), 'Sunrise Bank', t, T.f2, T.f2 + .35); typeIn($('cname'), 'Ada Okafor', t, T.f3, T.f3 + .35);

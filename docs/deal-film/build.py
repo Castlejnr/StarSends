@@ -57,9 +57,49 @@ FACEID = (f'<div id="fidScan">{FACE(150, "#fff")}</div>'
           '<div id="fidCheck" style="display:none"><svg width="150" height="150" viewBox="0 0 60 60"><path d="M12 31l12 12 24-26" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="60" stroke-dashoffset="60"/></svg></div>')
 CHECK_W = '<svg width="40" height="40" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
+# The chat wallpaper's doodle pattern: our own line drawings in the style of WhatsApp's default (not its artwork).
+import random, base64
+random.seed(4)
+ICONS_D = [
+    'M0 6a6 6 0 0 1 12 0c0 7-12 12-12 12S-12 13-12 6a6 6 0 0 1 12 0z',                 # heart
+    'M0-14l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z',                                     # star
+    'M-10-8h18v14a6 6 0 0 1-6 6h-6a6 6 0 0 1-6-6zM8-4h4a4 4 0 0 1 0 8h-4M-6-16v4M0-16v4', # cup
+    'M-4 8a4 4 0 1 1-4-4h4V-12l12-4v12a4 4 0 1 1-4-4h4',                                 # music note
+    'M-14-6h7l3-5h8l3 5h7v16h-28zM0 2a4 4 0 1 0 0 .1',                                   # camera
+    'M-12 6a8 8 0 0 1 2-14 10 10 0 0 1 19 2 7 7 0 0 1 3 12z',                             # cloud
+    'M0-6a6 6 0 1 0 0 12 6 6 0 1 0 0-12M0-16v4M0 12v4M-16 0h4M12 0h4M-11-11l3 3M8 8l3 3M11-11l-3 3M-8 8l-3 3',  # sun
+    'M-14 0l28-12-8 26-6-10z',                                                            # paper plane
+    'M-12-10h24v16h-14l-8 6v-6h-2z',                                                      # chat bubble
+    'M-12-4h24v16h-24zM-14-10h28v6h-28zM0-10v22M0-10c-6-8-12 0-6 0M0-10c6-8 12 0 6 0',   # gift
+    'M0-12a12 12 0 1 0 0 24 12 12 0 1 0 0-24M0-6v7l5 4',                                 # clock
+    'M-12 12C-12-4 0-12 12-12C12 4 4 12-12 12zM-12 12l12-12',                             # leaf
+    'M-9-9a3 3 0 1 0 0 .1M9-9a3 3 0 1 0 0 .1M-9 4c4 6 14 6 18 0',                         # smile
+    'M-7-14h14a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3h-14a3 3 0 0 1-3-3v-22a3 3 0 0 1 3-3zM-3 9h6',  # phone
+]
+parts = []
+cells = 5
+for gy in range(cells):
+    for gx in range(cells):
+        x = (gx + .5 + random.uniform(-.25, .25)) * 400 / cells
+        y = (gy + .5 + random.uniform(-.25, .25)) * 400 / cells
+        d = random.choice(ICONS_D)
+        parts.append(f'<path d="{d}" transform="translate({x:.0f} {y:.0f}) rotate({random.uniform(-25, 25):.0f}) scale({random.uniform(.9, 1.25):.2f})"/>')
+tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><g fill="none" stroke="#c9b9a3" stroke-opacity=".55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+        + ''.join(parts) + '</g></svg>')
+DOODLE = 'data:image/svg+xml;base64,' + base64.b64encode(tile.encode()).decode()
+row_logo = clean((web / 'logo-small.svg').read_text()).replace('<svg ', '<svg width="96" height="96" ', 1)
+CAMSM = '<svg width="38" height="32" viewBox="0 0 38 32"><path d="M4 9h7l3-5h10l3 5h7v19H4z" fill="none" stroke="#111" stroke-width="3" stroke-linejoin="round"/><circle cx="19" cy="17" r="6" fill="none" stroke="#111" stroke-width="3"/></svg>'
+TI = lambda d, c='#111': f'<svg width="40" height="40" viewBox="0 0 40 40"><path d="{d}" fill="none" stroke="{c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+T_UPD = TI('M20 6a14 14 0 1 0 0.1 0M20 12a8 8 0 1 0 0.1 0')
+T_CALL = TI('M12 6l5 6-3 4a17 17 0 0 0 9 9l4-3 6 5-3 5C18 33 6 21 7 9z')
+T_COMM = TI('M14 16a5 5 0 1 0 0.1 0M27 16a5 5 0 1 0 0.1 0M5 32c1-6 5-9 9-9s8 3 9 9M18 32c1-6 5-9 9-9s8 3 9 9')
+T_CHAT = TI('M8 8h24v18H18l-8 6v-6H8z', '#15803d')
+T_YOU = TI('M20 8a6 6 0 1 0 0.1 0M8 34c1-8 6-12 12-12s11 4 12 12')
+LOCKI = '<svg width="44" height="44" viewBox="0 0 24 24" style="flex:none"><rect x="4" y="10" width="16" height="12" rx="3" fill="#b98500"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#b98500" stroke-width="2.4"/></svg>'
+
 out = src
 for k, v in dict(CSS=css, ICONS=icons, BACK=BACK, VIDEO=VIDEO, CALL=CALL, TICK=TICK, REPLY=REPLY, OPEN=OPEN, BAR=BAR, BAR_A=BAR_A,
-                 ATTACH=ATTACH, LOGO_SMALL=small, LOGO_LOCK=lock, SHIELD=SHIELD, FACE_SM=FACE_SM, FACEID=FACEID, CHECK_W=CHECK_W).items():
+                 ATTACH=ATTACH, DOODLE=DOODLE, LOGO_ROW=row_logo, CAMSM=CAMSM, T_UPD=T_UPD, T_CALL=T_CALL, T_COMM=T_COMM, T_CHAT=T_CHAT, T_YOU=T_YOU, LOCKI=LOCKI, LOGO_SMALL=small, LOGO_LOCK=lock, SHIELD=SHIELD, FACE_SM=FACE_SM, FACEID=FACEID, CHECK_W=CHECK_W).items():
     out = out.replace('{{' + k + '}}', v)
 assert '{{' not in out, re.findall(r'\{\{\w+\}\}', out)
 (here / 'film.html').write_text(out)

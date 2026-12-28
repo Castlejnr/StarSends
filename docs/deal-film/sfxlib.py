@@ -249,3 +249,16 @@ def sparkle(t0, g=1.0):
 
 
 
+
+
+def pad_chord(t0, dur, notes, gain):
+    n = int((dur + 1.2) * SR)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    for m in notes:
+        for det in (-0.004, 0.0, 0.004):
+            ph = 2 * np.pi * note_hz(m) * (1 + det) * t
+            x += signal.sawtooth(ph) * 0.18 + np.sin(ph) * 0.5
+    x = filt(x, "lowpass", 1400, 2)
+    e = np.minimum(1, t / 0.45) * np.where(t < dur, 1, np.exp(-(t - dur) / 0.35))
+    put(music, t0, x * e / len(notes), gain)

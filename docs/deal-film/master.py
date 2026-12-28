@@ -5,7 +5,7 @@ SR, x = wavfile.read("mix_raw.wav"); x = x.astype(np.float64)
 gain_db = float(__import__("sys").argv[1])
 x *= 10 ** (gain_db / 20)
 # look-ahead peak limiter at -1.5 dBFS: 3 ms lookahead, 80 ms release
-ceil = 10 ** (-2.2 / 20)
+ceil = 10 ** (-3.0 / 20)
 peak = np.max(np.abs(x), axis=1)
 need = np.minimum(1.0, ceil / np.maximum(peak, 1e-9))
 la = int(0.003 * SR)
