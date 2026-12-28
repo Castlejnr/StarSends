@@ -26,6 +26,7 @@ export interface TransferView {
   paidFromWallet?: string | null;
   error: string | null;
   paying?: "card" | null;
+  approved?: boolean; // approved with Face ID or a fingerprint (passkey)
 }
 
 export async function getTransfer(code: string): Promise<TransferView | null> {

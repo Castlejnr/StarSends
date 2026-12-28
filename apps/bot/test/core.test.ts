@@ -415,4 +415,15 @@ describe("adding money to the balance", () => {
     await bot.handle("2348011110000", "auto off");
     expect((await store.getUser("2348011110000"))!.autoTopup).toBeNull();
   });
+  it("asks for Face ID approval before a one-tap send when it is turned on", async () => {
+    const { store, sent, bot } = setup(30);
+    await bot.handle("2348011110000", "hi");
+    const u = (await store.getUser("2348011110000"))!;
+    await store.putUser({ ...u, approveSends: true, passkeys: [{ id: "k1", publicKey: "x", counter: 0 }] });
+    await bot.handle("2348011110000", "send 20 to +2348099990000");
+    const t = (await store.transfersFor("2348011110000"))[0];
+    await bot.handle("2348011110000", `pay ${t.code}`);
+    expect(sent.at(-1)).toMatchObject({ kind: "link", url: `https://starsends.vercel.app/approve/${t.code}` });
+    expect((await store.getTransfer(t.code))!.status).toBe("awaiting_payment");
+  });
 });

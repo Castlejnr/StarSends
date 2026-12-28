@@ -369,6 +369,16 @@ export class Bot {
         return this.sendClaim(t, from);
       }
       case "pay": {
+        if (user.approveSends) {
+          const t = await this.store.getTransfer(cmd.code);
+          if (!t || t.fromPhone !== from || t.status !== "awaiting_payment") return this.wa.text(from, "That send isn't waiting for payment.");
+          return this.wa.link(
+            from,
+            `Approve sending ${money(t.amountUsd)} with Face ID or your fingerprint. You turned this on, so money only leaves your balance once your phone approves it.`,
+            "Approve",
+            `${this.cfg.WEB_URL}/approve/${t.code}`,
+          );
+        }
         if (!this.payments) return this.wa.text(from, "Payments are starting up. Try again in a minute.");
         try {
           await this.wa.text(from, "Sending from your balance…");

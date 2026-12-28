@@ -10,6 +10,7 @@ import { keypairFromPhrase } from "./wallet.js";
 import type { WhatsApp } from "./whatsapp.js";
 import { cleanUsername, isSimPhone } from "./whatsapp.js";
 import type { Payments } from "./flows.js";
+import { Passkeys, webOrigin } from "./passkeys.js";
 
 const mask = (p: string, name?: string | null) => (name ? name : p.startsWith("@") ? p : /^\d/.test(p) ? `+${p.slice(0, 3)}••••${p.slice(-3)}` : "WhatsApp user");
 
@@ -38,6 +39,7 @@ export function transferView(t: PendingTransfer, contractId: string) {
     payout: t.payout ? { method: t.payout.method, provider: t.payout.provider ?? null, ref: t.payout.method === "wallet" ? null : (t.payout.ref ?? null), wallet: t.payout.method === "wallet" ? (t.payout.account ?? null) : null } : null,
     error: t.status === "awaiting_payment" ? (t.error ?? null) : null,
     paying: t.status === "awaiting_payment" && t.depositId ? "card" : null,
+    approved: !!t.approved,
   };
 }
 
@@ -93,10 +95,12 @@ const isForm = (c: any) => !(c.req.header("content-type") ?? "").includes("appli
 
 export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, ledger: Ledger, bot: Bot, master: string, live: Live) {
   const sessions = new Sessions(master);
+  const passkeys = new Passkeys();
+  const originOf = (c: any) => webOrigin(cfg.WEB_URL, c.req.header("x-web-origin") ?? c.req.header("origin"));
 
   app.use("/api/*", async (c, next) => {
     c.header("Access-Control-Allow-Origin", cfg.WEB_URL);
-    c.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    c.header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Web-Origin");
     c.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     if (c.req.method === "OPTIONS") return c.body(null, 204);
     await next();
@@ -302,7 +306,7 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     if (!u) return c.json({ error: "No account for this number yet. Say hi to the bot on WhatsApp first." }, 404);
     return c.json({
       token: sessions.token(p),
-      account: { autoTopup: u.autoTopup ?? null, publicKey: u.publicKey, balanceUsd: await ledger.balanceUsd(u.publicKey), selfCustody: u.selfCustody, stellarAddresses: u.shareAddress ? bot.stellarAddresses(u) : [], defaultPayout: u.defaultPayout ? { method: u.defaultPayout.method, label: bot.payoutLabel(u.defaultPayout) } : null },
+      account: { approveSends: !!u.approveSends, autoTopup: u.autoTopup ?? null, publicKey: u.publicKey, balanceUsd: await ledger.balanceUsd(u.publicKey), selfCustody: u.selfCustody, stellarAddresses: u.shareAddress ? bot.stellarAddresses(u) : [], defaultPayout: u.defaultPayout ? { method: u.defaultPayout.method, label: bot.payoutLabel(u.defaultPayout) } : null },
     });
   });
 
@@ -372,6 +376,65 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     await wa.text(phone, a ? `Auto top-up is on: when your balance drops below $${a.below.toFixed(2)}, StarSends adds $${a.add.toFixed(2)}. If that wasn't you, message us now.` : "Auto top-up is off.");
     if (a && live.payments) live.payments.autoTopup(phone).catch(() => undefined);
     return c.json({ ok: true, autoTopup: a });
+  });
+
+  // Face ID or fingerprint approval for sends (passkeys).
+  app.post("/api/account/passkey/options", async (c) => {
+    const phone = authed(c);
+    if (!phone) return c.json({ error: "Please sign in again." }, 401);
+    const u = await store.getUser(phone);
+    if (!u) return c.json({ error: "No account." }, 404);
+    return c.json(await passkeys.registerOptions(u, originOf(c)));
+  });
+  app.post("/api/account/passkey/register", async (c) => {
+    const phone = authed(c);
+    if (!phone) return c.json({ error: "Please sign in again." }, 401);
+    const u = await store.getUser(phone);
+    if (!u) return c.json({ error: "No account." }, 404);
+    try {
+      const key = await passkeys.register(u, await c.req.json());
+      await store.putUser({ ...u, passkeys: [...(u.passkeys ?? []), key].slice(-5), approveSends: true });
+      await wa.text(phone, "Face ID approval is on. From now on, every send from your StarSends balance needs your phone to approve it. If that wasn't you, message us now.");
+      return c.json({ ok: true });
+    } catch (e: any) {
+      return c.json({ error: String(e?.message ?? e) }, 400);
+    }
+  });
+  app.post("/api/account/passkey/off", async (c) => {
+    const phone = authed(c);
+    if (!phone) return c.json({ error: "Please sign in again." }, 401);
+    const u = await store.getUser(phone);
+    if (!u) return c.json({ error: "No account." }, 404);
+    await store.putUser({ ...u, passkeys: [], approveSends: false });
+    await wa.text(phone, "Face ID approval is off. Sends from your balance take one tap again. If that wasn't you, message us now.");
+    return c.json({ ok: true });
+  });
+  // Approving one send: no sign-in needed, because only the sender's own device can make this signature.
+  app.get("/api/transfers/:code/approve/options", async (c) => {
+    const code = c.req.param("code").toUpperCase();
+    const t = await store.getTransfer(code);
+    if (!t || t.status !== "awaiting_payment" || t.kind === "topup") return c.json({ error: "This send isn't waiting for approval." }, 400);
+    const u = await store.getUser(t.fromPhone);
+    if (!u?.approveSends || !u.passkeys?.length) return c.json({ error: "Face ID approval isn't on for this account." }, 400);
+    return c.json(await passkeys.approveOptions(code, u, originOf(c)));
+  });
+  app.post("/api/transfers/:code/approve", async (c) => {
+    const code = c.req.param("code").toUpperCase();
+    if (!live.payments) return c.json({ error: "StarSends is still starting. Try again in a minute." }, 503);
+    const t = await store.getTransfer(code);
+    if (!t || t.status !== "awaiting_payment" || t.kind === "topup") return c.json({ error: "This send isn't waiting for approval." }, 400);
+    const u = await store.getUser(t.fromPhone);
+    if (!u?.approveSends) return c.json({ error: "Face ID approval isn't on for this account." }, 400);
+    try {
+      const key = await passkeys.approve(code, u, await c.req.json());
+      await store.putUser({ ...u, passkeys: (u.passkeys ?? []).map((p) => (p.id === key.id ? key : p)) });
+      t.approved = true;
+      await store.putTransfer(t);
+      await live.payments.payFromBalance(code, t.fromPhone, true);
+      return c.json({ ok: true });
+    } catch (e: any) {
+      return c.json({ error: String(e?.message ?? e) }, 400);
+    }
   });
 
   app.post("/api/account/take-control", async (c) => {

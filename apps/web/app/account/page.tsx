@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { startRegistration } from "@simplewebauthn/browser";
 import { CopyButton, haptic, Money } from "../../components/ui";
 import { DefaultPayout } from "../../components/DefaultPayout";
 
@@ -15,6 +16,39 @@ interface AccountView {
   stellarAddresses?: string[];
   defaultPayout?: { method: string; label: string } | null;
   autoTopup?: { below: number; add: number } | null;
+  approveSends?: boolean;
+}
+
+function FaceIdApproval({ on, call, set }: { on: boolean; call: (path: string, body: object) => Promise<any>; set: (on: boolean) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  async function turnOn() {
+    haptic(); setBusy(true); setErr("");
+    try {
+      const opts = await call("/api/account/passkey/options", {});
+      const answer = await startRegistration({ optionsJSON: opts });
+      await call("/api/account/passkey/register", answer);
+      set(true);
+    } catch (e) {
+      setErr((e as Error)?.name === "NotAllowedError" ? "Cancelled. Tap again when you're ready." : (e as Error).message);
+    }
+    setBusy(false);
+  }
+  return (
+    <div className="auto-topup">
+      <div className="balance-head">
+        <p className="eyebrow">Face ID approval</p>
+        <span className="row-label">{on ? "On" : "Off"}</span>
+      </div>
+      <p><small>{on ? "Every send from your balance needs Face ID or your fingerprint on this phone before money moves." : "Make every send from your balance need Face ID or your fingerprint. Your phone keeps a passkey, and StarSends checks its signature before money moves."}</small></p>
+      {err ? <p className="error" role="alert">{err}</p> : null}
+      {on ? (
+        <button className="btn-ghost" disabled={busy} onClick={async () => { haptic(); setBusy(true); try { await call("/api/account/passkey/off", {}); set(false); } catch (e) { setErr((e as Error).message); } setBusy(false); }}>Turn off</button>
+      ) : (
+        <button className="cta" disabled={busy} aria-busy={busy} onClick={turnOn}>{busy ? <><span className="spin" aria-hidden /> Waiting for your phone…</> : "Turn on Face ID approval"}</button>
+      )}
+    </div>
+  );
 }
 
 function AutoTopup({ current, save }: { current: { below: number; add: number } | null; save: (b: object) => Promise<void> }) {
@@ -66,7 +100,7 @@ export default function Account() {
     setError("");
     const r = await fetch(`${API}${path}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: { "Content-Type": "application/json", "X-Web-Origin": location.origin, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body),
     });
     const data = await r.json().catch(() => ({}));
@@ -152,6 +186,8 @@ export default function Account() {
           ) : (
             <button className="cta" onClick={() => { haptic(); setAdding(true); }}>Add money</button>
           )}
+
+          <FaceIdApproval on={!!acct.approveSends} call={call} set={(on) => setAcct({ ...acct, approveSends: on })} />
 
           <AutoTopup current={acct.autoTopup ?? null} save={async (b) => { const d = await call("/api/account/auto", b); setAcct({ ...acct, autoTopup: d.autoTopup }); }} />
 
