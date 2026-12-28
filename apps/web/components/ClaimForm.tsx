@@ -1,12 +1,15 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { errText, CLIENT_API as API } from "../lib/api";
 import { haptic, Money } from "./ui";
+import { BANKS, CLABE_BANKS, readyToCheck } from "../lib/banks";
 
 type Method = "bank" | "keep" | "wallet";
 
-export function ClaimForm({ code, k, amount, gets, usdc }: { code: string; k: string; amount: string; gets: string | null; usdc: string }) {
+type Check = { state: "idle" } | { state: "checking" } | { state: "found"; name: string; bank: string; via: string } | { state: "error"; error: string };
+
+export function ClaimForm({ code, k, amount, gets, usdc, currency }: { code: string; k: string; amount: string; gets: string | null; usdc: string; currency: string }) {
   const router = useRouter();
   const [method, setMethod] = useState<Method | null>(null);
   const [form, setForm] = useState({ account: "", provider: "", name: "" });
@@ -16,6 +19,31 @@ export function ClaimForm({ code, k, amount, gets, usdc }: { code: string; k: st
   const [error, setError] = useState("");
   const [declining, setDeclining] = useState(false);
   const [remember, setRemember] = useState(false);
+  const [check, setCheck] = useState<Check>({ state: "idle" });
+  const bankInfo = BANKS[currency] ?? BANKS.USD;
+
+  // The name check: once the bank and a full number are in, ask for the name on the account, like banking apps do.
+  useEffect(() => {
+    const clabeBank = currency === "MXN" ? CLABE_BANKS[form.account.replace(/\D/g, "").slice(0, 3)] : undefined;
+    if (clabeBank && form.provider !== clabeBank) { setForm((f) => ({ ...f, provider: clabeBank })); return; }
+    if (method !== "bank" || !form.provider || !readyToCheck(currency, form.account)) { setCheck({ state: "idle" }); return; }
+    setCheck({ state: "checking" });
+    let live = true;
+    const id = setTimeout(async () => {
+      try {
+        const r = await fetch(`${API}/api/transfers/${code}/name-check`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k, account: form.account, provider: form.provider }) });
+        const d = await r.json().catch(() => ({}));
+        if (!live) return;
+        if (!r.ok) return setCheck({ state: "error", error: errText(d.error) ?? "Couldn't check the name. Try again." });
+        haptic();
+        setForm((f) => ({ ...f, name: d.name }));
+        setCheck({ state: "found", name: d.name, bank: d.bank, via: d.via });
+      } catch {
+        if (live) setCheck({ state: "error", error: "Couldn't check the name. Try again." });
+      }
+    }, 350);
+    return () => { live = false; clearTimeout(id); };
+  }, [method, form.provider, form.account, currency, code, k]);
 
   async function decline() {
     haptic();
@@ -127,9 +155,22 @@ export function ClaimForm({ code, k, amount, gets, usdc }: { code: string; k: st
         >
           {method === "bank" ? (
             <>
-              <label>Account or mobile money number<input value={form.account} onChange={(e) => setForm({ ...form, account: e.target.value })} required inputMode="numeric" autoComplete="off" /></label>
-              <label>Bank or provider<input value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })} required /></label>
-              <label>Name on the account<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required autoComplete="name" /></label>
+              <label>Bank or mobile money
+                <select value={form.provider} onChange={(e) => { haptic(); setForm({ ...form, provider: e.target.value, name: "" }); }} required>
+                  <option value="" disabled>Pick your bank</option>
+                  {bankInfo.banks.map((b) => <option key={b} value={b}>{b}</option>)}
+                </select>
+              </label>
+              <label>{bankInfo.label}
+                <input value={form.account} onChange={(e) => setForm({ ...form, account: e.target.value, name: "" })} required inputMode={bankInfo.alias ? "text" : "numeric"} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={bankInfo.hint} />
+              </label>
+              <div className="name-check" aria-live="polite">
+                {check.state === "checking" ? <p className="name-checking"><span className="spin" aria-hidden /> Checking the name on this account…</p>
+                  : check.state === "found" ? <p className="name-found"><span aria-hidden>✓</span> <b>{check.name}</b><small>Is this you? If it isn&apos;t, check the number and bank.</small></p>
+                  : check.state === "error" ? <p className="name-error" role="alert">{check.error}</p>
+                  : <p className="field-hint">Pick the bank and type the number. We&apos;ll show the name on the account so you know it&apos;s right.</p>}
+                {check.state === "found" ? <small className="field-hint">Test network: the name check is simulated. On the live network it uses {check.via}.</small> : null}
+              </div>
             </>
           ) : method === "wallet" ? (
             <>
@@ -146,7 +187,7 @@ export function ClaimForm({ code, k, amount, gets, usdc }: { code: string; k: st
             <input type="checkbox" checked={remember} onChange={(e) => { haptic(); setRemember(e.target.checked); }} />
             <span>Optional: send money here from now on<small>Leave it unticked and you pick where each payment goes. You can change this anytime in your account or by typing <span className="code-inline">my default</span>.</small></span>
           </label>
-          <button className="cta" type="submit">Continue</button>
+          <button className="cta" type="submit" disabled={method === "bank" && check.state !== "found"}>Continue</button>
         </form>
       ) : null}
       <button type="button" className="link-btn" onClick={() => { haptic(); setDeclining(true); }}>Not for me, send it back</button>

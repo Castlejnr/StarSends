@@ -41,7 +41,7 @@ for (const [to, cur, payout] of [["13035550181", "brl", "bank"], ["13035550182",
   log(`- ${code} locked at rate ${f.quotedRate}: ${f.txHashes.find((h) => h.label.startsWith("Money locked")).hash}`);
   const c = await chat(to, `claim ${code}`);
   const k = new URL(last(c.messages, /\/claim\//).link.url).searchParams.get("k");
-  await api(`/api/transfers/${code}/claim`, payout === "bank" ? { k, method: "bank", account: "0123456789", provider: "Test bank", name: "Test Receiver" } : { k, method: "wallet", address: W.publicKey() });
+  await api(`/api/transfers/${code}/claim`, payout === "bank" ? { k, method: "bank", account: { NGN: "0123456789", MXN: "012180001234567891", ARS: "0110599520000012345678" }[f.currency] ?? "0123456789", provider: "Test bank", name: "Test Receiver" } : { k, method: "wallet", address: W.publicKey() });
   const d = await until(code, "delivered");
   log(`- ${code} delivered (${payout}): ${d.txHashes.at(-1).label} ${d.txHashes.at(-1).hash}`);
   log(`- Receiver's message: "${last((await api(`/api/sim/inbox?phone=${to}`)).messages, /Done/).text.split("\n")[0]}"`);

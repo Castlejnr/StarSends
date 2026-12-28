@@ -4,6 +4,7 @@ import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import type { Hono } from "hono";
 import type { Bot, Ledger } from "./bot.js";
 import { siteHosts, type Config } from "./config.js";
+import { checkName } from "./namecheck.js";
 import { decrypt, normalisePhone } from "./crypto.js";
 import type { PendingTransfer, Store, User } from "./store.js";
 import { keypairFromPhrase } from "./wallet.js";
@@ -122,6 +123,16 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
   });
 
   // Receiver chooses where the money goes. The link's key proves it came to their own WhatsApp.
+  // Account name check before a bank payout (see namecheck.ts). Same key check as claiming.
+  app.post("/api/transfers/:code/name-check", async (c) => {
+    const code = c.req.param("code").toUpperCase();
+    const f = await body(c);
+    const t = await store.getTransfer(code);
+    if (!t || !f.k || f.k !== bot.claimKey(code, t.toPhone)) return c.json({ error: "This link isn't valid. Ask the bot for a new one." }, 403);
+    const r = checkName(t.currency, String(f.provider ?? ""), String(f.account ?? ""));
+    return r.ok ? c.json(r) : c.json({ error: r.error }, 400);
+  });
+
   app.post("/api/transfers/:code/claim", async (c) => {
     const code = c.req.param("code").toUpperCase();
     const f = await body(c);
@@ -129,10 +140,15 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     if (!t || !f.k || f.k !== bot.claimKey(code, t.toPhone)) return c.json({ error: "This claim link isn't valid. Ask the bot for a new one." }, 403);
     if (!live.payments) return c.json({ error: "StarSends is still starting. Try again in a minute." }, 503);
     const method = f.method === "bank" ? "bank" : f.method === "wallet" ? "wallet" : "keep";
-    if (method === "bank" && (!f.account || !f.provider || !f.name)) return c.json({ error: "Fill in the account, provider and name." }, 400);
+    let checked: ReturnType<typeof checkName> | null = null;
+    if (method === "bank") {
+      if (!f.account) return c.json({ error: "Fill in the account number and bank." }, 400);
+      checked = checkName(t.currency, String(f.provider ?? ""), String(f.account));
+      if (!checked.ok) return c.json({ error: checked.error }, 400);
+    }
     if (t.status !== "funded") return c.json({ error: `This money is ${t.status.replace("_", " ")}.` }, 409);
     let payout: NonNullable<PendingTransfer["payout"]> = { method: "keep" };
-    if (method === "bank") payout = { method, account: f.account, provider: f.provider, name: f.name };
+    if (method === "bank" && checked?.ok) payout = { method, account: f.account, provider: checked.bank, name: checked.name };
     if (method === "wallet") {
       if (!f.address) return c.json({ error: "Paste your Stellar address." }, 400);
       try {

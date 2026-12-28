@@ -438,3 +438,17 @@ describe("site addresses", () => {
     expect(webOrigin(cfg.WEB_URL, "https://evil.example", siteHosts(cfg)).rpID).toBe("starsends.online");
   });
 });
+
+describe("account name check", () => {
+  it("needs the right number length, finds the bank from a CLABE and gives the same name each time", async () => {
+    const { checkName } = await import("../src/namecheck.js");
+    expect(checkName("NGN", "Sunrise Bank", "0123")).toEqual({ ok: false, error: "That number should have 10 digits." });
+    expect(checkName("NGN", "", "0123456789")).toEqual({ ok: false, error: "Pick the bank first." });
+    const a = checkName("NGN", "Sunrise Bank", "0123456789");
+    expect(a.ok && a.name).toMatch(/^[A-ZÁÉÍÓÚ]+ [A-ZÁÉÍÓÚ]+$/);
+    expect(checkName("NGN", "Sunrise Bank", "0123456789")).toEqual(a);
+    const m = checkName("MXN", "", "012180001234567891");
+    expect(m.ok && m.bank).toBe("BBVA México");
+    expect(checkName("BRL", "Nubank", "ana@email.com").ok).toBe(true);
+  });
+});

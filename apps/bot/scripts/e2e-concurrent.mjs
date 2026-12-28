@@ -42,7 +42,7 @@ for (const p of pairs) {
 log(`- All three receivers collect at the same moment`);
 await Promise.all(pairs.map((p, i) => api(`/api/transfers/${p.code}/claim`, i < 2
   ? { k: p.k, method: "wallet", address: W.publicKey() }
-  : { k: p.k, method: "bank", account: "48210033", provider: "Banco Azul", name: "Test Receiver" })));
+  : { k: p.k, method: "bank", account: "012180001234567891", provider: "Banco Azul", name: "Test Receiver" })));
 const t0 = Date.now();
 const done = await Promise.all(pairs.map((p) => waitFor(`${p.code} delivered`, async () => {
   const t = await api(`/api/transfers/${p.code}`); return t.status === "delivered" ? t : null;
