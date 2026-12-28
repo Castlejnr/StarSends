@@ -338,11 +338,10 @@ export class Bot {
         };
         await this.store.putTransfer(t);
         if (user.pick) await this.store.putUser({ ...user, pick: null });
-        const gets = rate ? ` They get about ${local(cmd.amount * rate * 0.99, t.currency)} after a 1% fee.` : "";
         const newName = (await this.reach(to))
           ? `\n\nI'll tell ${label} on WhatsApp as soon as you pay.`
           : `\n\n${label} hasn't used StarSends yet. After you pay, you can tell them in one tap.${pendingName ? ` Only ${toName} can collect it.` : ""}`;
-        const summary = `Send ${money(cmd.amount)} to ${label}.${gets}${newName}\n\nYour money is held safely until it's delivered. If it isn't delivered in time, it comes back to you.`;
+        const summary = `Send ${money(cmd.amount)} to ${label}.${newName}\n\nYour money is held safely until it's delivered. If it isn't delivered in time, it comes back to you.`;
         let bal = await this.ledger.balanceUsd(user.publicKey).catch(() => 0);
         // Auto top-up on and the balance is short: top it up first, so the send is still one tap.
         if (bal + 1e-7 < cmd.amount && user.autoTopup && this.payments) {

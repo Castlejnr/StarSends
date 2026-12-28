@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getTransfer, local, money, rateText } from "../../../lib/api";
+import { getTransfer, money } from "../../../lib/api";
 import { Money } from "../../../components/ui";
 import { Breakdown, Person } from "../../../components/money";
 import { LocalPay } from "../../../components/LocalPay";
@@ -46,21 +46,19 @@ export default async function Pay({ params }: { params: Promise<{ code: string }
   const fee = t.amountUsd * 0.01;
   // Small sends: StarSends pays the card partner's fee, so the card is the easy way. Bigger sends: the wallet, with no card fee, comes first.
   const small = t.amountUsd < 20;
-  const gets = t.quotedRate ? local((t.amountUsd - fee) * t.quotedRate, t.currency) : null;
   return (
     <main>
       <Person label="Sending to" who={t.toMasked} />
       <h1 className="big"><Money>{money(t.amountUsd)}</Money></h1>
-      {gets ? <p>They get about <b><Money>{gets}</Money></b>.</p> : null}
       <Breakdown
         rows={[
           { label: "You send", value: money(t.amountUsd) },
           { label: "StarSends fee (1%)", value: money(fee) },
-          ...(t.quotedRate ? [{ label: "Rate", value: rateText(t.quotedRate, t.currency), money: false }] : []),
-          ...(gets ? [{ label: "They get", value: `≈ ${gets}`, strong: true }] : []),
+          { label: "They get", value: money(t.amountUsd - fee), strong: true },
         ]}
       />
       <ul className="facts">
+        <li>They choose how to get it: in their own money to their bank or mobile money, or kept as dollars.</li>
         <li>Held in a Stellar contract until they collect.</li>
         <li>Back to you automatically if they don&apos;t collect in 3 days.</li>
         {small ? <li>No card fee for you: the card partner&apos;s page shows its own fee (about $0.50), and StarSends pays it, so the full {money(t.amountUsd)} is sent.</li> : <li>By card, the payment partner shows its own fee before you confirm. A Stellar wallet has no card fee.</li>}
