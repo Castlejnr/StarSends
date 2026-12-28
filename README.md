@@ -14,10 +14,10 @@ Everything runs on Stellar **testnet**; no real money moves. Four parts are simu
 | --- | --- |
 | **Watch first: the StarSends film, 45 seconds** | [docs/deal-film.mp4](docs/deal-film.mp4) |
 | Then: demo walkthrough, 2 minutes, recorded live | [docs/demo.mp4](docs/demo.mp4) |
-| Try it in your browser: the live bot in a WhatsApp-style chat | [starsends.vercel.app/try](https://starsends.vercel.app/try) |
+| Try it in your browser: the live bot in a WhatsApp-style chat | [starsends.online/try](https://starsends.online/try) |
 | Guarantee contract (testnet) | [`CDQSRLVL7XQT35NNGCIRFAHFN3USIUSPRWXO2H2D4XBGRFJ4CNSOP5ZI`](https://stellar.expert/explorer/testnet/contract/CDQSRLVL7XQT35NNGCIRFAHFN3USIUSPRWXO2H2D4XBGRFJ4CNSOP5ZI) |
 | Bot server (status and contract ids) | https://bot-production-878945ae.up.railway.app/api/status |
-| Real testnet sends, every step on chain | [$40 to a seller, one tap from a balance](https://starsends.vercel.app/r/KWC8HTP2) · [$5 to Brazil, to a bank account](https://starsends.vercel.app/r/8583YZJX) · [to a Stellar wallet](https://starsends.vercel.app/r/AV7FKAR6) |
+| Real testnet sends, every step on chain | [$40 to a seller, one tap from a balance](https://starsends.online/r/KWC8HTP2) · [$5 to Brazil, to a bank account](https://starsends.online/r/8583YZJX) · [to a Stellar wallet](https://starsends.online/r/AV7FKAR6) |
 
 ## The problem
 
@@ -29,7 +29,7 @@ StarSends removes that step. The buyer opens their StarSends chat, shares the se
 
 | Judging question | What to check |
 | --- | --- |
-| **Working product:** does it run and do what this README says? | Open [/try](https://starsends.vercel.app/try): it talks to the same live bot on testnet. Every receipt links each step to its transaction on stellar.expert. 47 bot tests and 13 contract tests run in CI. |
+| **Working product:** does it run and do what this README says? | Open [/try](https://starsends.online/try): it talks to the same live bot on testnet. Every receipt links each step to its transaction on stellar.expert. 48 bot tests and 13 contract tests run in CI. |
 | **Innovation:** is it new for Stellar? | A Telegram-Wallet-style money account inside WhatsApp, where crypto never shows in the chat; delivery guaranteed by a Soroban contract with an on-chain rate check; phone-number and WhatsApp-username Stellar addresses (SEP-2 federation); passkey (fingerprint or face) approval of each send. |
 | **Market fit:** who would use it? | WhatsApp sellers and buyers, and people sending money home, in 7 countries where WhatsApp is the main messaging app and Stellar is already used to move money. Built to follow WhatsApp's rules for businesses ([what we checked](docs/FEATURES.md#built-to-follow-whatsapps-rules-for-businesses)). |
 | **Code quality:** would another developer build on it? | A small Rust contract with unit tests, a typed Node bot server with tests and end-to-end scripts that run in GitHub Actions, and `AGENTS.md` for a quick tour. Everything unfinished is listed under [Not done yet](#not-done-yet). |
@@ -38,7 +38,7 @@ StarSends removes that step. The buyer opens their StarSends chat, shares the se
 
 **Quickest check (about 5 minutes, nothing to install):**
 
-1. Open https://starsends.vercel.app/try and pick a country. Type `hi` in the receiver chat, then tap **+** in the sender chat, share the contact and tap **$5**.
+1. Open https://starsends.online/try and pick a country. Type `hi` in the receiver chat, then tap **+** in the sender chat, share the contact and tap **$5**.
 2. Tap **Pay $5.00**, then **Pay $5.00 by bank, app or card**, pick a country and a way to pay, and tap **I've sent it** (test details only). Or choose the card and fill Stellar's test anchor form with any test details (amount 5).
 3. After about a minute the receiver chat gets its own message. Tap **Get my money** and pick bank, a Stellar wallet or dollars.
 4. Open the receipt and tap any step: each one opens its transaction on stellar.expert.
@@ -98,7 +98,7 @@ As StarSends grows, the plan is to add more local banks and countries, starting 
 
 ## One full transfer on testnet, step by step
 
-Receipt [8583YZJX](https://starsends.vercel.app/r/8583YZJX): $5 to Brazil, started by sharing a contact, paid by card through Stellar's test anchor, collected to a bank account (simulated payout, reference SIM-4658FB56). Every step is a testnet transaction:
+Receipt [8583YZJX](https://starsends.online/r/8583YZJX): $5 to Brazil, started by sharing a contact, paid by card through Stellar's test anchor, collected to a bank account (simulated payout, reference SIM-4658FB56). Every step is a testnet transaction:
 
 | Step | Transaction |
 | --- | --- |
@@ -108,7 +108,7 @@ Receipt [8583YZJX](https://starsends.vercel.app/r/8583YZJX): $5 to Brazil, start
 | Payout partner accepted | [`3499eb3437888d08b8e40164fb1ceeb1e673129d22789fce3bad2b4fd30d87bf`](https://stellar.expert/explorer/testnet/tx/3499eb3437888d08b8e40164fb1ceeb1e673129d22789fce3bad2b4fd30d87bf) |
 | Delivery confirmed, contract paid out | [`2d6a9ce7a965ab6511b26968e2b6cc4cd0d06c3cdd226bf48b7fa7b7f13e7362`](https://stellar.expert/explorer/testnet/tx/2d6a9ce7a965ab6511b26968e2b6cc4cd0d06c3cdd226bf48b7fa7b7f13e7362) |
 
-A second one, collected to a Stellar wallet: receipt [AV7FKAR6](https://starsends.vercel.app/r/AV7FKAR6), locked in [`8035da5e8f65160fa7025d0c8c9ae367e83d2fa8435b5c5860813d277d0749ac`](https://stellar.expert/explorer/testnet/tx/8035da5e8f65160fa7025d0c8c9ae367e83d2fa8435b5c5860813d277d0749ac), paid out in [`8324e559b3540d29bd0db4d90b0e6c65debb5b9dbd9cf2639472d1af6e48d810`](https://stellar.expert/explorer/testnet/tx/8324e559b3540d29bd0db4d90b0e6c65debb5b9dbd9cf2639472d1af6e48d810), USDC to the wallet in [`f259c2068c006f1fab90dacf0d03bdcc64085d9f0f8e42ace9409a3a3fcae26a`](https://stellar.expert/explorer/testnet/tx/f259c2068c006f1fab90dacf0d03bdcc64085d9f0f8e42ace9409a3a3fcae26a).
+A second one, collected to a Stellar wallet: receipt [AV7FKAR6](https://starsends.online/r/AV7FKAR6), locked in [`8035da5e8f65160fa7025d0c8c9ae367e83d2fa8435b5c5860813d277d0749ac`](https://stellar.expert/explorer/testnet/tx/8035da5e8f65160fa7025d0c8c9ae367e83d2fa8435b5c5860813d277d0749ac), paid out in [`8324e559b3540d29bd0db4d90b0e6c65debb5b9dbd9cf2639472d1af6e48d810`](https://stellar.expert/explorer/testnet/tx/8324e559b3540d29bd0db4d90b0e6c65debb5b9dbd9cf2639472d1af6e48d810), USDC to the wallet in [`f259c2068c006f1fab90dacf0d03bdcc64085d9f0f8e42ace9409a3a3fcae26a`](https://stellar.expert/explorer/testnet/tx/f259c2068c006f1fab90dacf0d03bdcc64085d9f0f8e42ace9409a3a3fcae26a).
 
 ## What is real and what is simulated
 

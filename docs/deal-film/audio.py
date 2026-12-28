@@ -32,6 +32,44 @@ DUR = bar(23.5)
 N = int(SR * DUR)
 music, sfx = L.setup(N)
 
+# ---------------- v4: smoother sounds, same arrangement and thrill ----------------
+# Rounder kick, soft snaps in place of claps, dark brushed hats, an electric piano in place of saw stabs,
+# a warm flute-like lead, a gentler pump and a shared plate reverb on the music.
+from sfxlib import thump as _thump, env_exp as _env
+
+def _kick(t0, g=1.0):
+    k = _thump(105, 44, 0.36, 0.1)
+    put(music, t0, fade_in(k, 2), g * 0.9)
+def _clap(t0, g=1.0):                       # a soft finger snap + rim, not a hard clap
+    n = int(0.16 * SR); x = filt(rng.normal(size=n), "bandpass", [1400, 4200], 2) * _env(n, 0.03)
+    t = np.arange(n) / SR; x += np.sin(2 * np.pi * 820 * t) * np.exp(-t / 0.012) * 0.5
+    put(music, t0, fade_in(x, 1.5) * 0.4, g, pan=0.08)
+def _hat(t0, g=1.0, open_=False):
+    n = int((0.12 if open_ else 0.04) * SR)
+    x = filt(filt(rng.normal(size=n), "highpass", 6000, 2), "lowpass", 10000, 2) * _env(n, 0.035 if open_ else 0.01)
+    put(music, t0, fade_in(x, 1) * 0.22, g, pan=0.28)
+def _ep(m, dur):                            # electric piano: FM bell tone with a soft tine
+    n = int((dur + 0.6) * SR); t = np.arange(n) / SR; f = note_hz(m)
+    idx = 1.6 * np.exp(-t / 0.25)
+    x = np.sin(2 * np.pi * f * t + idx * np.sin(2 * np.pi * f * t)) + 0.15 * np.sin(2 * np.pi * 2 * f * t) * np.exp(-t / 0.08)
+    x *= (1 + 0.12 * np.sin(2 * np.pi * 4.5 * t))
+    return x * np.minimum(1, t / 0.006) * np.exp(-t / max(dur, 0.25))
+def _stab(t0, notes, dur, g, cutoff=3000):
+    x = sum(_ep(m, dur * 1.6) for m in notes) / len(notes)
+    put(music, t0, np.stack([x, np.roll(x, 220)], 1), g * 1.25)
+def _lead(t0, m, dur, g):                   # a breathy flute-like lead with a long soft echo
+    n = int((dur + 0.1) * SR); t = np.arange(n) / SR
+    ph = 2 * np.pi * note_hz(m) * t + 0.6 * np.sin(2 * np.pi * 5.2 * t) * np.minimum(1, t / 0.2)
+    x = np.sin(ph) + 0.18 * np.sin(2 * ph) + 0.05 * filt(rng.normal(size=n), "bandpass", [note_hz(m), note_hz(m) * 3], 1)
+    x *= np.minimum(1, t / 0.035) * np.minimum(1, (dur + 0.1 - t) / 0.08)
+    put(music, t0, x, g * 0.9, pan=-0.12)
+    put(music, t0 + 0.24, x * 0.3, g * 0.9, pan=0.5); put(music, t0 + 0.48, x * 0.12, g * 0.9, pan=-0.5)
+def _bass(t0, m, dur, g):
+    n = int(dur * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * note_hz(m) * t) + 0.25 * np.sin(4 * np.pi * note_hz(m) * t)
+    put(music, t0, np.tanh(1.2 * x) * np.minimum(1, t / 0.008) * np.minimum(1, (dur - t) / 0.03), g * 1.05)
+L.kick, L.clap, L.hat, L.stab, L.lead, L.bassnote = _kick, _clap, _hat, _stab, _lead, _bass
+
 # ---------------- instruments (the LiveBags recipe: four on the floor, claps, open hats, pumping bass,
 # bright stabs and a hooky lead with an echo; plus a shaker and log drum for a West African lift) ----------------
 CH = [([67, 71, 74], 43), ([66, 69, 74], 38), ([64, 67, 71], 40), ([64, 67, 72], 36)]   # G, D, Em, C
@@ -43,20 +81,20 @@ def log_drum(t0, m, g=1.0, dur=0.38):
     n = int(dur * SR); t = np.arange(n) / SR
     f = note_hz(m) * (1 + 0.6 * np.exp(-t / 0.018))
     ph = 2 * np.pi * np.cumsum(f) / SR
-    x = np.tanh(2.2 * np.sin(ph)) * np.exp(-t / 0.14)
-    put(music, t0, fade_in(x, 1), 0.2 * g)
+    x = np.tanh(1.3 * np.sin(ph)) * np.exp(-t / 0.16)
+    put(music, t0, fade_in(x, 2), 0.15 * g)
 
 
 def shaker(t0, g=1.0, accent=False):
     n = int(0.07 * SR)
     x = filt(rng.normal(size=n), 'bandpass', [5000, 12000], 2) * np.sin(np.pi * np.linspace(0, 1, n)) ** (1.5 if accent else 3)
-    put(music, t0, x, (0.08 if accent else 0.05) * g, pan=0.35)
+    put(music, t0, filt(x, 'lowpass', 9000, 2), (0.055 if accent else 0.032) * g, pan=0.35)
 
 
 def snare(t0, g=1.0):
     n = int(0.18 * SR); t = np.arange(n) / SR
-    x = filt(rng.normal(size=n), 'bandpass', [1200, 7000], 2) * np.exp(-t / 0.05) + np.sin(2 * np.pi * 200 * t) * np.exp(-t / 0.03) * 0.6
-    put(music, t0, x, 0.22 * g, pan=0.1)
+    x = filt(rng.normal(size=n), 'bandpass', [900, 4500], 2) * np.exp(-t / 0.045) + np.sin(2 * np.pi * 190 * t) * np.exp(-t / 0.03) * 0.5
+    put(music, t0, fade_in(x, 1.5), 0.17 * g, pan=0.1)
 
 
 def tick(t0, g=1.0, hi=True):
@@ -132,7 +170,7 @@ duck = np.ones(N)
 for b in [1, 4, 5] + list(range(6, 13)) + [19, 20, 21]:
     for q in range(4):
         i = int((bar(b) + q * B) * SR); n = int(0.22 * SR)
-        seg = duck[i:i + n]; duck[i:i + n] = np.minimum(seg, 1 - 0.5 * np.exp(-np.arange(len(seg)) / (0.07 * SR)))
+        seg = duck[i:i + n]; duck[i:i + n] = np.minimum(seg, 1 - 0.3 * np.exp(-np.arange(len(seg)) / (0.1 * SR)))
 music *= duck[:, None]
 # silence after the latch until the soft return, and a gentle dip while the approval and collect sheets are up
 gate = np.ones(N)
@@ -230,7 +268,11 @@ put(sfx, T['end'] + 0.25, bell([note_hz(79), note_hz(83), note_hz(86), note_hz(9
 # one shared room for the sound effects
 ir_n = int(0.5 * SR); ir = rng.normal(size=ir_n) * env_exp(ir_n, 0.12); ir[0] = 6; ir /= np.abs(ir).sum() / 4
 wet = np.stack([signal.fftconvolve(sfx[:, c], ir)[:N] for c in (0, 1)], 1)
-mix = music * 0.8 + sfx * 0.85 + wet * 0.12
+ir2_n = int(1.6 * SR); ir2 = rng.normal(size=(ir2_n, 2)) * env_exp(ir2_n, 0.38)[:, None]
+ir2 = np.stack([filt(ir2[:, c], 'lowpass', 6000, 2) for c in (0, 1)], 1); ir2 /= np.abs(ir2).sum(0) / 3
+mwet = np.stack([signal.fftconvolve(music[:, c], ir2[:, c])[:N] for c in (0, 1)], 1)
+music = np.stack([filt(music[:, c], 'lowpass', 12000, 2) for c in (0, 1)], 1) + mwet * 0.22
+mix = music * 0.8 + sfx * 0.8 + wet * 0.12
 f = int(0.8 * SR); mix[-f:] *= np.linspace(1, 0, f)[:, None]
 mix /= np.max(np.abs(mix)) + 1e-9
 wavfile.write('mix_raw.wav', SR, (mix * 0.5).astype(np.float32))
