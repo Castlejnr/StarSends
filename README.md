@@ -14,6 +14,7 @@ Everything runs on Stellar **testnet**; no real money moves. Four parts are simu
 | --- | --- |
 | **Watch first: the StarSends film, 45 seconds** | [docs/deal-film.mp4](docs/deal-film.mp4) |
 | Then: demo walkthrough, 2 minutes, recorded live | [docs/demo.mp4](docs/demo.mp4) |
+| The film on X | [x.com/Mahoragapolymat/status/2137579451944759364](https://x.com/Mahoragapolymat/status/2137579451944759364) |
 | Try it in your browser: the live bot in a WhatsApp-style chat | [starsends.online/try](https://starsends.online/try) |
 | Guarantee contract (testnet) | [`CDQSRLVL7XQT35NNGCIRFAHFN3USIUSPRWXO2H2D4XBGRFJ4CNSOP5ZI`](https://stellar.expert/explorer/testnet/contract/CDQSRLVL7XQT35NNGCIRFAHFN3USIUSPRWXO2H2D4XBGRFJ4CNSOP5ZI) |
 | Bot server (status and contract ids) | https://bot-production-878945ae.up.railway.app/api/status |
