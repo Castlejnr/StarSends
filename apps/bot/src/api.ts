@@ -302,7 +302,7 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     if (!u) return c.json({ error: "No account for this number yet. Say hi to the bot on WhatsApp first." }, 404);
     return c.json({
       token: sessions.token(p),
-      account: { publicKey: u.publicKey, balanceUsd: await ledger.balanceUsd(u.publicKey), selfCustody: u.selfCustody, stellarAddresses: u.shareAddress ? bot.stellarAddresses(u) : [], defaultPayout: u.defaultPayout ? { method: u.defaultPayout.method, label: bot.payoutLabel(u.defaultPayout) } : null },
+      account: { autoTopup: u.autoTopup ?? null, publicKey: u.publicKey, balanceUsd: await ledger.balanceUsd(u.publicKey), selfCustody: u.selfCustody, stellarAddresses: u.shareAddress ? bot.stellarAddresses(u) : [], defaultPayout: u.defaultPayout ? { method: u.defaultPayout.method, label: bot.payoutLabel(u.defaultPayout) } : null },
     });
   });
 
@@ -353,6 +353,25 @@ export function mountApi(app: Hono, cfg: Config, store: Store, wa: WhatsApp, led
     if (!(amount >= 1 && amount <= 1000)) return c.json({ error: "You can add from $1 to $1,000 at a time." }, 400);
     const t = await bot.newTopup(phone, amount);
     return c.json({ code: t.code });
+  });
+
+  // Auto top-up settings. On the test network StarSends' test money stands in for the saved card.
+  app.post("/api/account/auto", async (c) => {
+    const phone = authed(c);
+    if (!phone) return c.json({ error: "Please sign in again." }, 401);
+    const u = await store.getUser(phone);
+    if (!u) return c.json({ error: "No account." }, 404);
+    const f = await body(c);
+    let a: User["autoTopup"] = null;
+    if (f.off !== "true" && (f as any).off !== true) {
+      const below = Number(f.below), add = Number(f.add);
+      if (!(below >= 1 && below <= 500 && add >= 5 && add <= 1000)) return c.json({ error: "Pick when to top up and how much to add." }, 400);
+      a = { below, add };
+    }
+    await store.putUser({ ...u, autoTopup: a });
+    await wa.text(phone, a ? `Auto top-up is on: when your balance drops below $${a.below.toFixed(2)}, StarSends adds $${a.add.toFixed(2)}. If that wasn't you, message us now.` : "Auto top-up is off.");
+    if (a && live.payments) live.payments.autoTopup(phone).catch(() => undefined);
+    return c.json({ ok: true, autoTopup: a });
   });
 
   app.post("/api/account/take-control", async (c) => {

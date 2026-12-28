@@ -373,6 +373,10 @@ describe("adding money to the balance", () => {
     expect(parse("add 20")).toEqual({ kind: "add", amount: 20 });
     expect(parse("top up $12.50")).toEqual({ kind: "add", amount: 12.5 });
     expect(parse("other ab12cd34")).toEqual({ kind: "other", code: "AB12CD34" });
+    expect(parse("auto top-up")).toEqual({ kind: "auto" });
+    expect(parse("auto on")).toEqual({ kind: "auto", set: "on" });
+    expect(parse("Auto topup off")).toEqual({ kind: "auto", set: "off" });
+    expect(parse("auto $10 $50")).toEqual({ kind: "auto", set: "on", below: 10, add: 50 });
   });
   it("offers amounts, then a page link to pay, never asking for card or bank details in the chat", async () => {
     const { store, sent, bot } = setup();
@@ -400,5 +404,15 @@ describe("adding money to the balance", () => {
     await bot.handle("2348011110000", "balance");
     expect(sent.at(-1)!.text).toContain("$7.50");
     expect(sent.at(-1)!.buttons!.map((b) => b.title)).toEqual(["Add money", "Send money", "History"]);
+  });
+  it("turns auto top-up on and off in the chat, with the test-network note", async () => {
+    const { store, sent, bot } = setup();
+    await bot.handle("2348011110000", "auto top-up");
+    expect(sent.at(-1)!.buttons!.map((b) => b.title)).toEqual(["Turn it on", "Choose amounts"]);
+    await bot.handle("2348011110000", "auto 10 50");
+    expect((await store.getUser("2348011110000"))!.autoTopup).toEqual({ below: 10, add: 50 });
+    expect(sent.at(-1)!.text).toContain("no card is charged");
+    await bot.handle("2348011110000", "auto off");
+    expect((await store.getUser("2348011110000"))!.autoTopup).toBeNull();
   });
 });

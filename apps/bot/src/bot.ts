@@ -169,7 +169,7 @@ export class Bot {
         }
         return this.wa.buttons(
           from,
-          `★ Welcome to StarSends. Send money to anyone on WhatsApp. It arrives as promised, or it comes back to you.\n\nPays out in ${CURRENCIES.map((c) => c.country).join(", ")}.\n\nTo send, tap + below, choose Contact and pick someone. Or type: send 20 to Ana, send 20 to +2348012345678, or send 20 to @username\nTo add money to your balance for one-tap sends, type: add 20\nTo get money from any Stellar wallet, type: my address\nOptional: to have money sent to you go to one place on its own, type: my default`,
+          `★ Welcome to StarSends. Send money to anyone on WhatsApp. It arrives as promised, or it comes back to you.\n\nPays out in ${CURRENCIES.map((c) => c.country).join(", ")}.\n\nTo send, tap + below, choose Contact and pick someone. Or type: send 20 to Ana, send 20 to +2348012345678, or send 20 to @username\nTo add money to your balance for one-tap sends, type: add 20 (or auto top-up)\nTo get money from any Stellar wallet, type: my address\nOptional: to have money sent to you go to one place on its own, type: my default`,
           [
             { id: "balance", title: "My balance" },
             { id: "history", title: "History" },
@@ -200,6 +200,42 @@ export class Bot {
           `Add ${money(t.amountUsd)} to your StarSends balance. Pay on the StarSends page by bank, app, card or a Stellar wallet, and I'll tell you here when it's in.\n\nYour balance is yours: send from it in one tap, or move it to your bank or any Stellar wallet anytime.`,
           `Add ${cash(t.amountUsd)}`,
           `${this.cfg.WEB_URL}/pay/${t.code}`,
+        );
+      }
+      case "auto": {
+        const cur = user.autoTopup ?? null;
+        if (cmd.set === "off") {
+          await this.store.putUser({ ...user, autoTopup: null });
+          return this.wa.text(from, "Auto top-up is off. Your balance only changes when you add money or get paid.");
+        }
+        if (cmd.set === "on") {
+          const below = cmd.below ?? cur?.below ?? 5;
+          const add = cmd.add ?? cur?.add ?? 20;
+          if (!(below >= 1 && below <= 500 && add >= 5 && add <= MAX_ADD)) return this.wa.text(from, `Use amounts like: auto 5 20 (when it drops below $5, add $20). You can add up to ${money(MAX_ADD)}.`);
+          await this.store.putUser({ ...user, autoTopup: { below, add } });
+          return this.wa.buttons(
+            from,
+            `★ Auto top-up is on. When your balance drops below ${money(below)}, StarSends adds ${money(add)} from your card and tells you here, so your sends never wait.\n\nOn the test network no card is charged: StarSends' test money stands in for it.`,
+            [
+              { id: "auto off", title: "Turn it off" },
+              { id: "account", title: "Change amounts" },
+            ],
+          );
+        }
+        return this.wa.buttons(
+          from,
+          cur
+            ? `Auto top-up is on: when your balance drops below ${money(cur.below)}, StarSends adds ${money(cur.add)}. To change it, type: auto 10 50`
+            : "Auto top-up keeps your balance ready. When it drops below $5, StarSends adds $20 from your card and tells you here, so a send never waits. You can change the amounts anytime.",
+          cur
+            ? [
+                { id: "auto off", title: "Turn it off" },
+                { id: "account", title: "Change amounts" },
+              ]
+            : [
+                { id: "auto on", title: "Turn it on" },
+                { id: "account", title: "Choose amounts" },
+              ],
         );
       }
       case "other": {
@@ -307,7 +343,11 @@ export class Bot {
           ? `\n\nI'll tell ${label} on WhatsApp as soon as you pay.`
           : `\n\n${label} hasn't used StarSends yet. After you pay, you can tell them in one tap.${pendingName ? ` Only ${toName} can collect it.` : ""}`;
         const summary = `Send ${money(cmd.amount)} to ${label}.${gets}${newName}\n\nYour money is held safely until it's delivered. If it isn't delivered in time, it comes back to you.`;
-        const bal = await this.ledger.balanceUsd(user.publicKey).catch(() => 0);
+        let bal = await this.ledger.balanceUsd(user.publicKey).catch(() => 0);
+        // Auto top-up on and the balance is short: top it up first, so the send is still one tap.
+        if (bal + 1e-7 < cmd.amount && user.autoTopup && this.payments) {
+          if (await this.payments.autoTopup(from, cmd.amount).catch(() => false)) bal = await this.ledger.balanceUsd(user.publicKey).catch(() => bal);
+        }
         // Enough in their balance: one tap sends it, with no page to open.
         if (bal + 1e-7 >= cmd.amount) {
           return this.wa.buttons(from, `${summary}\n\nYour balance: ${money(bal)}.`, [

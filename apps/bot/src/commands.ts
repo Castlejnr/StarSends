@@ -6,6 +6,7 @@ export type Command =
   | { kind: "balance" }
   | { kind: "add"; amount?: number } // add money to their own StarSends balance (paid on the web page, never in the chat)
   | { kind: "other"; code: string } // pay a send another way than the balance
+  | { kind: "auto"; set?: "on" | "off"; below?: number; add?: number } // auto top-up when the balance runs low
   | { kind: "send"; amount: number; to: string; currency?: string }
   | { kind: "claim"; code: string }
   | { kind: "pay"; code: string }
@@ -40,6 +41,13 @@ export function parse(text: string): Command {
   if (/^(balance|bal|my balance)$/i.test(t)) return { kind: "balance" };
   const add = /^\s*(?:add|add money|add cash|top\s?up|deposit|fund)(?:\s+(?:my\s+balance\s+)?\$?\s*(\d+(?:[.,]\d{1,2})?)\s*(?:usd|dollars?)?)?\s*$/i.exec(t);
   if (add) return add[1] ? { kind: "add", amount: num(add[1]) } : { kind: "add" };
+  const au = /^\s*auto(?:[\s-]*top[\s-]*up)?(?:\s+(on|off|\$?\d+(?:[.,]\d{1,2})?\s+\$?\d+(?:[.,]\d{1,2})?))?\s*$/i.exec(t);
+  if (au) {
+    if (!au[1]) return { kind: "auto" };
+    if (/^(on|off)$/i.test(au[1])) return { kind: "auto", set: au[1].toLowerCase() as "on" | "off" };
+    const [b, a] = au[1].replace(/\$/g, "").trim().split(/\s+/).map(num);
+    return { kind: "auto", set: "on", below: b, add: a };
+  }
   const oth = /^\s*other\s+([A-Z0-9]{6,12})\s*$/i.exec(t);
   if (oth) return { kind: "other", code: oth[1].toUpperCase() };
   if (/^(account|my account|keys?|wallet)$/i.test(t)) return { kind: "account" };

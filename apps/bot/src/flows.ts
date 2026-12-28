@@ -83,6 +83,35 @@ export class Payments {
     }
   }
 
+  /**
+   * Auto top-up: when someone turned it on and their balance is below their mark (or short of a send),
+   * StarSends adds their chosen amount from their saved card. On the test network no card can be saved,
+   * so StarSends' test money stands in for the card charge, and the receipt says so.
+   */
+  async autoTopup(phone: string, need = 0): Promise<boolean> {
+    const key = `auto:${phone}`;
+    if (this.busy.has(key)) return false;
+    this.busy.add(key);
+    try {
+      const u = await this.bot.userFor(phone);
+      const a = u.autoTopup;
+      if (!a || !u.phraseEnc) return false;
+      await this.ledger.ensureAccount(this.keyOf(u));
+      const bal = await this.ledger.balanceUsd(u.publicKey);
+      if (bal + 1e-7 >= Math.max(a.below, need)) return false;
+      const add = Math.min(1000, Math.max(a.add, Math.ceil(need - bal)));
+      const t = await this.bot.newTopup(phone, add);
+      t.auto = true;
+      await this.save(t);
+      return await this.backupPay(t, u, "Auto top-up from the saved card (card charge simulated on the test network)");
+    } catch (e: any) {
+      console.error(`[auto ${phone}]`, e?.message ?? e);
+      return false;
+    } finally {
+      this.busy.delete(key);
+    }
+  }
+
   /** Pays from the dollars the sender already holds in StarSends. */
   async payFromBalance(code: string, phone: string): Promise<void> {
     const t = await this.store.getTransfer(code);
@@ -90,9 +119,12 @@ export class Payments {
     if (t.status !== "awaiting_payment") throw new Error(`already ${t.status}`);
     if (t.kind === "topup") throw new Error("money you add is paid on the StarSends page");
     const u = await this.bot.userFor(phone);
-    const bal = await this.ledger.balanceUsd(u.publicKey);
+    let bal = await this.ledger.balanceUsd(u.publicKey);
+    if (bal + 1e-7 < t.amountUsd && u.autoTopup && (await this.autoTopup(phone, t.amountUsd))) bal = await this.ledger.balanceUsd(u.publicKey);
     if (bal + 1e-7 < t.amountUsd) throw new Error(`balance ${money(bal)} is less than ${money(t.amountUsd)}`);
     await this.lock(t);
+    // The send took the balance low: top it back up for next time.
+    if (u.autoTopup) this.autoTopup(phone).catch(() => undefined);
   }
 
   /** A top-up has landed in the person's own Stellar account: it stays there as their balance. */
@@ -103,6 +135,13 @@ export class Payments {
     const u = await this.bot.userFor(t.fromPhone);
     const bal = await this.ledger.balanceUsd(u.publicKey).catch(() => null);
     const fee = t.partnerFeeUsd ? ` The card payment partner kept a ${money(t.partnerFeeUsd)} fee.` : "";
+    if (t.auto) {
+      await this.wa.text(
+        t.fromPhone,
+        `★ Auto top-up: ${money(t.amountUsd)} added to your StarSends balance from your card${bal != null ? `. Your balance is ${money(bal)}` : ""}. On the test network StarSends' test money stood in for the card. To change or turn it off, type: auto top-up`,
+      );
+      return;
+    }
     await this.wa.buttons(
       t.fromPhone,
       `★ ${money(t.amountUsd)} added to your StarSends balance.${fee}${bal != null ? ` Your balance is ${money(bal)}.` : ""}\n\nSends from your balance now take one tap.`,

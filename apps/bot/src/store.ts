@@ -18,6 +18,7 @@ export interface User {
   defaultPayout?: Payout | null; // where money sent to them goes on its own; unset means "ask me each time"
   names?: Record<string, string>; // the sender's own names for people they share as contacts (receiver id -> name)
   pick?: { to: string; at: number; currency?: string } | null; // the person they just picked, waiting for an amount
+  autoTopup?: { below: number; add: number } | null; // when the balance drops below `below`, add `add` from their saved card (simulated on testnet)
 }
 
 export type Payout = { method: "keep" | "bank" | "wallet"; ref?: string; account?: string; provider?: string; name?: string; memo?: string };
@@ -27,6 +28,7 @@ export type TransferStatus = "awaiting_payment" | "funded" | "claimed" | "delive
 export interface PendingTransfer {
   code: string; // claim code shared with the receiver
   kind?: "send" | "topup"; // topup: money added to the sender's own StarSends balance, never locked in the contract
+  auto?: boolean; // a top-up made on its own because the balance ran low
   fromPhone: string;
   toPhone: string; // phone digits, "u:<BSUID>" for a WhatsApp user without a visible number, or "@username" until that user claims
   toName?: string | null; // "@username" when the sender used one

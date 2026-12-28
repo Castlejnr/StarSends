@@ -14,6 +14,37 @@ interface AccountView {
   selfCustody: boolean;
   stellarAddresses?: string[];
   defaultPayout?: { method: string; label: string } | null;
+  autoTopup?: { below: number; add: number } | null;
+}
+
+function AutoTopup({ current, save }: { current: { below: number; add: number } | null; save: (b: object) => Promise<void> }) {
+  const [below, setBelow] = useState(current?.below ?? 5);
+  const [add, setAdd] = useState(current?.add ?? 20);
+  const [busy, setBusy] = useState(false);
+  const run = async (b: object) => { haptic(); setBusy(true); try { await save(b); } finally { setBusy(false); } };
+  const changed = !current || current.below !== below || current.add !== add;
+  return (
+    <div className="auto-topup">
+      <div className="balance-head">
+        <p className="eyebrow">Auto top-up</p>
+        <span className="row-label">{current ? "On" : "Off"}</span>
+      </div>
+      <p><small>When your balance runs low, StarSends adds money from your card on its own, so a send never waits.</small></p>
+      <p className="row-label">When my balance drops below</p>
+      <div className="chips" role="group" aria-label="When to top up">
+        {[5, 10, 20].map((n) => <button key={n} type="button" className={`chip-pick ${below === n ? "on" : ""}`} aria-pressed={below === n} onClick={() => { haptic(); setBelow(n); }}>${n}</button>)}
+      </div>
+      <p className="row-label">Add</p>
+      <div className="chips" role="group" aria-label="How much to add">
+        {[20, 50, 100].map((n) => <button key={n} type="button" className={`chip-pick ${add === n ? "on" : ""}`} aria-pressed={add === n} onClick={() => { haptic(); setAdd(n); }}>${n}</button>)}
+      </div>
+      <div className="btn-row">
+        {current ? <button className="btn-ghost" disabled={busy} onClick={() => run({ off: true })}>Turn off</button> : null}
+        {changed ? <button className="cta" disabled={busy} aria-busy={busy} onClick={() => run({ below, add })}>{busy ? <><span className="spin" aria-hidden /> Saving…</> : current ? "Save" : `Turn on: add $${add} below $${below}`}</button> : null}
+      </div>
+      <p><small>Test network: no card is saved or charged. StarSends&apos; test money stands in for the card.</small></p>
+    </div>
+  );
 }
 
 export default function Account() {
@@ -121,6 +152,8 @@ export default function Account() {
           ) : (
             <button className="cta" onClick={() => { haptic(); setAdding(true); }}>Add money</button>
           )}
+
+          <AutoTopup current={acct.autoTopup ?? null} save={async (b) => { const d = await call("/api/account/auto", b); setAcct({ ...acct, autoTopup: d.autoTopup }); }} />
 
           <DefaultPayout current={acct.defaultPayout ?? null} save={async (b) => { const d = await call("/api/account/default", b); setAcct({ ...acct, defaultPayout: d.defaultPayout }); }} />
 
