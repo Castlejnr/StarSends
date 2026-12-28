@@ -26,49 +26,11 @@ T = dict(d1=.2, d1b=.6, d2=1.0, d3=1.45, d4=bar(1), d5=2.9, hardIn=bar(2), h=[ba
          kbUp=15.05, k4=15.35, k0=15.6, tapSendK=15.9, amt=16.0, kbDown=16.05, summary=16.55, tapSendNow=18.7, sendNow=18.85,
          approveBub=19.35, tapApprove=20.2, shUp=20.35, tapBtn=21.35, fidIn=21.5, fidOk=22.55, approved=22.75, shDown=23.45,
          sending=23.65, paid=24.1, vaultIn=26.0, latch=bar(15), vaultOut=29.45, lockIn=29.55, ping=29.95, tapNtf=31.3, chatBIn=31.5,
-         tapGet=32.2, shBUp=32.35, keepHi=32.9, tapBank=33.55, f1=33.8, f2=34.25, f3=34.6, tapCont=35.05, checkIn=35.2, tapSendB=35.95,
+         tapGet=32.2, shBUp=32.35, keepHi=32.9, tapBank=33.55, f1=33.8, f2=34.1, f3=34.65, tapCont=35.05, checkIn=35.2, tapSendB=35.95,
          shBDown=36.2, done=bar(19), backDeal=38.45, d6=38.95, d7=39.65, end=bar(21))
 DUR = bar(23.5)
 N = int(SR * DUR)
 music, sfx = L.setup(N)
-
-# ---------------- v4: smoother sounds, same arrangement and thrill ----------------
-# Rounder kick, soft snaps in place of claps, dark brushed hats, an electric piano in place of saw stabs,
-# a warm flute-like lead, a gentler pump and a shared plate reverb on the music.
-from sfxlib import thump as _thump, env_exp as _env
-
-def _kick(t0, g=1.0):
-    k = _thump(105, 44, 0.36, 0.1)
-    put(music, t0, fade_in(k, 2), g * 0.9)
-def _clap(t0, g=1.0):                       # a soft finger snap + rim, not a hard clap
-    n = int(0.16 * SR); x = filt(rng.normal(size=n), "bandpass", [1400, 4200], 2) * _env(n, 0.03)
-    t = np.arange(n) / SR; x += np.sin(2 * np.pi * 820 * t) * np.exp(-t / 0.012) * 0.5
-    put(music, t0, fade_in(x, 1.5) * 0.4, g, pan=0.08)
-def _hat(t0, g=1.0, open_=False):
-    n = int((0.12 if open_ else 0.04) * SR)
-    x = filt(filt(rng.normal(size=n), "highpass", 6000, 2), "lowpass", 10000, 2) * _env(n, 0.035 if open_ else 0.01)
-    put(music, t0, fade_in(x, 1) * 0.22, g, pan=0.28)
-def _ep(m, dur):                            # electric piano: FM bell tone with a soft tine
-    n = int((dur + 0.6) * SR); t = np.arange(n) / SR; f = note_hz(m)
-    idx = 1.6 * np.exp(-t / 0.25)
-    x = np.sin(2 * np.pi * f * t + idx * np.sin(2 * np.pi * f * t)) + 0.15 * np.sin(2 * np.pi * 2 * f * t) * np.exp(-t / 0.08)
-    x *= (1 + 0.12 * np.sin(2 * np.pi * 4.5 * t))
-    return x * np.minimum(1, t / 0.006) * np.exp(-t / max(dur, 0.25))
-def _stab(t0, notes, dur, g, cutoff=3000):
-    x = sum(_ep(m, dur * 1.6) for m in notes) / len(notes)
-    put(music, t0, np.stack([x, np.roll(x, 220)], 1), g * 1.25)
-def _lead(t0, m, dur, g):                   # a breathy flute-like lead with a long soft echo
-    n = int((dur + 0.1) * SR); t = np.arange(n) / SR
-    ph = 2 * np.pi * note_hz(m) * t + 0.6 * np.sin(2 * np.pi * 5.2 * t) * np.minimum(1, t / 0.2)
-    x = np.sin(ph) + 0.18 * np.sin(2 * ph) + 0.05 * filt(rng.normal(size=n), "bandpass", [note_hz(m), note_hz(m) * 3], 1)
-    x *= np.minimum(1, t / 0.035) * np.minimum(1, (dur + 0.1 - t) / 0.08)
-    put(music, t0, x, g * 0.9, pan=-0.12)
-    put(music, t0 + 0.24, x * 0.3, g * 0.9, pan=0.5); put(music, t0 + 0.48, x * 0.12, g * 0.9, pan=-0.5)
-def _bass(t0, m, dur, g):
-    n = int(dur * SR); t = np.arange(n) / SR
-    x = np.sin(2 * np.pi * note_hz(m) * t) + 0.25 * np.sin(4 * np.pi * note_hz(m) * t)
-    put(music, t0, np.tanh(1.2 * x) * np.minimum(1, t / 0.008) * np.minimum(1, (dur - t) / 0.03), g * 1.05)
-L.kick, L.clap, L.hat, L.stab, L.lead, L.bassnote = _kick, _clap, _hat, _stab, _lead, _bass
 
 # ---------------- instruments (the LiveBags recipe: four on the floor, claps, open hats, pumping bass,
 # bright stabs and a hooky lead with an echo; plus a shaker and log drum for a West African lift) ----------------
@@ -81,20 +43,20 @@ def log_drum(t0, m, g=1.0, dur=0.38):
     n = int(dur * SR); t = np.arange(n) / SR
     f = note_hz(m) * (1 + 0.6 * np.exp(-t / 0.018))
     ph = 2 * np.pi * np.cumsum(f) / SR
-    x = np.tanh(1.3 * np.sin(ph)) * np.exp(-t / 0.16)
-    put(music, t0, fade_in(x, 2), 0.15 * g)
+    x = np.tanh(2.2 * np.sin(ph)) * np.exp(-t / 0.14)
+    put(music, t0, fade_in(x, 1), 0.2 * g)
 
 
 def shaker(t0, g=1.0, accent=False):
     n = int(0.07 * SR)
     x = filt(rng.normal(size=n), 'bandpass', [5000, 12000], 2) * np.sin(np.pi * np.linspace(0, 1, n)) ** (1.5 if accent else 3)
-    put(music, t0, filt(x, 'lowpass', 9000, 2), (0.055 if accent else 0.032) * g, pan=0.35)
+    put(music, t0, x, (0.08 if accent else 0.05) * g, pan=0.35)
 
 
 def snare(t0, g=1.0):
     n = int(0.18 * SR); t = np.arange(n) / SR
-    x = filt(rng.normal(size=n), 'bandpass', [900, 4500], 2) * np.exp(-t / 0.045) + np.sin(2 * np.pi * 190 * t) * np.exp(-t / 0.03) * 0.5
-    put(music, t0, fade_in(x, 1.5), 0.17 * g, pan=0.1)
+    x = filt(rng.normal(size=n), 'bandpass', [1200, 7000], 2) * np.exp(-t / 0.05) + np.sin(2 * np.pi * 200 * t) * np.exp(-t / 0.03) * 0.6
+    put(music, t0, x, 0.22 * g, pan=0.1)
 
 
 def tick(t0, g=1.0, hi=True):
@@ -133,7 +95,8 @@ L.pad_chord(0.0, BAR * 0.95, [55, 59, 62, 67], 0.08)
 L.riser(1.0, bar(1), 0.3, pitch=False)
 groove(1, big=False, hook=HOOK_A)               # the deal is done
 # leaving the chat: a breakdown in E minor, a clock ticks, a heartbeat on each step
-L.pad_chord(bar(2), 2 * BAR, [52, 55, 59], 0.2)
+L.pad_chord(bar(2) - B / 2, 2 * BAR + B / 2, [52, 55, 59], 0.2)
+put(sfx, bar(2) - B, whoosh(B * 2.2, 4200, 260), 0.32)   # a downward sweep carries the groove into the breakdown
 for i in range(16): tick(bar(2) + i * B / 2, 0.8, hi=(i % 2 == 0))
 L.kick(bar(2), 0.7); L.kick(bar(3), 0.7)
 L.riser(bar(3) + B, bar(4), 0.5)
@@ -170,16 +133,35 @@ duck = np.ones(N)
 for b in [1, 4, 5] + list(range(6, 13)) + [19, 20, 21]:
     for q in range(4):
         i = int((bar(b) + q * B) * SR); n = int(0.22 * SR)
-        seg = duck[i:i + n]; duck[i:i + n] = np.minimum(seg, 1 - 0.3 * np.exp(-np.arange(len(seg)) / (0.1 * SR)))
+        seg = duck[i:i + n]; duck[i:i + n] = np.minimum(seg, 1 - 0.5 * np.exp(-np.arange(len(seg)) / (0.07 * SR)))
 music *= duck[:, None]
 # silence after the latch until the soft return, and a gentle dip while the approval and collect sheets are up
+# v5: every stop and start is a ramp, not a cut, and the beat before each stop rings on as a soft echo,
+# so the rhythm flows into each pause and back out of it.
+def ramp(g, a, b, v0, v1):
+    i, j = int(a * SR), int(b * SR); g[i:j] = np.minimum(g[i:j], np.linspace(v0, v1, j - i))
+def echo_tail(src, a, b, at, n=4, fb=0.5, lp=2200):
+    seg = src[int(a * SR):int(b * SR)].copy()
+    seg = np.stack([filt(seg[:, c], 'lowpass', lp, 2) for c in (0, 1)], 1)
+    out = np.zeros_like(src)
+    for k in range(1, n + 1):
+        i = int((at + (k - 1) * B / 2) * SR); m = min(len(seg), len(out) - i)
+        if m > 0: out[i:i + m] += seg[:m] * fb ** k * (1 if k % 2 else 1) * np.array([1 - 0.4 * (k % 2), 0.6 + 0.4 * (k % 2)])
+    return out
 gate = np.ones(N)
-s0, s1 = int((T['latch'] + 0.06) * SR), int(bar(16) * SR)
+# the contract latch: the music falls away over half a second instead of stopping dead
+ramp(gate, T['latch'] + 0.02, T['latch'] + 0.5, 1, 0)
+s0, s1 = int((T['latch'] + 0.5) * SR), int((bar(16) - 0.45) * SR)
 gate[s0:s1] = 0
-f = int(0.04 * SR); gate[s0 - f:s0] = np.linspace(1, 0, f)
+ramp(gate, bar(16) - 0.45, bar(16) + 0.05, 0, 1)                 # the soft return swells in
 for a2, z in [(T['shUp'], T['shDown'] + .3), (T['shBUp'], T['shBDown'])]:
-    i, j = int(a2 * SR), int(z * SR); gate[i:j] = np.minimum(gate[i:j], 0.75)
+    ramp(gate, a2 - 0.15, a2 + 0.1, 1, 0.75); i, j = int((a2 + 0.1) * SR), int((z - 0.1) * SR); gate[i:j] = np.minimum(gate[i:j], 0.75); ramp(gate, z - 0.1, z + 0.25, 0.75, 1)
+tail_latch = echo_tail(music, T['latch'] - B, T['latch'] + 0.02, T['latch'] + B / 2, n=3, fb=0.42)
+tail_break = echo_tail(music, bar(2) - B, bar(2), bar(2), n=4, fb=0.45, lp=1800)
 music *= gate[:, None]
+music += tail_latch + tail_break
+# a soft swell into the return, under the seller's chat
+L.pad_chord(bar(16) - 0.9, 0.9, CH[0][0], 0.08)
 
 
 # ---------------- sound effects ----------------
@@ -251,8 +233,10 @@ ttap(T['tapNtf']); put(sfx, T['chatBIn'] - 0.05, whoosh(0.35, 400, 4000), 0.4)
 ttap(T['tapGet'], 1, True); put(sfx, T['shBUp'], whoosh(0.42, 250, 2200), 0.5)
 put(sfx, T['keepHi'], blip(1046.5, 0.1, 1.0), 0.15)
 ttap(T['tapBank'])
-for a, n in [(T['f1'], 10), (T['f2'], 12), (T['f3'], 10)]:
-    for i in range(n): put(sfx, a + i * (0.4 / n), click(2.5, 1500, 6000), 0.22, pan=rng.uniform(-.2, .2))
+ttap(T['f1'])                                                  # picks the bank
+for i in range(10): put(sfx, T['f1'] + 0.15 + i * 0.05, click(2.5, 1500, 6000), 0.22, pan=rng.uniform(-.2, .2))   # types the number
+put(sfx, T['f3'], blip(1046.5, 0.1, 1.0), 0.22); put(sfx, T['f3'] + 0.08, blip(1568, 0.16, 1.0), 0.2)   # the name is found
+put(sfx, T['f3'] + 0.02, haptic(0.08, 180), 0.45)
 ttap(T['tapCont']); put(sfx, T['checkIn'], whoosh(0.3, 600, 5000), 0.3)
 ttap(T['tapSendB'], 1.1, True); put(sfx, T['shBDown'], whoosh(0.35, 2200, 300), 0.4)
 # DONE: the drop
@@ -268,11 +252,7 @@ put(sfx, T['end'] + 0.25, bell([note_hz(79), note_hz(83), note_hz(86), note_hz(9
 # one shared room for the sound effects
 ir_n = int(0.5 * SR); ir = rng.normal(size=ir_n) * env_exp(ir_n, 0.12); ir[0] = 6; ir /= np.abs(ir).sum() / 4
 wet = np.stack([signal.fftconvolve(sfx[:, c], ir)[:N] for c in (0, 1)], 1)
-ir2_n = int(1.6 * SR); ir2 = rng.normal(size=(ir2_n, 2)) * env_exp(ir2_n, 0.38)[:, None]
-ir2 = np.stack([filt(ir2[:, c], 'lowpass', 6000, 2) for c in (0, 1)], 1); ir2 /= np.abs(ir2).sum(0) / 3
-mwet = np.stack([signal.fftconvolve(music[:, c], ir2[:, c])[:N] for c in (0, 1)], 1)
-music = np.stack([filt(music[:, c], 'lowpass', 12000, 2) for c in (0, 1)], 1) + mwet * 0.22
-mix = music * 0.8 + sfx * 0.8 + wet * 0.12
+mix = music * 0.8 + sfx * 0.85 + wet * 0.12
 f = int(0.8 * SR); mix[-f:] *= np.linspace(1, 0, f)[:, None]
 mix /= np.max(np.abs(mix)) + 1e-9
 wavfile.write('mix_raw.wav', SR, (mix * 0.5).astype(np.float32))

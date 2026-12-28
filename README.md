@@ -29,7 +29,7 @@ StarSends removes that step. The buyer opens their StarSends chat, shares the se
 
 | Judging question | What to check |
 | --- | --- |
-| **Working product:** does it run and do what this README says? | Open [/try](https://starsends.online/try): it talks to the same live bot on testnet. Every receipt links each step to its transaction on stellar.expert. 48 bot tests and 13 contract tests run in CI. |
+| **Working product:** does it run and do what this README says? | Open [/try](https://starsends.online/try): it talks to the same live bot on testnet. Every receipt links each step to its transaction on stellar.expert. 49 bot tests and 13 contract tests run in CI. |
 | **Innovation:** is it new for Stellar? | A Telegram-Wallet-style money account inside WhatsApp, where crypto never shows in the chat; delivery guaranteed by a Soroban contract with an on-chain rate check; phone-number and WhatsApp-username Stellar addresses (SEP-2 federation); passkey (fingerprint or face) approval of each send. |
 | **Market fit:** who would use it? | WhatsApp sellers and buyers, and people sending money home, in 7 countries where WhatsApp is the main messaging app and Stellar is already used to move money. Built to follow WhatsApp's rules for businesses ([what we checked](docs/FEATURES.md#built-to-follow-whatsapps-rules-for-businesses)). |
 | **Code quality:** would another developer build on it? | A small Rust contract with unit tests, a typed Node bot server with tests and end-to-end scripts that run in GitHub Actions, and `AGENTS.md` for a quick tour. Everything unfinished is listed under [Not done yet](#not-done-yet). |
@@ -83,7 +83,7 @@ Every step leaves a transaction hash on the receipt page.
 ### What people can do
 
 - **Sender:** start a send by sharing a contact, or type `send 20 to @ana`; pay in one tap from a dollar balance, approved with face or fingerprint; or pay by bank, app, card or any Stellar wallet; optional auto top-up; cancel before it's collected; see every step on the receipt.
-- **Receiver:** get a WhatsApp message with a **Get my money** button; keep it as dollars, send it to a bank or mobile money in their own money, or to their own Stellar wallet; or send it back; optionally pick a usual place so later money goes there on its own.
+- **Receiver:** get a WhatsApp message with a **Get my money** button; keep it as dollars, send it to a bank or mobile money in their own money (they pick the bank, type the number and see the name on the account before it goes), or to their own Stellar wallet; or send it back; optionally pick a usual place so later money goes there on its own.
 
 Every feature, the Stellar wallet integrations and the WhatsApp rules we checked are in [docs/FEATURES.md](docs/FEATURES.md).
 
@@ -123,6 +123,7 @@ A second one, collected to a Stellar wallet: receipt [AV7FKAR6](https://starsend
 | Fingerprint or face approval | Real passkeys (WebAuthn, the same standard Stellar passkey wallets use). The phone signs each send, and the bot server checks the signature, the face or fingerprint check, and a one-time challenge before the balance moves (`apps/bot/src/passkeys.ts`, tested with a software device in `test/passkeys.test.ts`). The check runs on StarSends' server, not yet in a Soroban smart wallet. |
 | Guarantee contract | Real Soroban contract, deployed by the server on first start. |
 | Exchange rate | **Simulated.** Reflector's testnet FX feed has none of these currencies, so the server deploys a labelled mock SEP-40 feed (`contracts/mock-oracle`) with mid-market rates from Dec 24-25, 2026 (about 1,515 NGN, 19.93 MXN, 3,480 COP, 1,629 ARS, 5.65 BRL per USD, and 1 for the US dollar; `apps/bot/src/currencies.ts`) and refreshes it every 6 hours. Point it at Reflector for a currency it covers. |
+| Account name check | **Simulated.** The collect page shows the name on the account once the bank and number are in, and the payout uses that name. With no bank behind the test network, the name is made up from the number and labelled. On mainnet: NIBSS name enquiry through Paystack (`GET /bank/resolve`) in Nigeria, the Pix directory in Brazil, the CLABE check in Mexico (its first 3 digits name the bank) and the CBU, CVU or alias lookup in Argentina (`apps/bot/src/namecheck.ts`). |
 | Payout partner | **Simulated by StarSends' own key.** "Keep as dollars" is a real on-chain payment to the receiver. Bank or mobile money payout is a simulated reference (`SIM-…`) recorded as the delivery proof; a licensed partner (SEP-31 receiving anchor) would pay it and put its own receipt there. |
 | WhatsApp | Real WhatsApp Cloud API client and webhook (signature-checked). For judging, the bot's own WhatsApp number is not connected: the `/try` page talks to the same live bot through fictional 555-01xx numbers and demo usernames, so anyone can try every flow without being added to a Meta test number. |
 
